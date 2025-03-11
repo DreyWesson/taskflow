@@ -20,14 +20,28 @@ const useWeddingInvitation = () => {
   const resizeTimeoutRef = useRef(null);
 
   // Calculate overlay position based on scroll
+  // const calculateOverlayPosition = useCallback(() => {
+  //   const maxScrollHeight = 300; // Point at which overlay reaches top
+  //   const scrollRatio = Math.min(1, scrollPosition / maxScrollHeight);
+  //   // Use quadratic easing for smoother deceleration
+  //   const transformedRatio = 1 - (1 - scrollRatio) * (1 - scrollRatio);
+
+  //   return Math.max(0, (1 - transformedRatio) * (overlayHeight + 40));
+  // }, [scrollPosition, overlayHeight]);
   const calculateOverlayPosition = useCallback(() => {
     const maxScrollHeight = 300; // Point at which overlay reaches top
     const scrollRatio = Math.min(1, scrollPosition / maxScrollHeight);
-    // Use quadratic easing for smoother deceleration
+    
+    // Quadratic easing for smooth deceleration
     const transformedRatio = 1 - (1 - scrollRatio) * (1 - scrollRatio);
-
-    return Math.max(0, (1 - transformedRatio) * (overlayHeight));
+  
+    // Compute the new overlay position in pixels
+    const extraOffset = 30; // Adjust this as needed
+    const newOverlayPosition = Math.max(0, (1 - transformedRatio) * (overlayHeight + extraOffset));
+  
+    return newOverlayPosition; // Keep it in pixels instead of vh
   }, [scrollPosition, overlayHeight]);
+  
 
   // Calculate the initial overlay height
   const calculateInitialHeight = useCallback(() => {
