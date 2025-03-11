@@ -1,83 +1,18 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React from 'react';
+import { useRSVPButtonVisibility } from '../../hooks/useRSVPButtonVisibility';
 
-const BottomNavBar = ({ scrollToRSVP }) => {
-  const [showColoredRSVP, setShowColoredRSVP] = useState(false);
-  const lastVisibilityState = useRef(false);
-  const checkCountRef = useRef(0);
-  
-  // Function to check if the main RSVP button is in view
-  const checkRSVPButtonVisibility = () => {
-    // Find the main RSVP button in the DOM - try multiple possible selectors
-    const mainRSVPButton = document.querySelector('button.bg-red-400') || 
-                           document.querySelector('button.bg-red-500') ||
-                           document.querySelector('button.w-full') ||
-                           document.getElementById('rsvp-button');
-    
-    if (mainRSVPButton) {
-      const rect = mainRSVPButton.getBoundingClientRect();
-      const isVisible = rect.top < window.innerHeight && rect.bottom > 0;
-      
-      // Only update state if visibility has changed
-      if (lastVisibilityState.current !== isVisible) {
-        lastVisibilityState.current = isVisible;
-        setShowColoredRSVP(!isVisible);
-      }
-      
-      checkCountRef.current++;
-    } else {
-      // If we can't find the button after several attempts, default to colored (active)
-      checkCountRef.current++;
-      if (checkCountRef.current > 5) {
-        setShowColoredRSVP(true);
-      }
-    }
-  };
-
-  // Set up scroll listener for checking button visibility
-  useEffect(() => {
-    // Initial check
-    setTimeout(checkRSVPButtonVisibility, 300); // Delay initial check to ensure DOM is ready
-    
-    // Add scroll event listener with throttling
-    let scrollTimeout;
-    const handleScroll = () => {
-      if (!scrollTimeout) {
-        scrollTimeout = setTimeout(() => {
-          checkRSVPButtonVisibility();
-          scrollTimeout = null;
-        }, 100); // Throttle to every 100ms
-      }
-    };
-    
-    window.addEventListener('scroll', handleScroll, { passive: true });
-    
-    // Set up periodic checks as fallback
-    const intervalId = setInterval(checkRSVPButtonVisibility, 500);
-    
-    return () => {
-      window.removeEventListener('scroll', handleScroll);
-      clearInterval(intervalId);
-      if (scrollTimeout) {
-        clearTimeout(scrollTimeout);
-      }
-    };
-  }, []);
-  
-  // Function to handle RSVP button click
-  const handleRSVPClick = () => {
-    if (scrollToRSVP) {
-      scrollToRSVP();
-    }
-  };
+const BottomNavBar = React.memo(({ scrollToRSVP, rsvpButtonRef }) => {
+  const { 
+    handleRSVPClick, 
+    navBarStyles, 
+    rsvpButtonStyles 
+  } = useRSVPButtonVisibility(rsvpButtonRef, scrollToRSVP);
 
   return (
     <div className="fixed bottom-5 left-1/2 transform -translate-x-1/2 z-50">
       {/* Navigation Bar */}
       <div className="relative flex items-center justify-between bg-white rounded-xl px-6 py-2.5 shadow-lg" 
-           style={{ 
-             boxShadow: '0 5px 15px rgba(0, 0, 0, 0.15)', 
-             width: '260px',
-           }}>
+           style={navBarStyles}>
            
         {/* Home Icon */}
         <button 
@@ -109,22 +44,13 @@ const BottomNavBar = ({ scrollToRSVP }) => {
         className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 
                    flex items-center justify-center rounded-full
                    shadow-lg border-4 border-white focus:outline-none"
-        style={{ 
-          backgroundColor: showColoredRSVP ? '#ef4444' : '#f3f4f6',
-          color: showColoredRSVP ? 'white' : '#9ca3af',
-          boxShadow: showColoredRSVP 
-            ? '0 6px 16px rgba(239, 68, 68, 0.25)' 
-            : '0 6px 16px rgba(0, 0, 0, 0.1)',
-          width: '4.5rem',
-          height: '4.5rem',
-          transition: 'all 0.4s cubic-bezier(0.16, 1, 0.3, 1)'
-        }}
+        style={rsvpButtonStyles}
         aria-label="RSVP"
       >
         <span className="font-bold text-base">RSVP</span>
       </button>
     </div>
   );
-};
+});
 
 export default BottomNavBar;

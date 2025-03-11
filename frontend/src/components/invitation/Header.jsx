@@ -1,21 +1,25 @@
-import React from "react";
+import React, { memo, useMemo } from "react";
 
-const Header = ({ isMobile, headerOpacity }) => {
+const Header = memo(({ isMobile, headerOpacity }) => {
+  // Memoize the style object to prevent recreation on every render
+  const containerStyle = useMemo(() => ({
+    opacity: headerOpacity,
+    transform: "translate3d(0,0,0)",
+    transition: "opacity 0.3s ease-out",
+    willChange: "opacity",
+  }), [headerOpacity]);
+  
+  // Memoize the heading class string to prevent concatenation on every render
+  const headingClass = useMemo(() => 
+    `font-serif text-white ${isMobile ? "text-5xl" : "text-7xl"} mb-8 text-center px-4`
+  , [isMobile]);
+  
   return (
     <div
       className="absolute top-0 left-0 w-full h-full flex flex-col items-center justify-center z-0"
-      style={{
-        opacity: headerOpacity,
-        transform: "translate3d(0,0,0)",
-        transition: "opacity 0.3s ease-out",
-        willChange: "opacity",
-      }}
+      style={containerStyle}
     >
-      <h1
-        className={`font-serif text-white ${
-          isMobile ? "text-5xl" : "text-7xl"
-        } mb-8 text-center px-4`}
-      >
+      <h1 className={headingClass}>
         Deborah & 'Damilare
       </h1>
       <div className="bg-neutral-700 rounded-full px-6 py-2">
@@ -23,6 +27,9 @@ const Header = ({ isMobile, headerOpacity }) => {
       </div>
     </div>
   );
-};
+});
+
+// Add display name for better debugging
+Header.displayName = 'Header';
 
 export default Header;

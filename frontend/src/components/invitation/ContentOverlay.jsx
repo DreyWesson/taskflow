@@ -1,11 +1,23 @@
-import React from "react";
+import React, { useMemo, memo, lazy, Suspense } from "react";
 import OurStorySection from "./OurStorySection";
 import RSVPCallToAction from "./RSVPCallToAction";
 import EventInfoSection from "./EventInfoSection";
-import VenuesSection from "./VenuesSection";
-import WeddingAttireCard from "./WeddingAttireCard";
 
-const ContentOverlay = ({
+// Components loaded lazily
+const VenuesSection = lazy(() => import('./VenuesSection'));
+const WeddingAttireCard = lazy(() => import('./WeddingAttireCard'));
+
+// Loading placeholder
+const SectionSkeleton = memo(() => (
+  <div className="animate-pulse mb-8">
+    <div className="h-8 bg-gray-200 rounded w-1/3 mb-4"></div>
+    <div className="h-32 bg-gray-100 rounded-lg shadow-sm"></div>
+  </div>
+));
+
+SectionSkeleton.displayName = 'SectionSkeleton';
+
+const ContentOverlay = memo(({
   contentRef,
   rsvpButtonRef,
   eventInfoRef,
@@ -14,48 +26,52 @@ const ContentOverlay = ({
   overlayPosition,
   handleViewOptions
 }) => {
+  const overlayStyle = useMemo(() => ({
+    height: "100%",
+    top: `${overlayPosition}vh`,
+    WebkitOverflowScrolling: "touch",
+    transform: "translate3d(0,0,0)",
+    willChange: "top",
+    transition: isDragging ? "none" : "top 0.3s cubic-bezier(0.16, 1, 0.3, 1)",
+  }), [overlayPosition, isDragging]);
+
+  const containerClasses = useMemo(() => 
+    isMobile ? "p-6" : "p-8 max-w-3xl mx-auto"
+  , [isMobile]);
+
   return (
     <div
       ref={contentRef}
       className="absolute left-0 w-full bg-transparent overflow-y-auto z-10 no-scrollbar"
-      style={{
-        height: "100%",
-        top: `${overlayPosition}vh`,
-        WebkitOverflowScrolling: "touch",
-        transform: "translate3d(0,0,0)",
-        willChange: "top",
-        transition: isDragging
-          ? "none"
-          : "top 0.3s cubic-bezier(0.16, 1, 0.3, 1)",
-      }}
+      style={overlayStyle}
     >
-      {/* Drag handle - more prominent for better usability */}
+      {/* Drag handle */}
       <div className="w-full flex justify-center pt-2 pb-4">
         <div className="w-16 h-1.5 bg-gray-300 rounded-full opacity-80 hover:opacity-100 transition-opacity"></div>
       </div>
 
-      {/* Main Content Container */}
+      {/* Content container */}
       <div className="bg-white rounded-t-3xl text-black min-h-screen pb-24 shadow-2xl">
-        {/* Content Container with Responsive Padding and Max Width */}
-        <div className={`${isMobile ? "p-6" : "p-8 max-w-3xl mx-auto"}`}>
-          {/* Our Story Section */}
+        <div className={containerClasses}>
+          {/* Critical content - loaded immediately */}
           <OurStorySection isMobile={isMobile} />
-
-          {/* RSVP Call-to-Action */}
           <RSVPCallToAction rsvpButtonRef={rsvpButtonRef} />
-
-          {/* Event Information Section */}
           <EventInfoSection isMobile={isMobile} eventInfoRef={eventInfoRef} />
-
-          {/* Venues Section */}
-          <VenuesSection isMobile={isMobile} />
-
-          {/* Wedding Attire Card */}
-          <WeddingAttireCard onViewOptions={handleViewOptions} />
+          
+          {/* Non-critical content - loaded lazily */}
+          <Suspense fallback={<SectionSkeleton />}>
+            <VenuesSection isMobile={isMobile} />
+          </Suspense>
+          
+          <Suspense fallback={<SectionSkeleton />}>
+            <WeddingAttireCard onViewOptions={handleViewOptions} />
+          </Suspense>
         </div>
       </div>
     </div>
   );
-};
+});
+
+ContentOverlay.displayName = 'ContentOverlay';
 
 export default ContentOverlay;

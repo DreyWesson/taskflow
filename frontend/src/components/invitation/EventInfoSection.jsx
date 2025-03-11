@@ -1,13 +1,14 @@
-import React from "react";
+import React, { memo, useMemo } from "react";
 
-const EventInfoSection = ({ isMobile, eventInfoRef }) => {
+const EventInfoSection = memo(({ isMobile, eventInfoRef }) => {
+  // Memoize the heading class to prevent string concatenation on every render
+  const headingClass = useMemo(() => 
+    `font-bold ${isMobile ? "text-3xl mb-4" : "text-4xl mb-6"}`
+  , [isMobile]);
+  
   return (
     <section className="mb-8" ref={eventInfoRef} id="event-info">
-      <h2
-        className={`font-bold ${
-          isMobile ? "text-3xl mb-4" : "text-4xl mb-6"
-        }`}
-      >
+      <h2 className={headingClass}>
         Event Information
       </h2>
       <div className="bg-white rounded-lg shadow-md p-4 flex items-center mb-4 hover:shadow-lg transition-shadow">
@@ -28,6 +29,9 @@ const EventInfoSection = ({ isMobile, eventInfoRef }) => {
       </div>
     </section>
   );
-};
+});
+
+// Add display name for better debugging
+EventInfoSection.displayName = 'EventInfoSection';
 
 export default EventInfoSection;

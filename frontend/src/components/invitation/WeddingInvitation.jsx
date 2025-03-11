@@ -1,13 +1,15 @@
-import React, { useCallback, useState, useEffect } from "react";
+import React, { useMemo, memo } from "react";
 import CustomStyles from "../owambe/CustomStyles";
 import Header from "./Header";
 import DesktopNavigation from "./DesktopNavigation";
 import ContentOverlay from "./ContentOverlay";
 import BottomNavBar from "./BottomNavBar";
 import useWeddingInvitation from "../../hooks/useWeddingInvitation";
+import BackgroundCarousel from "./BackgroundCarousel";
+import { useNavigationHandler } from "../../hooks/useNavigationHandler";
 
 const WeddingInvitation = () => {
-  // Use our custom hook for all the state and business logic
+  // Use our custom hook for all the core wedding invitation state and business logic
   const {
     contentRef,
     rsvpButtonRef,
@@ -20,78 +22,67 @@ const WeddingInvitation = () => {
     scrollToRSVP,
   } = useWeddingInvitation();
 
-  // Background image array (Replace with your actual image paths)
-  const backgroundImages = [
+  // Use navigation handler hook for navigation-related business logic
+  const { scrollToSection, handleViewOptions } = useNavigationHandler(contentRef);
+
+  // Memoize the background images to prevent recreation
+  const backgroundImages = useMemo(() => [
     "/assets/blake-carpenter-ujEVPnfBDTY-unsplash.jpg",
-    "/assets/bave-pictures-n7U66eO_BTI-unsplash.jpg",
     "/assets/toa-heftiba-wyHS87kKh5o-unsplash.jpg",
-  ];
+    "/assets/bave-pictures-n7U66eO_BTI-unsplash.jpg",
+  ], []);
 
-  // State for background image index
-  const [currentImageIndex, setCurrentImageIndex] = useState(0);
-
-  // Cycle through images if more than one is provided
-  useEffect(() => {
-    if (backgroundImages.length > 1) {
-      const interval = setInterval(() => {
-        setCurrentImageIndex((prevIndex) => (prevIndex + 1) % backgroundImages.length);
-      }, 5000); // Change image every 5 seconds
-
-      return () => clearInterval(interval); // Cleanup on unmount
-    }
-  }, [backgroundImages.length]);
-
-  // Function to scroll to a specific section
-  const scrollToSection = useCallback(
-    (sectionId) => {
-      if (contentRef.current) {
-        const element = document.getElementById(sectionId);
-        if (element) {
-          const position = element.offsetTop - 100;
-          contentRef.current.scrollTo({
-            top: position,
-            behavior: "smooth",
-          });
-        }
-      }
-    },
-    [contentRef]
-  );
-
-  // Handle opening attire options modal
-  const handleViewOptions = useCallback(() => {
-    console.log("Opening attire selection modal");
-  }, []);
+  // Memoize container style to prevent recreation on each render
+  const containerStyle = useMemo(() => ({
+    maxWidth: isMobile ? "100%" : "50%",
+  }), [isMobile]);
+  
+  // Memoize desktop navigation to prevent unnecessary re-renders
+  const desktopNav = useMemo(() => {
+    if (isMobile) return null;
+    
+    return (
+      <DesktopNavigation
+        scrollPosition={scrollPosition}
+        scrollToSection={scrollToSection}
+        scrollToRSVP={scrollToRSVP}
+      />
+    );
+  }, [isMobile, scrollPosition, scrollToSection, scrollToRSVP]);
+  
+  // Memoize mobile navigation to prevent unnecessary re-renders
+  const mobileNav = useMemo(() => {
+    if (!isMobile) return null;
+    
+    return (
+      <BottomNavBar 
+        scrollToRSVP={scrollToRSVP} 
+        rsvpButtonRef={rsvpButtonRef} 
+      />
+    );
+  }, [isMobile, scrollToRSVP, rsvpButtonRef]);
 
   return (
     <div
-      className="flex flex-col h-screen w-full overflow-hidden relative mx-auto transition-all duration-500"
-      style={{
-        maxWidth: isMobile ? "100%" : "800px",
-        backgroundImage: `url(${backgroundImages[currentImageIndex]})`,
-        backgroundSize: "cover",
-        backgroundPosition: "center",
-        backgroundRepeat: "no-repeat",
-        transition: "background-image 1s ease-in-out",
-      }}
+      className="flex flex-col h-screen w-full overflow-hidden relative mx-auto"
+      style={containerStyle}
     >
       {/* Custom styles */}
       <style>{CustomStyles}</style>
 
+      {/* Background with image carousel - business logic is in the custom hook */}
+      <BackgroundCarousel 
+        images={backgroundImages} 
+        displayTime={6000} 
+        transitionTime={1500} 
+      />
+
       {/* Header with couple names and date */}
       <Header isMobile={isMobile} headerOpacity={headerOpacity} />
 
-      {/* Desktop Navigation - Only shown on larger screens */}
-      {!isMobile && (
-        <DesktopNavigation
-          scrollPosition={scrollPosition}
-          scrollToSection={scrollToSection}
-          scrollToRSVP={scrollToRSVP}
-        />
-      )}
-
-      {/* Mobile Navigation Bar */}
-      {isMobile && <BottomNavBar scrollToRSVP={scrollToRSVP} />}
+      {/* Navigation - conditionally rendered based on device type */}
+      {desktopNav}
+      {mobileNav}
 
       {/* Content Overlay */}
       <ContentOverlay
@@ -107,4 +98,4 @@ const WeddingInvitation = () => {
   );
 };
 
-export default WeddingInvitation;
+export default memo(WeddingInvitation);
