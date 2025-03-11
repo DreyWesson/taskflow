@@ -1,11 +1,12 @@
+
 import { useEffect, useState, useRef, useCallback } from "react";
+
 
 const useWeddingInvitation = () => {
   // States
   const [isMobile, setIsMobile] = useState(false);
   const [scrollPosition, setScrollPosition] = useState(0);
   const [overlayHeight, setOverlayHeight] = useState(70); // Default value
-  const [showFloatingRSVP, setShowFloatingRSVP] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
   const [dragStartY, setDragStartY] = useState(0);
   const [initialTouchY, setInitialTouchY] = useState(0);
@@ -25,7 +26,7 @@ const useWeddingInvitation = () => {
     // Use quadratic easing for smoother deceleration
     const transformedRatio = 1 - (1 - scrollRatio) * (1 - scrollRatio);
 
-    return Math.max(0, (1 - transformedRatio) * overlayHeight);
+    return Math.max(0, (1 - transformedRatio) * (overlayHeight));
   }, [scrollPosition, overlayHeight]);
 
   // Calculate the initial overlay height
@@ -70,14 +71,6 @@ const useWeddingInvitation = () => {
       if (Math.abs(currentScrollY - lastScrollY.current) > 5) {
         setScrollPosition(currentScrollY);
         lastScrollY.current = currentScrollY;
-
-        // Check RSVP button visibility for floating button display
-        if (rsvpButtonRef.current) {
-          const rsvpRect = rsvpButtonRef.current.getBoundingClientRect();
-          const isVisible =
-            rsvpRect.top < window.innerHeight && rsvpRect.bottom > 0;
-          setShowFloatingRSVP(!isVisible);
-        }
       }
 
       animationFrameId.current = requestAnimationFrame(handleScroll);
@@ -108,20 +101,6 @@ const useWeddingInvitation = () => {
 
   const handleTouchEnd = useCallback(() => {
     setIsDragging(false);
-  }, []);
-
-  // Scroll to specific section
-  const scrollToSection = useCallback((sectionId, offset = 100) => {
-    if (contentRef.current) {
-      const element = document.getElementById(sectionId);
-      if (element) {
-        const position = element.offsetTop - offset;
-        contentRef.current.scrollTo({
-          top: position,
-          behavior: "smooth",
-        });
-      }
-    }
   }, []);
 
   // Scroll to RSVP section
@@ -212,10 +191,8 @@ const useWeddingInvitation = () => {
     scrollPosition,
     headerOpacity,
     overlayPosition,
-    showFloatingRSVP,
     
     // Actions
-    scrollToSection,
     scrollToRSVP,
   };
 };
