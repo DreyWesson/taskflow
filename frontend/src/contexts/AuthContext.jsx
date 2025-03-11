@@ -1,9 +1,8 @@
-import React, { createContext, useContext, useReducer, useEffect } from 'react';
+import React, { createContext, useContext, useReducer, useEffect, useMemo } from 'react';
 import { authAPI } from '../services/api';
 
 const AuthContext = createContext();
 
-// Action types
 const ACTIONS = {
   LOGIN_START: 'login-start',
   LOGIN_SUCCESS: 'login-success',
@@ -16,7 +15,6 @@ const ACTIONS = {
   CLEAR_ERROR: 'clear-error'
 };
 
-// Initial state
 const initialState = {
   user: null,
   token: localStorage.getItem('token') || null,
@@ -25,7 +23,6 @@ const initialState = {
   error: null
 };
 
-// Reducer function
 const authReducer = (state, action) => {
   switch (action.type) {
     case ACTIONS.LOGIN_START:
@@ -85,7 +82,6 @@ const authReducer = (state, action) => {
   }
 };
 
-// Provider component
 export const AuthProvider = ({ children }) => {
   const [state, dispatch] = useReducer(authReducer, initialState);
   
@@ -196,21 +192,35 @@ export const AuthProvider = ({ children }) => {
   const clearError = () => {
     dispatch({ type: ACTIONS.CLEAR_ERROR });
   };
+
+  const stateValue = useMemo(() => ({
+    user: state.user,
+    token: state.token,
+    isAuthenticated: state.isAuthenticated,
+    isLoading: state.isLoading,
+    error: state.error,
+  }), [
+    state.user,
+    state.token, 
+    state.isAuthenticated,
+    state.isLoading,
+    state.error,
+  ]);
+  
+  const authActions = {
+    register,
+    login,
+    logout,
+    updateProfile,
+    changePassword,
+    clearError
+  };
   
   return (
     <AuthContext.Provider
       value={{
-        user: state.user,
-        token: state.token,
-        isAuthenticated: state.isAuthenticated,
-        isLoading: state.isLoading,
-        error: state.error,
-        register,
-        login,
-        logout,
-        updateProfile,
-        changePassword,
-        clearError
+        ...stateValue,
+        ...authActions
       }}
     >
       {children}

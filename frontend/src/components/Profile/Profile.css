@@ -176,3 +176,32 @@
     outline: none;
     box-shadow: 0 0 0 0.2rem rgba(220, 53, 69, 0.5);
   }
+
+  /* Back link styles */
+  .back-link-container {
+    margin-bottom: 1.5rem;
+  }
+  
+  .back-link {
+    display: inline-flex;
+    align-items: center;
+    color: var(--primary-color);
+    font-weight: 500;
+    text-decoration: none;
+    border: none;
+    background: none;
+    padding: 0.5rem 0;
+    cursor: pointer;
+    font-size: 0.95rem;
+    transition: color 0.15s ease-in-out;
+  }
+  
+  .back-link:hover {
+    color: #3d5d8a;
+    text-decoration: underline;
+  }
+  
+  .back-link:focus {
+    outline: none;
+    color: #3d5d8a;
+  }

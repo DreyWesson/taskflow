@@ -3,7 +3,7 @@ import Header from './components/Header';
 import ErrorBoundary from './components/ErrorBoundary';
 import AccessibilityFeatures from './components/AccessibilityFeatures';
 import { TaskProvider } from './contexts/TaskContext';
-import LoadingIndicator from './components/LoadingIndicator';
+import LoadingSpinner from './components/common/LoadingSpinner';
 import './styles.css';
 
 const TaskBoard = React.lazy(() => import('./components/TaskBoard'));
@@ -16,7 +16,7 @@ function App() {
           <Header />
           <main className="main-content">
             <ErrorBoundary>
-              <Suspense fallback={<div className="loading"><LoadingIndicator message="Loading task board..." /></div>}>
+              <Suspense fallback={<LoadingSpinner message="Loading task board..." />}>
                 <TaskBoard />
               </Suspense>
             </ErrorBoundary>

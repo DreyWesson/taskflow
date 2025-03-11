@@ -1,7 +1,7 @@
-import React from 'react';
+import React, { memo } from 'react';
 import { useTaskCard } from '../../hooks/useTaskCard';
 
-const TaskCard = ({ task, onEditTask }) => {
+const TaskCard = memo(({ task, onEditTask }) => {
   const {
     priorityColors,
     isTaskOverdue,
@@ -75,6 +75,6 @@ const TaskCard = ({ task, onEditTask }) => {
       )}
     </div>
   );
-};
+});
 
 export default TaskCard;

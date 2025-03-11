@@ -1,6 +1,7 @@
 import React, { lazy, Suspense } from 'react';
 import TaskColumn from './TaskColumn';
 import { useTaskBoard } from '../../hooks/useTaskBoard';
+import LoadingSpinner from '../common/LoadingSpinner';
 
 // Lazy load components that aren't needed for initial render
 const TaskFiltering = lazy(() => import('../TaskFiltering/TaskFiltering'));
@@ -54,7 +55,7 @@ const TaskBoard = () => {
       {/* Filters section - conditionally rendered with lazy loading */}
       {showFilters && (
         <div className="task-board-filters">
-          <Suspense fallback={<div className="loading-filters">Loading filters...</div>}>
+          <Suspense fallback={<LoadingSpinner message="Loading filter..." />}>
             <TaskFiltering 
               onFilterChange={handleFilterChange} 
               initialFilters={filters}
@@ -96,7 +97,7 @@ const TaskBoard = () => {
       
       {/* Modal with lazy loading */}
       {isModalOpen && (
-        <Suspense fallback={<div className="loading-modal">Loading form...</div>}>
+        <Suspense fallback={<LoadingSpinner message="Loading form..." />}>
           <TaskModal 
             isOpen={isModalOpen}
             onClose={handleCloseModal}

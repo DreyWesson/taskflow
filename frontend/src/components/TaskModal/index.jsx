@@ -1,10 +1,10 @@
-import React from 'react';
+import React, { memo } from 'react';
 import ReactDOM from 'react-dom';
 import TaskForm from '../TaskForm';
 import { useTaskModal } from '../../hooks/useTaskModal';
 import './TaskModal.css';
 
-const TaskModal = ({ isOpen, onClose, initialTask }) => {
+const TaskModal = memo(({ isOpen, onClose, initialTask }) => {
   const {
     modalRef,
     handleTabKey,
@@ -51,6 +51,6 @@ const TaskModal = ({ isOpen, onClose, initialTask }) => {
     </div>,
     document.body
   );
-};
+});
 
 export default TaskModal;

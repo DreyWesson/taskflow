@@ -1,8 +1,8 @@
 import React from 'react';
 import { TASK_STATUS } from '../../contexts/TaskContext';
-import LoadingIndicator from '../LoadingIndicator';
 import useTaskForm from '../../hooks/useTaskForm';
 import Input from '../common/Input';
+import LoadingSpinner from '../common/LoadingSpinner';
 
 const TaskForm = ({ initialTask, onSubmit, onCancel }) => {
   const {
@@ -41,6 +41,7 @@ const TaskForm = ({ initialTask, onSubmit, onCancel }) => {
       {/* Show API errors at the top */}
       {apiError && (
         <div 
+          ref={firstErrorRef}
           className="form-error" 
           role="alert"
           aria-live="assertive"
@@ -250,7 +251,8 @@ const TaskForm = ({ initialTask, onSubmit, onCancel }) => {
           {isLoading ? 'Processing...' : (task.id ? 'Update Task' : 'Create Task')}
         </button>
         
-        {isLoading && <LoadingIndicator />}
+        {/* {isLoading && <LoadingIndicator />} */}
+        {isLoading && <LoadingSpinner message="Processing your request..." />}
         
         {onCancel && (
           <button 

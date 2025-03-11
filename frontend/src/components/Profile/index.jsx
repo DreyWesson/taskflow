@@ -3,9 +3,11 @@ import { useAuth } from '../../contexts/AuthContext';
 import useProfile from '../../hooks/useProfile';
 import usePasswordChange from '../../hooks/usePasswordChange';
 import './Profile.css';
+import { useNavigate } from 'react-router-dom';
 
 const Profile = () => {
   const { logout } = useAuth();
+  const navigate = useNavigate();
   
   const {
     user,
@@ -29,14 +31,22 @@ const Profile = () => {
   const handleLogout = () => {
     logout();
   };
+
+  const goBack = () => {
+    navigate(-1);
+  };
   
   return (
     <div className="profile-container">
+      <div className="back-link-container">
+        <button onClick={goBack} className="back-link" data-cy="back-button">
+          &larr; Back to Previous Page
+        </button>
+      </div>
       <div className="profile-header">
         <h1>Your Profile</h1>
         <p>Update your personal information and password</p>
       </div>
-      
       <div className="profile-content">
         <div className="profile-section">
           <h2>Personal Information</h2>

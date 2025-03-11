@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useReducer, useEffect } from 'react';
+import React, { createContext, useContext, useReducer, useEffect, useMemo } from 'react';
 import { taskAPI } from '../services/api';
 import { useAuth } from './AuthContext';
 
@@ -282,19 +282,27 @@ export function TaskProvider({ children }) {
     dispatch({ type: ACTIONS.CLEAR_ERROR });
   };
   
+  const stateValues = useMemo(() => ({ 
+    tasks: state.tasks,
+    isLoading: state.isLoading,
+    error: state.error,
+    stats: state.stats,
+  }), [state.tasks, state.isLoading, state.error, state.stats]);
+
+  const taskActions = {
+    fetchTasks,
+    addTask,
+    updateTask,
+    deleteTask,
+    moveTask,
+    getTasksByStatus,
+    clearError
+  }
+
   return (
     <TaskContext.Provider value={{ 
-      tasks: state.tasks,
-      isLoading: state.isLoading,
-      error: state.error,
-      stats: state.stats,
-      fetchTasks,
-      addTask,
-      updateTask,
-      deleteTask,
-      moveTask,
-      getTasksByStatus,
-      clearError
+      ...stateValues,
+      ...taskActions
     }}>
       {children}
     </TaskContext.Provider>

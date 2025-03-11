@@ -1,8 +1,8 @@
-import React from 'react';
+import React, { memo } from 'react';
 import TaskCard from './TaskCard';
 import { useTaskColumn } from '../../hooks/useTaskColumn';
 
-const TaskColumn = ({ title, status, tasks, onEditTask }) => {
+const TaskColumn = memo(({ title, status, tasks, onEditTask }) => {
   const {
     isDragOver,
     handleDragStart,
@@ -66,6 +66,6 @@ const TaskColumn = ({ title, status, tasks, onEditTask }) => {
       </div>
     </div>
   );
-};
+});
 
 export default TaskColumn;

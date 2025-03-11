@@ -1,6 +1,6 @@
-import React from 'react';
+import React, { memo } from 'react';
 
-const Input = ({
+const Input = memo(({
   id,
   name,
   type = 'text',
@@ -44,6 +44,6 @@ const Input = ({
       )}
     </div>
   );
-};
+});
 
 export default Input;

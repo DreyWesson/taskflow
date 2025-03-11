@@ -8,11 +8,8 @@ import AppRouter from './AppRouter';
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
-    {/* <App /> */}
     <AuthProvider>
-      <TaskProvider>
         <AppRouter />
-      </TaskProvider>
     </AuthProvider>
   </StrictMode>,
 )

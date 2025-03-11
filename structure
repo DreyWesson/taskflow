@@ -1,0 +1,74 @@
+src/
+├── components/
+│   ├── common/                   # Shared components used across screens
+│   │   ├── Button.js
+│   │   ├── Modal.js
+│   │   └── ...
+│   │
+│   ├── invitation/               # Wedding invitation specific components
+│   │   ├── ContentOverlay.js
+│   │   ├── CustomStyles.js
+│   │   ├── DesktopNavigation.js
+│   │   ├── EventInfoSection.js
+│   │   ├── FloatingRSVPButton.js
+│   │   ├── Header.js
+│   │   ├── OurStorySection.js
+│   │   ├── RSVPCallToAction.js
+│   │   ├── VenuesSection.js
+│   │   ├── WeddingAttireCard.js
+│   │   └── index.js              # Exports all invitation components
+│   │
+│   ├── rsvp/                     # Components for RSVP screen
+│   │   ├── RSVPForm.js
+│   │   ├── GuestInformation.js
+│   │   └── ...
+│   │
+│   ├── guestbook/                # Components for guest book screen
+│   │   ├── MessageList.js
+│   │   ├── MessageForm.js
+│   │   └── ...
+│   │
+│   └── gallery/                  # Components for photo gallery
+│       ├── PhotoGrid.js
+│       ├── PhotoViewer.js
+│       └── ...
+│
+├── hooks/                        # Custom hooks
+│   ├── useWeddingInvitation.js
+│   ├── useRSVP.js
+│   ├── useGuestbook.js
+│   └── ...
+│
+├── screens/                      # Complete screen components
+│   ├── InvitationScreen.js
+│   ├── RSVPScreen.js
+│   ├── GuestbookScreen.js
+│   ├── GalleryScreen.js
+│   └── ...
+│
+├── contexts/                     # React contexts for global state
+│   ├── WeddingContext.js
+│   └── ...
+│
+├── utils/                        # Utility functions and helpers
+│   ├── animations.js
+│   ├── dateUtils.js
+│   ├── responsive.js
+│   └── ...
+│
+├── assets/                       # Static assets
+│   ├── images/
+│   ├── fonts/
+│   └── ...
+│
+├── styles/                       # Global styles and themes
+│   ├── global.css
+│   ├── theme.js
+│   └── ...
+│
+├── services/                     # API services and data fetching
+│   ├── rsvpService.js
+│   ├── guestbookService.js
+│   └── ...
+│
+└── App.js                        # Main application component with routing

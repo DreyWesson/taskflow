@@ -12,13 +12,11 @@ const useForm = (initialValues, validateFn, submitFn, onSuccess, clearErrorFn, o
     successMessage: 'Submitted successfully'
   };
   
-  // Merge default options with provided options
   const formOptions = { ...defaultOptions, ...options };
   
   const handleChange = useCallback((e) => {
     const { name, value, type, checked } = e.target;
     
-    // Handle different input types
     const inputValue = type === 'checkbox' ? checked : value;
     
     setValues(prevValues => ({
@@ -26,7 +24,6 @@ const useForm = (initialValues, validateFn, submitFn, onSuccess, clearErrorFn, o
       [name]: inputValue
     }));
     
-    // Clear field error when typing
     if (errors[name]) {
       setErrors(prevErrors => {
         const newErrors = { ...prevErrors };
@@ -35,27 +32,21 @@ const useForm = (initialValues, validateFn, submitFn, onSuccess, clearErrorFn, o
       });
     }
     
-    // Clear success message when making changes
     if (success) {
-      setSuccess('');
+      setSuccess(() => '');
     }
-    
-    // Clear API error if function provided
+
     if (clearErrorFn) {
       clearErrorFn();
     }
   }, [errors, success, clearErrorFn]);
-  
-  /**
-   * Set a single form value
-   */
+
   const setValue = useCallback((name, value) => {
     setValues(prevValues => ({
       ...prevValues,
       [name]: value
     }));
-    
-    // Clear field error
+
     if (errors[name]) {
       setErrors(prevErrors => {
         const newErrors = { ...prevErrors };
@@ -64,10 +55,7 @@ const useForm = (initialValues, validateFn, submitFn, onSuccess, clearErrorFn, o
       });
     }
   }, [errors]);
-  
-  /**
-   * Reset form to initial values
-   */
+
   const resetForm = useCallback(() => {
     setValues(initialValues);
     setErrors({});
@@ -75,9 +63,6 @@ const useForm = (initialValues, validateFn, submitFn, onSuccess, clearErrorFn, o
     setSubmitAttempted(false);
   }, [initialValues]);
   
-  /**
-   * Handle form submission
-   */
   const handleSubmit = useCallback(async (e) => {
     if (e) {
       e.preventDefault();
@@ -85,7 +70,6 @@ const useForm = (initialValues, validateFn, submitFn, onSuccess, clearErrorFn, o
     
     setSubmitAttempted(true);
     
-    // Validate form
     if (validateFn) {
       const validationErrors = validateFn(values);
       if (Object.keys(validationErrors).length > 0) {
@@ -94,30 +78,24 @@ const useForm = (initialValues, validateFn, submitFn, onSuccess, clearErrorFn, o
       }
     }
     
-    // Submit form
     setIsSubmitting(true);
     try {
       await submitFn(values);
       
-      // Reset form if option is set
       if (formOptions.resetAfterSubmit) {
         setValues(initialValues);
       }
       
-      // Clear errors
       setErrors({});
       
-      // Set success message
       setSuccess(formOptions.successMessage);
       
-      // Call success callback if provided
       if (onSuccess) {
         onSuccess(values);
       }
     } catch (err) {
       console.error('Form submission error:', err);
-      
-      // Set submission error
+
       setErrors(prevErrors => ({
         ...prevErrors,
         submit: err.message || 'Failed to submit'
@@ -126,37 +104,25 @@ const useForm = (initialValues, validateFn, submitFn, onSuccess, clearErrorFn, o
       setIsSubmitting(false);
     }
   }, [validateFn, submitFn, values, initialValues, formOptions, onSuccess]);
-  
-  /**
-   * Set form values directly
-   */
+
   const setFormValues = useCallback((newValues) => {
     setValues(prev => ({
       ...prev,
       ...newValues
     }));
   }, []);
-  
-  /**
-   * Set a specific error message
-   */
+
   const setError = useCallback((field, message) => {
     setErrors(prev => ({
       ...prev,
       [field]: message
     }));
   }, []);
-  
-  /**
-   * Clear all errors
-   */
+
   const clearErrors = useCallback(() => {
     setErrors({});
   }, []);
   
-  /**
-   * Clear the success message
-   */
   const clearSuccess = useCallback(() => {
     setSuccess('');
   }, []);
