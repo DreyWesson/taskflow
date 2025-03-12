@@ -1,5 +1,6 @@
 import React, { useState, memo, useMemo, useEffect } from "react";
 import { ChevronDown, ChevronUp } from "lucide-react";
+import { eventSeedData } from "../../../utils/seedData";
 
 // Icon components remain unchanged...
 const ChurchIcon = memo(() => (
@@ -143,9 +144,137 @@ DinnerIcon.displayName = "DinnerIcon";
 BrunchIcon.displayName = "BrunchIcon";
 
 
-// VenueCard component with directions functionality using complete location info
+// // VenueCard component with directions functionality using complete location info
+// const VenueCard = memo(
+//   ({ venueName, venueAddress, eventType, eventTime, iconType, isMobile }) => {
+//     // Function to handle directions
+//     const handleDirections = () => {
+//       // Create a complete location string with venue name and address
+//       const completeLocation = `${venueName}, ${venueAddress}`;
+      
+//       // Encode the complete location for URL
+//       const encodedLocation = encodeURIComponent(completeLocation);
+      
+//       // Check if geolocation is available in the browser
+//       if (navigator.geolocation) {
+//         navigator.geolocation.getCurrentPosition(
+//           // Success callback
+//           (position) => {
+//             const { latitude, longitude } = position.coords;
+            
+//             // Create URL for directions from current location to venue
+//             // This format works with Google Maps, Apple Maps, and most default map applications
+//             const directionsUrl = `https://maps.google.com/maps?saddr=${latitude},${longitude}&daddr=${encodedLocation}`;
+            
+//             // Open the map in a new tab
+//             window.open(directionsUrl, '_blank');
+//           },
+//           // Error callback
+//           (error) => {
+//             console.error("Error getting current location:", error);
+            
+//             // Fallback to just opening the address in maps without current location
+//             const mapsUrl = `https://maps.google.com/maps?q=${encodedLocation}`;
+//             window.open(mapsUrl, '_blank');
+//           },
+//           { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 } // Request high accuracy with appropriate timeout
+//         );
+//       } else {
+//         // Fallback for browsers that don't support geolocation
+//         const mapsUrl = `https://maps.google.com/maps?q=${encodedLocation}`;
+//         window.open(mapsUrl, '_blank');
+//       }
+//     };
+
+//     // Select the appropriate icon based on iconType
+//     const getIcon = () => {
+//       switch (iconType) {
+//         case "church":
+//           return <ChurchIcon />;
+//         case "reception":
+//           return <ReceptionIcon />;
+//         case "dinner":
+//           return <DinnerIcon />;
+//         case "brunch":
+//           return <BrunchIcon />;
+//         default:
+//           return <ReceptionIcon />;
+//       }
+//     };
+
+//     if (isMobile) {
+//       return (
+//         <div className="p-3 flex mb-4 border-b border-gray-100 last:mb-0 last:border-b-0">
+//           <div className="bg-gray-100 rounded-full p-2 mr-3 flex items-center justify-center flex-shrink-0">
+//             {getIcon()}
+//           </div>
+//           <div className="flex-grow">
+//             <h3 className="text-lg sm:text-xl font-bold">{venueName}</h3>
+//             <p className="text-sm sm:text-base text-gray-600 mb-1">
+//               {venueAddress}
+//             </p>
+//             <p className="text-sm sm:text-base text-gray-600 mb-3">
+//               {eventType} • {eventTime}
+//             </p>
+
+//             {/* Left-aligned button, aligned with the text above */}
+//             <div className="flex justify-start">
+//               <button 
+//                 className="border border-gray-400 text-gray-600 hover:bg-gray-100 px-4 py-1 text-sm rounded-md transition-colors duration-200"
+//                 onClick={handleDirections}
+//               >
+//                 DIRECTIONS
+//               </button>
+//             </div>
+//           </div>
+//         </div>
+//       );
+//     }
+
+//     return (
+//       <div className="p-4 border-b border-gray-100 last:border-b-0">
+//         <div className="flex">
+//           <div className="bg-gray-100 rounded-full p-3 mr-4 flex items-center justify-center flex-shrink-0">
+//             {getIcon()}
+//           </div>
+//           <div>
+//             <h3 className="text-xl md:text-2xl font-bold">{venueName}</h3>
+//             <p className="text-sm md:text-base text-gray-600 mb-1">
+//               {venueAddress}
+//             </p>
+//             <p className="text-sm md:text-base text-gray-600">
+//               {eventType} • {eventTime}
+//             </p>
+//           </div>
+//         </div>
+
+//         {/* Button positioned at the bottom */}
+//         <div className="mt-4 ml-16">
+//           <button 
+//             className="border border-gray-400 text-gray-600 hover:bg-gray-100 px-5 py-1.5 md:px-6 md:py-2 text-sm md:text-base rounded-md transition-colors duration-200"
+//             onClick={handleDirections}
+//           >
+//             DIRECTIONS
+//           </button>
+//         </div>
+//       </div>
+//     );
+//   }
+// );
+
+// VenueCard.displayName = "VenueCard";
+
+// VenueCard component with directions and calendar functionality
 const VenueCard = memo(
-  ({ venueName, venueAddress, eventType, eventTime, iconType, isMobile }) => {
+  ({ 
+    venueName, 
+    venueAddress, 
+    eventType, 
+    eventTime, 
+    iconType, 
+    isMobile,
+    date // Add date parameter for calendar functionality
+  }) => {
     // Function to handle directions
     const handleDirections = () => {
       // Create a complete location string with venue name and address
@@ -185,6 +314,44 @@ const VenueCard = memo(
       }
     };
 
+    // Function to add event to calendar
+    const handleAddToCalendar = () => {
+      // Parse date and time
+      const eventDate = new Date(date);
+      const [hours, minutes] = eventTime.match(/(\d+):(\d+)/).slice(1, 3);
+      const isPM = eventTime.toLowerCase().includes('pm');
+      
+      // Set the hours (convert from 12-hour to 24-hour format if PM)
+      eventDate.setHours(
+        isPM ? (parseInt(hours) === 12 ? 12 : parseInt(hours) + 12) : (parseInt(hours) === 12 ? 0 : parseInt(hours)),
+        parseInt(minutes)
+      );
+      
+      // Create end time (assuming 2 hours duration)
+      const endDate = new Date(eventDate);
+      endDate.setHours(endDate.getHours() + 2);
+      
+      // Format dates for calendar URL
+      const startDateFormatted = formatDateForCalendar(eventDate);
+      const endDateFormatted = formatDateForCalendar(endDate);
+      
+      // Create a calendar event URL (works with Google Calendar, Apple Calendar, Outlook)
+      const eventTitle = encodeURIComponent(`${eventType} - ${venueName}`);
+      const eventLocation = encodeURIComponent(`${venueName}, ${venueAddress}`);
+      const eventDetails = encodeURIComponent(`${eventType} at ${venueName}\nAddress: ${venueAddress}\nTime: ${eventTime}`);
+      
+      // Google Calendar URL format
+      const calendarUrl = `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${eventTitle}&dates=${startDateFormatted}/${endDateFormatted}&details=${eventDetails}&location=${eventLocation}&sprop=&sprop=name:`;
+      
+      // Open the calendar URL in a new tab
+      window.open(calendarUrl, '_blank');
+    };
+    
+    // Helper function to format date for calendar URL
+    const formatDateForCalendar = (date) => {
+      return date.toISOString().replace(/-|:|\.\d+/g, '');
+    };
+
     // Select the appropriate icon based on iconType
     const getIcon = () => {
       switch (iconType) {
@@ -216,13 +383,19 @@ const VenueCard = memo(
               {eventType} • {eventTime}
             </p>
 
-            {/* Left-aligned button, aligned with the text above */}
-            <div className="flex justify-start">
+            {/* Buttons for directions and calendar */}
+            <div className="flex space-x-2">
               <button 
                 className="border border-gray-400 text-gray-600 hover:bg-gray-100 px-4 py-1 text-sm rounded-md transition-colors duration-200"
                 onClick={handleDirections}
               >
                 DIRECTIONS
+              </button>
+              <button 
+                className="border border-gray-400 text-gray-600 hover:bg-gray-100 px-4 py-1 text-sm rounded-md transition-colors duration-200"
+                onClick={handleAddToCalendar}
+              >
+                ADD TO CALENDAR
               </button>
             </div>
           </div>
@@ -247,13 +420,19 @@ const VenueCard = memo(
           </div>
         </div>
 
-        {/* Button positioned at the bottom */}
-        <div className="mt-4 ml-16">
+        {/* Buttons positioned at the bottom */}
+        <div className="mt-4 ml-16 flex space-x-4">
           <button 
             className="border border-gray-400 text-gray-600 hover:bg-gray-100 px-5 py-1.5 md:px-6 md:py-2 text-sm md:text-base rounded-md transition-colors duration-200"
             onClick={handleDirections}
           >
             DIRECTIONS
+          </button>
+          <button 
+            className="border border-gray-400 text-gray-600 hover:bg-gray-100 px-5 py-1.5 md:px-6 md:py-2 text-sm md:text-base rounded-md transition-colors duration-200"
+            onClick={handleAddToCalendar}
+          >
+            ADD TO CALENDAR
           </button>
         </div>
       </div>
@@ -279,6 +458,7 @@ const Collapsible = ({ isOpen, children }) => {
     </div>
   );
 };
+
 
 const EventInformationAccordion = () => {
   // State for screen size
@@ -310,64 +490,7 @@ const EventInformationAccordion = () => {
 
   // Event data for each day
   const eventData = useMemo(
-    () => [
-      {
-        id: "day1",
-        date: "Friday, April 25, 2025",
-        dateShort: "APR 25",
-        description: "Pre-Wedding Events",
-        venues: [
-          {
-            id: "dinner",
-            venueName: "Beachfront Restaurant",
-            venueAddress: "Ocean Drive, Victoria Island, Lagos",
-            eventType: "Welcome Dinner",
-            eventTime: "7:00 PM",
-            iconType: "dinner",
-          },
-        ],
-      },
-      {
-        id: "day2",
-        date: "Saturday, April 26, 2025",
-        dateShort: "APR 26",
-        description: "Wedding Day",
-        venues: [
-          {
-            id: "ceremony",
-            venueName: "St. Paul's Cathedral",
-            venueAddress: "123 Church Road, Lagos",
-            eventType: "Ceremony",
-            eventTime: "2:00 PM",
-            iconType: "church",
-          },
-          {
-            id: "reception",
-            venueName: "Radisson Blu Hotel",
-            venueAddress: "Victoria Island, Lagos",
-            eventType: "Reception",
-            eventTime: "4:00 PM",
-            iconType: "reception",
-          },
-        ],
-      },
-      {
-        id: "day3",
-        date: "Sunday, April 27, 2025",
-        dateShort: "APR 27",
-        description: "Post-Wedding Brunch",
-        venues: [
-          {
-            id: "brunch",
-            venueName: "Beachside Restaurant",
-            venueAddress: "Lagos Marina",
-            eventType: "Farewell Brunch",
-            eventTime: "11:00 AM",
-            iconType: "brunch",
-          },
-        ],
-      },
-    ],
+    () => eventSeedData,
     []
   );
 
@@ -432,6 +555,7 @@ const EventInformationAccordion = () => {
                         eventTime={venue.eventTime}
                         iconType={venue.iconType}
                         isMobile={isMobile}
+                        date={venue.date}
                       />
                     ))}
                   </div>
@@ -447,6 +571,7 @@ const EventInformationAccordion = () => {
                         eventTime={venue.eventTime}
                         iconType={venue.iconType}
                         isMobile={isMobile}
+                        date={venue.date}
                       />
                     ))}
                   </div>

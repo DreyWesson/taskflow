@@ -1,0 +1,212 @@
+import useEventDashboard from "../../../hooks/useEventDashboard";
+import React from 'react';
+import { Calendar, ChevronRight, Users, LayoutGrid, Star, Settings, Menu, X, PlusCircle, Search, ChevronsLeft, ChevronsRight, UserCheck, Loader, MapPin, BarChart2 } from 'lucide-react';
+
+const EventDashboard = () => {
+    const {
+        activeTab,
+        sidebarCollapsed,
+        currentEvent,
+        upcomingEvents,
+        pastEvents,
+        tables,
+        vips,
+        asoEbi,
+        guests,
+        keyMetrics,
+        navigateToTab,
+        toggleSidebar,
+        selectEvent,
+        checkInGuest,
+        addGuest,
+        assignGuestToTable
+      } = useEventDashboard();
+    return (
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div className="bg-white rounded-lg shadow p-6 col-span-2">
+          <div className="flex justify-between items-center mb-4">
+            <div className="flex items-center space-x-4">
+              <div className="w-16 h-16 bg-gray-200 rounded-lg flex items-center justify-center text-lg font-bold">
+                LOGO
+              </div>
+              <div>
+                <h3 className="text-xl font-bold">{currentEvent.name}</h3>
+                <p className="text-gray-600">{currentEvent.date}</p>
+                <p className="text-gray-600">{currentEvent.daysToGo} days until the wedding</p>
+              </div>
+            </div>
+            <button className="text-red-500 hover:text-red-600 font-medium">
+              Change Event
+            </button>
+          </div>
+          
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mt-6">
+            <div className="bg-gray-50 p-4 rounded-lg">
+              <p className="text-gray-600 text-sm mb-1">Total Guests</p>
+              <div className="flex items-baseline">
+                <span className="text-3xl font-bold">{currentEvent.totalGuests}</span>
+                <span className="text-gray-500 ml-2 text-sm">people</span>
+              </div>
+            </div>
+            
+            <div className="bg-gray-50 p-4 rounded-lg">
+              <p className="text-gray-600 text-sm mb-1">RSVP Responses</p>
+              <div className="flex items-baseline">
+                <span className="text-3xl font-bold">{currentEvent.confirmedGuests}</span>
+                <span className="text-gray-500 ml-2 text-sm">confirmed</span>
+              </div>
+            </div>
+            
+            <div className="bg-gray-50 p-4 rounded-lg">
+              <p className="text-gray-600 text-sm mb-1">Checked In</p>
+              <div className="flex items-baseline">
+                <span className="text-3xl font-bold text-green-600">{currentEvent.checkedInGuests}</span>
+                <span className="text-gray-500 ml-2 text-sm">people</span>
+              </div>
+            </div>
+            
+            <div className="bg-gray-50 p-4 rounded-lg">
+              <p className="text-gray-600 text-sm mb-1">Pending Check-ins</p>
+              <div className="flex items-baseline">
+                <span className="text-3xl font-bold text-orange-500">{currentEvent.pendingCheckins}</span>
+                <span className="text-gray-500 ml-2 text-sm">to go</span>
+              </div>
+            </div>
+          </div>
+          
+          <div className="mt-6">
+            <h4 className="font-medium mb-2">Check-in Progress</h4>
+            <div className="w-full bg-gray-200 rounded-full h-4">
+              <div 
+                className="bg-green-500 h-4 rounded-full" 
+                style={{ width: '80%' }}
+              ></div>
+            </div>
+            <p className="text-sm text-gray-600 mt-1">80% of confirmed guests have checked in</p>
+          </div>
+          
+          <div className="grid grid-cols-2 gap-4 mt-6">
+            <button className="flex items-center justify-center bg-gray-50 p-4 rounded-lg hover:bg-gray-100 transition">
+              <Search size={20} className="mr-2 text-gray-600" />
+              <span>Scan QR Code</span>
+            </button>
+            <button className="flex items-center justify-center bg-gray-50 p-4 rounded-lg hover:bg-gray-100 transition">
+              <UserCheck size={20} className="mr-2 text-gray-600" />
+              <span>Manual Check-in</span>
+            </button>
+          </div>
+        </div>
+        
+        <div className="bg-white rounded-lg shadow p-6">
+          <div className="flex justify-between items-center mb-4">
+            <h3 className="text-lg font-bold">Upcoming Events</h3>
+            <button className="text-blue-600 hover:text-blue-700 text-sm font-medium">View All</button>
+          </div>
+          
+          <div className="space-y-4">
+            {upcomingEvents.map(event => (
+              <div key={event.id} className="border rounded-lg p-4 flex justify-between items-center">
+                <div className="flex items-center">
+                  <div className={`${event.color} w-1 h-16 rounded-full mr-4`}></div>
+                  <div>
+                    <h4 className="font-bold">{event.name}</h4>
+                    <p className="text-gray-600 text-sm">{event.date}</p>
+                    <p className="text-gray-500 text-sm">{event.daysToGo} days to go</p>
+                  </div>
+                </div>
+                <div className="text-center">
+                  <div className="font-bold text-2xl">{event.checkedIn}</div>
+                  <div className="text-xs text-gray-500">checked in</div>
+                </div>
+              </div>
+            ))}
+          </div>
+          
+          <div className="mt-8">
+            <h3 className="text-lg font-bold mb-4">Past Events</h3>
+            <div className="space-y-4">
+              {pastEvents.map(event => (
+                <div key={event.id} className="border rounded-lg p-4 flex justify-between items-center">
+                  <div className="flex items-center">
+                    <div className="bg-gray-200 w-8 h-8 rounded-full mr-4 flex items-center justify-center">
+                      <Calendar size={16} />
+                    </div>
+                    <div>
+                      <h4 className="font-bold">{event.name}</h4>
+                      <p className="text-gray-600 text-sm">{event.date}</p>
+                    </div>
+                  </div>
+                  <button className="px-3 py-1 border rounded text-sm">VIEW</button>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+        
+        <div className="bg-white rounded-lg shadow p-6">
+          <div className="flex justify-between items-center mb-4">
+            <h3 className="text-lg font-bold">Seating Management</h3>
+            <button className="text-red-500 hover:text-red-600">
+              <PlusCircle size={20} />
+            </button>
+          </div>
+          
+          <div className="flex space-x-4 mb-6">
+            <button className="px-4 py-2 bg-red-500 text-white rounded-full text-sm">Tables</button>
+            <button className="px-4 py-2 text-gray-700 rounded-full text-sm">Floor Plan</button>
+            <button className="px-4 py-2 text-gray-700 rounded-full text-sm">Groups</button>
+          </div>
+          
+          <div className="grid grid-cols-3 gap-4 mb-6">
+            <div className="text-center">
+              <p className="text-xs text-gray-500">TOTAL TABLES</p>
+              <p className="font-bold text-2xl">25</p>
+            </div>
+            <div className="text-center">
+              <p className="text-xs text-gray-500">TOTAL SEATS</p>
+              <p className="font-bold text-2xl">250</p>
+            </div>
+            <div className="text-center">
+              <p className="text-xs text-gray-500">ASSIGNED</p>
+              <p className="font-bold text-2xl">185</p>
+            </div>
+          </div>
+          
+          <div className="border rounded p-2 mb-4">
+            <input 
+              type="text" 
+              placeholder="Filter tables..." 
+              className="w-full p-2 bg-transparent outline-none"
+            />
+          </div>
+          
+          <div className="space-y-4">
+            {tables.map(table => (
+              <div key={table.id} className="border rounded-lg overflow-hidden">
+                <div className="flex justify-between items-center p-4">
+                  <div>
+                    <div className="flex items-center space-x-2">
+                      <div className={`w-1 h-12 ${table.colorClass} rounded-full`}></div>
+                      <div className="ml-2">
+                        <h4 className="font-medium">{table.name}</h4>
+                        <p className="text-sm text-gray-600">
+                          {table.totalSeats} seats • {table.assignedSeats} assigned
+                        </p>
+                        <p className="text-sm text-gray-600">{table.fillRate} filled</p>
+                      </div>
+                    </div>
+                  </div>
+                  <button className="px-3 py-1 border rounded text-sm">VIEW</button>
+                </div>
+              </div>
+            ))}
+          </div>
+          
+          <button className="w-full mt-6 bg-red-500 text-white py-3 rounded-lg hover:bg-red-600 transition">
+            AUTO-ASSIGN REMAINING GUESTS
+          </button>
+        </div>
+      </div>
+    );
+  };
+  export default EventDashboard

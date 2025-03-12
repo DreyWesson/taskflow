@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 
-const WeddingInvitationEditor = () => {
+const EventEditor = () => {
   // Default values
   const defaultValues = {
     overlayStartPosition: 70,
@@ -474,4 +474,4 @@ const WeddingInvitationEditor = () => {
   );
 };
 
-export default WeddingInvitationEditor;
+export default EventEditor;
