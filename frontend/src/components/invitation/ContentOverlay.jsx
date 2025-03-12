@@ -80,6 +80,7 @@ import React, { useState, useEffect, useRef, memo, lazy, Suspense } from "react"
 import OurStorySection from "./OurStorySection";
 import RSVPCallToAction from "./RSVPCallToAction";
 import EventInfoSection from "./EventInfoSection";
+import EventInformationAccordion from "./NewEventSection";
 
 // Components loaded lazily
 const VenuesSection = lazy(() => import('./VenuesSection'));
@@ -244,7 +245,7 @@ const ContentOverlay = memo(({
   return (
     <div
       ref={contentRef}
-      className="absolute left-0 w-full bg-transparent overflow-y-auto z-10 no-scrollbar"
+      className="absolute left-0 w-full bg-transparent overflow-y-auto z-10 no-scrollbar pb-24"
       style={overlayStyle}
     >
       {/* Drag handle */}
@@ -262,12 +263,12 @@ const ContentOverlay = memo(({
           {/* Critical content - loaded immediately */}
           <OurStorySection isMobile={isMobile} />
           <RSVPCallToAction rsvpButtonRef={rsvpButtonRef} />
-          <EventInfoSection isMobile={isMobile} eventInfoRef={eventInfoRef} />
+          {/* <EventInfoSection isMobile={isMobile} eventInfoRef={eventInfoRef} />
           
-          {/* Non-critical content - loaded lazily */}
           <Suspense fallback={<SectionSkeleton />}>
             <VenuesSection isMobile={isMobile} />
-          </Suspense>
+          </Suspense> */}
+          <EventInformationAccordion isMobile={isMobile} />
           
           <Suspense fallback={<SectionSkeleton />}>
             <WeddingAttireCard onViewOptions={handleViewOptions} />

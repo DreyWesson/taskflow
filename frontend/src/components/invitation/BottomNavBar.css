@@ -1,0 +1,27 @@
+/* Add to your CSS */
+.bottom-navbar-container {
+    /* Force visibility */
+    visibility: visible !important;
+    opacity: 1 !important;
+    
+    /* Force hardware acceleration */
+    transform: translateX(-50%) translateZ(0);
+    -webkit-transform: translateX(-50%) translateZ(0);
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+    
+    /* Ensure it handles zoom levels properly */
+    transform-style: preserve-3d;
+    -webkit-transform-style: preserve-3d;
+    
+    /* Safety padding for mobile browsers */
+    padding-bottom: constant(safe-area-inset-bottom, 0);
+    padding-bottom: env(safe-area-inset-bottom, 0);
+  }
+  
+  /* Safari-specific fix */
+  @supports (-webkit-touch-callout: none) {
+    .bottom-navbar-container {
+      bottom: max(20px, env(safe-area-inset-bottom, 20px));
+    }
+  }
