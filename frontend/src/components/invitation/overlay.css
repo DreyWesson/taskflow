@@ -1,0 +1,46 @@
+/* Add these styles to your CSS file */
+
+/* Hide scrollbar while maintaining scroll functionality */
+.no-scrollbar {
+    scrollbar-width: none; /* Firefox */
+    -ms-overflow-style: none; /* IE/Edge */
+  }
+  
+  .no-scrollbar::-webkit-scrollbar {
+    display: none; /* Chrome, Safari, Opera */
+  }
+  
+  /* Style for body when dragging */
+  body.dragging-overlay {
+    cursor: grabbing;
+    user-select: none;
+    overflow: hidden;
+  }
+  
+  /* Bottom navbar styles */
+  .bottom-navbar {
+    position: fixed;
+    bottom: 20px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 50;
+    will-change: transform;
+  }
+  
+  /* Styling for the content container */
+  .rounded-t-3xl {
+    border-top-left-radius: 1.5rem;
+    border-top-right-radius: 1.5rem;
+  }
+  
+  /* Adding touch handling for mobile */
+  .touch-none {
+    touch-action: none;
+  }
+  
+  /* Transition utilities */
+  .transition-opacity {
+    transition-property: opacity;
+    transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+    transition-duration: 200ms;
+  }
