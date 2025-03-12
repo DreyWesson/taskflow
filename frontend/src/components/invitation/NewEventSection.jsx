@@ -1,7 +1,7 @@
-// import React, { useState, memo, useMemo } from 'react';
-// import { ChevronDown, ChevronUp } from 'lucide-react';
+// import React, { useState, memo, useMemo, useEffect, useRef } from "react";
+// import { ChevronDown, ChevronUp } from "lucide-react";
 
-// // Church Icon SVG component
+// // Icon components remain unchanged...
 // const ChurchIcon = memo(() => (
 //   <svg
 //     className="w-6 h-6 text-gray-400"
@@ -137,93 +137,120 @@
 // ));
 
 // // Add display names for debugging
-// ChurchIcon.displayName = 'ChurchIcon';
-// ReceptionIcon.displayName = 'ReceptionIcon';
-// DinnerIcon.displayName = 'DinnerIcon';
-// BrunchIcon.displayName = 'BrunchIcon';
+// ChurchIcon.displayName = "ChurchIcon";
+// ReceptionIcon.displayName = "ReceptionIcon";
+// DinnerIcon.displayName = "DinnerIcon";
+// BrunchIcon.displayName = "BrunchIcon";
 
 // // VenueCard component - follows the design from the provided code
-// const VenueCard = memo(({ venueName, venueAddress, eventType, eventTime, iconType, isMobile }) => {
-//   // Select the appropriate icon based on iconType
-//   const getIcon = () => {
-//     switch(iconType) {
-//       case "church":
-//         return <ChurchIcon />;
-//       case "reception":
-//         return <ReceptionIcon />;
-//       case "dinner":
-//         return <DinnerIcon />;
-//       case "brunch":
-//         return <BrunchIcon />;
-//       default:
-//         return <ReceptionIcon />;
-//     }
-//   };
+// const VenueCard = memo(
+//   ({ venueName, venueAddress, eventType, eventTime, iconType, isMobile }) => {
+//     // Select the appropriate icon based on iconType
+//     const getIcon = () => {
+//       switch (iconType) {
+//         case "church":
+//           return <ChurchIcon />;
+//         case "reception":
+//           return <ReceptionIcon />;
+//         case "dinner":
+//           return <DinnerIcon />;
+//         case "brunch":
+//           return <BrunchIcon />;
+//         default:
+//           return <ReceptionIcon />;
+//       }
+//     };
 
-//   if (isMobile) {
-//     return (
-//       <div className="p-3 flex mb-4 border-b border-gray-100 last:mb-0 last:border-b-0">
-//         <div className="bg-gray-100 rounded-full p-2 mr-3 flex items-center justify-center flex-shrink-0">
-//           {getIcon()}
-//         </div>
-//         <div className="flex-grow">
-//           <h3 className="text-lg sm:text-xl font-bold">{venueName}</h3>
-//           <p className="text-sm sm:text-base text-gray-600 mb-1">{venueAddress}</p>
-//           <p className="text-sm sm:text-base text-gray-600 mb-3">
-//             {eventType} • {eventTime}
-//           </p>
-
-//           {/* Left-aligned button, aligned with the text above */}
-//           <div className="flex justify-start">
-//             <button className="border border-gray-400 text-gray-600 hover:bg-gray-100 px-4 py-1 text-sm rounded-md transition-colors duration-200">
-//               DIRECTIONS
-//             </button>
+//     if (isMobile) {
+//       return (
+//         <div className="p-3 flex mb-4 border-b border-gray-100 last:mb-0 last:border-b-0">
+//           <div className="bg-gray-100 rounded-full p-2 mr-3 flex items-center justify-center flex-shrink-0">
+//             {getIcon()}
 //           </div>
+//           <div className="flex-grow">
+//             <h3 className="text-lg sm:text-xl font-bold">{venueName}</h3>
+//             <p className="text-sm sm:text-base text-gray-600 mb-1">
+//               {venueAddress}
+//             </p>
+//             <p className="text-sm sm:text-base text-gray-600 mb-3">
+//               {eventType} • {eventTime}
+//             </p>
+
+//             {/* Left-aligned button, aligned with the text above */}
+//             <div className="flex justify-start">
+//               <button className="border border-gray-400 text-gray-600 hover:bg-gray-100 px-4 py-1 text-sm rounded-md transition-colors duration-200">
+//                 DIRECTIONS
+//               </button>
+//             </div>
+//           </div>
+//         </div>
+//       );
+//     }
+
+//     return (
+//       <div className="p-4 border-b border-gray-100 last:border-b-0">
+//         <div className="flex">
+//           <div className="bg-gray-100 rounded-full p-3 mr-4 flex items-center justify-center flex-shrink-0">
+//             {getIcon()}
+//           </div>
+//           <div>
+//             <h3 className="text-xl md:text-2xl font-bold">{venueName}</h3>
+//             <p className="text-sm md:text-base text-gray-600 mb-1">
+//               {venueAddress}
+//             </p>
+//             <p className="text-sm md:text-base text-gray-600">
+//               {eventType} • {eventTime}
+//             </p>
+//           </div>
+//         </div>
+
+//         {/* Button positioned at the bottom */}
+//         <div className="mt-4 ml-16">
+//           <button className="border border-gray-400 text-gray-600 hover:bg-gray-100 px-5 py-1.5 md:px-6 md:py-2 text-sm md:text-base rounded-md transition-colors duration-200">
+//             DIRECTIONS
+//           </button>
 //         </div>
 //       </div>
 //     );
 //   }
+// );
+
+// VenueCard.displayName = "VenueCard";
+
+// // Create a collapsible component for smooth animations
+// const Collapsible = ({ isOpen, children }) => {
+//   const contentRef = useRef(null);
+//   const [height, setHeight] = useState(0);
+  
+//   useEffect(() => {
+//     if (isOpen) {
+//       const contentHeight = contentRef.current.scrollHeight;
+//       setHeight(contentHeight);
+//     } else {
+//       setHeight(0);
+//     }
+//   }, [isOpen, children]);
 
 //   return (
-//     <div className="p-4 border-b border-gray-100 last:border-b-0">
-//       <div className="flex">
-//         <div className="bg-gray-100 rounded-full p-3 mr-4 flex items-center justify-center flex-shrink-0">
-//           {getIcon()}
-//         </div>
-//         <div>
-//           <h3 className="text-xl md:text-2xl font-bold">{venueName}</h3>
-//           <p className="text-sm md:text-base text-gray-600 mb-1">{venueAddress}</p>
-//           <p className="text-sm md:text-base text-gray-600">
-//             {eventType} • {eventTime}
-//           </p>
-//         </div>
-//       </div>
-
-//       {/* Button positioned at the bottom */}
-//       <div className="mt-4 ml-16">
-//         <button className="border border-gray-400 text-gray-600 hover:bg-gray-100 px-5 py-1.5 md:px-6 md:py-2 text-sm md:text-base rounded-md transition-colors duration-200">
-//           DIRECTIONS
-//         </button>
-//       </div>
+//     <div 
+//       ref={contentRef}
+//       className="overflow-hidden transition-all duration-300 ease-in-out"
+//       style={{ height: `${height}px` }}
+//     >
+//       {children}
 //     </div>
 //   );
-// });
+// };
 
-// VenueCard.displayName = 'VenueCard';
-
-// export default function EventInformationAccordion() {
+// const EventInformationAccordion = () => {
 //   // State for screen size
 //   const [isMobile, setIsMobile] = useState(false);
 
-//   // State to track which accordions are open
-//   const [openAccordions, setOpenAccordions] = useState({
-//     day1: true,
-//     day2: false,
-//     day3: false
-//   });
+//   // State to track which accordion is open (only one at a time)
+//   const [activeAccordion, setActiveAccordion] = useState("day1");
 
 //   // Effect to detect screen size on mount and window resize
-//   React.useEffect(() => {
+//   useEffect(() => {
 //     const checkMobile = () => {
 //       setIsMobile(window.innerWidth < 768);
 //     };
@@ -232,119 +259,133 @@
 //     checkMobile();
 
 //     // Add event listener
-//     window.addEventListener('resize', checkMobile);
+//     window.addEventListener("resize", checkMobile);
 
 //     // Cleanup
-//     return () => window.removeEventListener('resize', checkMobile);
+//     return () => window.removeEventListener("resize", checkMobile);
 //   }, []);
 
-//   // Toggle accordion open/closed state
-//   const toggleAccordion = (accordionId) => {
-//     setOpenAccordions(prev => ({
-//       ...prev,
-//       [accordionId]: !prev[accordionId]
-//     }));
+//   // Handle accordion toggle
+//   const handleToggle = (accordionId) => {
+//     setActiveAccordion(accordionId === activeAccordion ? null : accordionId);
 //   };
 
 //   // Event data for each day
-//   const eventData = useMemo(() => [
-//     {
-//       id: 'day1',
-//       date: 'Friday, April 25, 2025',
-//       dateShort: 'APR 25',
-//       description: 'Pre-Wedding Events',
-//       venues: [
-//         {
-//           id: 'dinner',
-//           venueName: "Beachfront Restaurant",
-//           venueAddress: "Ocean Drive, Victoria Island, Lagos",
-//           eventType: "Welcome Dinner",
-//           eventTime: "7:00 PM",
-//           iconType: "dinner"
-//         }
-//       ]
-//     },
-//     {
-//       id: 'day2',
-//       date: 'Saturday, April 26, 2025',
-//       dateShort: 'APR 26',
-//       description: 'Wedding Day',
-//       venues: [
-//         {
-//           id: 'ceremony',
-//           venueName: "St. Paul's Cathedral",
-//           venueAddress: "123 Church Road, Lagos",
-//           eventType: "Ceremony",
-//           eventTime: "2:00 PM",
-//           iconType: "church"
-//         },
-//         {
-//           id: 'reception',
-//           venueName: "Radisson Blu Hotel",
-//           venueAddress: "Victoria Island, Lagos",
-//           eventType: "Reception",
-//           eventTime: "4:00 PM",
-//           iconType: "reception"
-//         }
-//       ]
-//     },
-//     {
-//       id: 'day3',
-//       date: 'Sunday, April 27, 2025',
-//       dateShort: 'APR 27',
-//       description: 'Post-Wedding Brunch',
-//       venues: [
-//         {
-//           id: 'brunch',
-//           venueName: "Beachside Restaurant",
-//           venueAddress: "Lagos Marina",
-//           eventType: "Farewell Brunch",
-//           eventTime: "11:00 AM",
-//           iconType: "brunch"
-//         }
-//       ]
-//     }
-//   ], []);
+//   const eventData = useMemo(
+//     () => [
+//       {
+//         id: "day1",
+//         date: "Friday, April 25, 2025",
+//         dateShort: "APR 25",
+//         description: "Pre-Wedding Events",
+//         venues: [
+//           {
+//             id: "dinner",
+//             venueName: "Beachfront Restaurant",
+//             venueAddress: "Ocean Drive, Victoria Island, Lagos",
+//             eventType: "Welcome Dinner",
+//             eventTime: "7:00 PM",
+//             iconType: "dinner",
+//           },
+//         ],
+//       },
+//       {
+//         id: "day2",
+//         date: "Saturday, April 26, 2025",
+//         dateShort: "APR 26",
+//         description: "Wedding Day",
+//         venues: [
+//           {
+//             id: "ceremony",
+//             venueName: "St. Paul's Cathedral",
+//             venueAddress: "123 Church Road, Lagos",
+//             eventType: "Ceremony",
+//             eventTime: "2:00 PM",
+//             iconType: "church",
+//           },
+//           {
+//             id: "reception",
+//             venueName: "Radisson Blu Hotel",
+//             venueAddress: "Victoria Island, Lagos",
+//             eventType: "Reception",
+//             eventTime: "4:00 PM",
+//             iconType: "reception",
+//           },
+//         ],
+//       },
+//       {
+//         id: "day3",
+//         date: "Sunday, April 27, 2025",
+//         dateShort: "APR 27",
+//         description: "Post-Wedding Brunch",
+//         venues: [
+//           {
+//             id: "brunch",
+//             venueName: "Beachside Restaurant",
+//             venueAddress: "Lagos Marina",
+//             eventType: "Farewell Brunch",
+//             eventTime: "11:00 AM",
+//             iconType: "brunch",
+//           },
+//         ],
+//       },
+//     ],
+//     []
+//   );
 
 //   return (
-//     <div className="w-full">
-//       <h2 className="text-3xl font-bold text-gray-800 mb-6">Event Information</h2>
+//     <div className="w-full mb-8">
+//       <h2 className="text-3xl font-bold text-gray-800 mb-6">
+//         Event Information
+//       </h2>
 
 //       {/* Accordion Section */}
 //       <div className="space-y-4">
-//         {eventData.map(day => (
-//           <div key={day.id} className="border border-gray-200 rounded-lg overflow-hidden shadow-sm">
+//         {eventData.map((day) => (
+//           <div
+//             key={day.id}
+//             className="border border-gray-200 rounded-lg overflow-hidden shadow-sm"
+//           >
 //             {/* Accordion Header */}
 //             <div
-//               className={`flex items-center justify-between p-4 cursor-pointer ${openAccordions[day.id] ? 'bg-gray-100' : 'bg-white'}`}
-//               onClick={() => toggleAccordion(day.id)}
+//               className={`flex items-center justify-between p-4 cursor-pointer transition-colors duration-200 ${
+//                 activeAccordion === day.id ? "bg-gray-100" : "bg-white hover:bg-gray-50"
+//               }`}
+//               onClick={() => handleToggle(day.id)}
 //             >
 //               <div className="flex items-center">
-//                 {/* Date Badge */}
-//                 <div className="bg-red-600 text-white w-12 h-12 sm:w-14 sm:h-14 rounded-lg flex flex-col items-center justify-center mr-3 sm:mr-4">
-//                   <span className="text-xs">{day.dateShort.split(' ')[0]}</span>
-//                   <span className="text-lg sm:text-xl font-bold">{day.dateShort.split(' ')[1]}</span>
+//                 <div className="bg-gray-100 rounded-lg p-2 mr-4 flex-shrink-0">
+//                   <span className="block text-center text-xs sm:text-sm text-red-500 font-bold">
+//                     {day.dateShort.split(" ")[0]}
+//                   </span>
+//                   <span className="block text-center text-lg sm:text-xl font-bold">
+//                     {day.dateShort.split(" ")[1]}
+//                   </span>
 //                 </div>
 
 //                 <div>
-//                   <h3 className="text-base sm:text-lg font-bold text-gray-800">{day.date}</h3>
-//                   <p className="text-xs sm:text-sm text-gray-600">{day.description}</p>
+//                   <h3 className="text-base sm:text-lg font-bold text-gray-800">
+//                     {day.date}
+//                   </h3>
+//                   <p className="text-xs sm:text-sm text-gray-600">
+//                     {day.description}
+//                   </p>
 //                 </div>
 //               </div>
 
-//               {/* Expand/Collapse Icon */}
-//               <div className="text-gray-500">
-//                 {openAccordions[day.id] ? <ChevronUp size={24} /> : <ChevronDown size={24} />}
+//               {/* Expand/Collapse Icon with smooth rotation */}
+//               <div className={`text-gray-500 transform transition-transform duration-300 ${activeAccordion === day.id ? 'rotate-180' : 'rotate-0'}`}>
+//                 <ChevronDown size={24} />
 //               </div>
 //             </div>
 
-//             {/* Accordion Content */}
-//             {openAccordions[day.id] && (
+//             {/* Accordion Content with smooth animation */}
+//             <Collapsible isOpen={activeAccordion === day.id}>
 //               <div className="divide-y divide-gray-100 border-t border-gray-200">
 //                 {day.venues.length > 1 && !isMobile ? (
 //                   // Desktop grid layout for multiple venues
 //                   <div className="grid grid-cols-2 divide-y-0 divide-x divide-gray-100">
-//                     {day.venues.map(venue => (
+//                     {day.venues.map((venue) => (
 //                       <VenueCard
 //                         key={venue.id}
 //                         venueName={venue.venueName}
@@ -359,7 +400,7 @@
 //                 ) : (
 //                   // Mobile layout for single venue or mobile view
 //                   <div>
-//                     {day.venues.map(venue => (
+//                     {day.venues.map((venue) => (
 //                       <VenueCard
 //                         key={venue.id}
 //                         venueName={venue.venueName}
@@ -373,18 +414,20 @@
 //                   </div>
 //                 )}
 //               </div>
-//             )}
+//             </Collapsible>
 //           </div>
 //         ))}
 //       </div>
 //     </div>
 //   );
-// }
+// };
+
+// export default EventInformationAccordion;
 
 import React, { useState, memo, useMemo, useEffect } from "react";
 import { ChevronDown, ChevronUp } from "lucide-react";
 
-// Church Icon SVG component
+// Icon components remain unchanged...
 const ChurchIcon = memo(() => (
   <svg
     className="w-6 h-6 text-gray-400"
@@ -600,6 +643,23 @@ const VenueCard = memo(
 
 VenueCard.displayName = "VenueCard";
 
+// Enhanced CSS-based collapsible component with slower, smoother transitions
+const Collapsible = ({ isOpen, children }) => {
+  return (
+    <div 
+      className={`overflow-hidden transition-all duration-700 ease-out ${
+        isOpen 
+          ? "max-h-screen opacity-100 transform-none" 
+          : "max-h-0 opacity-0 transform translate-y-1"
+      }`}
+    >
+      <div className="transform transition-transform duration-700 ease-out">
+        {children}
+      </div>
+    </div>
+  );
+};
+
 const EventInformationAccordion = () => {
   // State for screen size
   const [isMobile, setIsMobile] = useState(false);
@@ -706,17 +766,12 @@ const EventInformationAccordion = () => {
           >
             {/* Accordion Header */}
             <div
-              className={`flex items-center justify-between p-4 cursor-pointer ${
-                activeAccordion === day.id ? "bg-gray-100" : "bg-white"
+              className={`flex items-center justify-between p-4 cursor-pointer transition-colors duration-200 ${
+                activeAccordion === day.id ? "bg-gray-100" : "bg-white hover:bg-gray-50"
               }`}
               onClick={() => handleToggle(day.id)}
             >
               <div className="flex items-center">
-                {/* Date Badge */}
-                {/* <div className="bg-red-600 text-white w-12 h-12 sm:w-14 sm:h-14 rounded-lg flex flex-col items-center justify-center mr-3 sm:mr-4">
-                  <span className="text-xs">{day.dateShort.split(' ')[0]}</span>
-                  <span className="text-lg sm:text-xl font-bold">{day.dateShort.split(' ')[1]}</span>
-                </div> */}
                 <div className="bg-gray-100 rounded-lg p-2 mr-4 flex-shrink-0">
                   <span className="block text-center text-xs sm:text-sm text-red-500 font-bold">
                     {day.dateShort.split(" ")[0]}
@@ -736,18 +791,14 @@ const EventInformationAccordion = () => {
                 </div>
               </div>
 
-              {/* Expand/Collapse Icon */}
-              <div className="text-gray-500">
-                {activeAccordion === day.id ? (
-                  <ChevronUp size={24} />
-                ) : (
-                  <ChevronDown size={24} />
-                )}
+              {/* Expand/Collapse Icon with slower rotation */}
+              <div className={`text-gray-500 transform transition-transform duration-700 ease-out ${activeAccordion === day.id ? 'rotate-180' : 'rotate-0'}`}>
+                <ChevronDown size={24} />
               </div>
             </div>
 
-            {/* Accordion Content */}
-            {activeAccordion === day.id && (
+            {/* Accordion Content with smooth animation */}
+            <Collapsible isOpen={activeAccordion === day.id}>
               <div className="divide-y divide-gray-100 border-t border-gray-200">
                 {day.venues.length > 1 && !isMobile ? (
                   // Desktop grid layout for multiple venues
@@ -781,7 +832,7 @@ const EventInformationAccordion = () => {
                   </div>
                 )}
               </div>
-            )}
+            </Collapsible>
           </div>
         ))}
       </div>
