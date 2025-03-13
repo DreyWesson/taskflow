@@ -1,6 +1,11 @@
 import React, { memo } from "react";
+import { useNavigate } from "react-router-dom";
 
 const RSVPCallToAction = memo(({ rsvpButtonRef }) => {
+  const navigate = useNavigate();
+  const handleBtnClicked = () => {
+    navigate("/rsvp");
+  }
   return (
     <div className="mb-8" role="region" aria-labelledby="rsvp-heading">
       <h3 id="rsvp-heading" className="sr-only">RSVP Information</h3>
@@ -10,6 +15,7 @@ const RSVPCallToAction = memo(({ rsvpButtonRef }) => {
         aria-describedby="rsvp-deadline"
         data-prefers-reduced-motion="no-gentle-pulse"
         id="rsvp-button" // Add a specific ID to ensure it can be found
+        onClick={handleBtnClicked}
       >
         RSVP NOW
       </button>

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef } from "react";
 
 const EventEditor = () => {
   // Default values
@@ -8,62 +8,86 @@ const EventEditor = () => {
     maxScrollHeight: 300,
     transitionDuration: 0.05,
     useEasing: true,
-    brideName: 'Deborah',
+    brideName: "Deborah",
     groomName: "'Damilare",
-    ceremonyDate: 'April 26, 2025',
-    ceremonyTime: '2:00 PM',
+    ceremonyDate: "April 26, 2025",
+    ceremonyTime: "2:00 PM",
     venueName: "St. Paul's Cathedral",
-    venueAddress: '123 Church Road, Lagos',
-    backgroundImage: '/api/placeholder/800/1200',
-    storyParagraph1: "Deborah and 'Damilare's journey began three years ago when they met at a mutual friend's birthday celebration. What started as a casual conversation blossomed into a beautiful relationship built on love, trust, and shared values.",
-    storyParagraph2: "After two wonderful years together, 'Damilare proposed during a surprise getaway to Zanzibar. Now, they invite you to join them as they begin their forever journey together."
+    venueAddress: "123 Church Road, Lagos",
+    backgroundImage: "/api/placeholder/800/1200",
+    storyParagraph1:
+      "Deborah and 'Damilare's journey began three years ago when they met at a mutual friend's birthday celebration. What started as a casual conversation blossomed into a beautiful relationship built on love, trust, and shared values.",
+    storyParagraph2:
+      "After two wonderful years together, 'Damilare proposed during a surprise getaway to Zanzibar. Now, they invite you to join them as they begin their forever journey together.",
+  };
+
+  const handleSaveChanges = () => {
+    // Here you would implement saving the form values
+    // This could be to localStorage, a database, or via an API
+    console.log('Saving changes:', formValues);
+    // Example: localStorage.setItem('invitationSettings', JSON.stringify(formValues));
+    
+    // Show a success message
+    alert('Changes saved successfully!');
   };
 
   // State for form values
   const [formValues, setFormValues] = useState(defaultValues);
-  
+
   // State for preview
   const [scrollPosition, setScrollPosition] = useState(0);
-  const [overlayPosition, setOverlayPosition] = useState(defaultValues.overlayStartPosition);
-  const [previewMode, setPreviewMode] = useState('desktop');
-  
+  const [overlayPosition, setOverlayPosition] = useState(
+    defaultValues.overlayStartPosition
+  );
+  const [previewMode, setPreviewMode] = useState("desktop");
+
   // Refs
   const previewRef = useRef(null);
-  
+
   // Calculate overlay position based on scroll
   useEffect(() => {
-    const scrollRatio = Math.min(1, scrollPosition / formValues.maxScrollHeight);
-    
+    const scrollRatio = Math.min(
+      1,
+      scrollPosition / formValues.maxScrollHeight
+    );
+
     let positionRatio = scrollRatio;
     if (formValues.useEasing) {
       // Cubic easing for smoother movement
-      positionRatio = scrollRatio < 0.5
-        ? 4 * scrollRatio * scrollRatio * scrollRatio
-        : 1 - Math.pow(-2 * scrollRatio + 2, 3) / 2;
+      positionRatio =
+        scrollRatio < 0.5
+          ? 4 * scrollRatio * scrollRatio * scrollRatio
+          : 1 - Math.pow(-2 * scrollRatio + 2, 3) / 2;
     }
-    
-    const newPosition = formValues.overlayStartPosition - 
-      positionRatio * (formValues.overlayStartPosition - formValues.overlayMinPosition);
-    
+
+    const newPosition =
+      formValues.overlayStartPosition -
+      positionRatio *
+        (formValues.overlayStartPosition - formValues.overlayMinPosition);
+
     setOverlayPosition(newPosition);
   }, [scrollPosition, formValues]);
-  
+
   // Handle form field changes
   const handleChange = (e) => {
     const { name, value, type, checked } = e.target;
-    
-    setFormValues(prev => ({
+
+    setFormValues((prev) => ({
       ...prev,
-      [name]: type === 'checkbox' ? checked : 
-              type === 'number' ? parseFloat(value) : value
+      [name]:
+        type === "checkbox"
+          ? checked
+          : type === "number"
+          ? parseFloat(value)
+          : value,
     }));
   };
-  
+
   // Handle preview scroll
   const handlePreviewScroll = (e) => {
     setScrollPosition(e.target.scrollTop);
   };
-  
+
   // Reset to defaults
   const handleReset = () => {
     setFormValues(defaultValues);
@@ -72,40 +96,45 @@ const EventEditor = () => {
       previewRef.current.scrollTop = 0;
     }
   };
-  
+
   // Determine preview container width based on mode
   const getPreviewWidth = () => {
-    switch(previewMode) {
-      case 'mobile': return '375px';
-      case 'tablet': return '768px';
-      default: return '50%';
+    switch (previewMode) {
+      case "mobile":
+        return "375px";
+      case "tablet":
+        return "768px";
+      default:
+        return "50%";
     }
   };
-  
+
   // Overlay style based on current position
   const overlayStyle = {
     top: `${overlayPosition}vh`,
     transition: `top ${formValues.transitionDuration}s linear`,
-    height: '100%',
-    position: 'absolute',
+    height: "100%",
+    position: "absolute",
     left: 0,
-    width: '100%',
-    backgroundColor: 'transparent',
-    overflowY: 'auto',
-    transform: 'translate3d(0,0,0)',
-    willChange: 'top'
+    width: "100%",
+    backgroundColor: "transparent",
+    overflowY: "auto",
+    transform: "translate3d(0,0,0)",
+    willChange: "top",
   };
-  
+
   return (
     <div className="flex h-screen bg-gray-100">
       {/* Editor Panel */}
       <div className="w-1/2 p-4 overflow-y-auto border-r border-gray-300">
         <div className="bg-white rounded-lg shadow-md p-6 mb-8">
           <h2 className="text-2xl font-bold mb-6">Wedding Invitation Editor</h2>
-          
+
           <div className="mb-8">
-            <h3 className="text-lg font-semibold mb-4 border-b pb-2">Overlay Behavior</h3>
-            
+            <h3 className="text-lg font-semibold mb-4 border-b pb-2">
+              Overlay Behavior
+            </h3>
+
             <div className="grid grid-cols-2 gap-4 mb-4">
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">
@@ -121,7 +150,7 @@ const EventEditor = () => {
                   max="100"
                 />
               </div>
-              
+
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">
                   Min Position (vh)
@@ -137,7 +166,7 @@ const EventEditor = () => {
                 />
               </div>
             </div>
-            
+
             <div className="grid grid-cols-2 gap-4 mb-4">
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">
@@ -153,7 +182,7 @@ const EventEditor = () => {
                   max="1000"
                 />
               </div>
-              
+
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">
                   Transition Duration (s)
@@ -170,7 +199,7 @@ const EventEditor = () => {
                 />
               </div>
             </div>
-            
+
             <div className="flex items-center mb-4">
               <input
                 type="checkbox"
@@ -180,15 +209,20 @@ const EventEditor = () => {
                 onChange={handleChange}
                 className="h-4 w-4 text-blue-600 rounded"
               />
-              <label htmlFor="useEasing" className="ml-2 text-sm font-medium text-gray-700">
+              <label
+                htmlFor="useEasing"
+                className="ml-2 text-sm font-medium text-gray-700"
+              >
                 Use Easing Effect
               </label>
             </div>
           </div>
-          
+
           <div className="mb-8">
-            <h3 className="text-lg font-semibold mb-4 border-b pb-2">Content</h3>
-            
+            <h3 className="text-lg font-semibold mb-4 border-b pb-2">
+              Content
+            </h3>
+
             <div className="mb-4">
               <label className="block text-sm font-medium text-gray-700 mb-1">
                 Bride's Name
@@ -201,7 +235,7 @@ const EventEditor = () => {
                 className="w-full p-2 border rounded"
               />
             </div>
-            
+
             <div className="mb-4">
               <label className="block text-sm font-medium text-gray-700 mb-1">
                 Groom's Name
@@ -214,7 +248,7 @@ const EventEditor = () => {
                 className="w-full p-2 border rounded"
               />
             </div>
-            
+
             <div className="grid grid-cols-2 gap-4 mb-4">
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">
@@ -228,7 +262,7 @@ const EventEditor = () => {
                   className="w-full p-2 border rounded"
                 />
               </div>
-              
+
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">
                   Ceremony Time
@@ -242,7 +276,7 @@ const EventEditor = () => {
                 />
               </div>
             </div>
-            
+
             <div className="mb-4">
               <label className="block text-sm font-medium text-gray-700 mb-1">
                 Venue Name
@@ -255,7 +289,7 @@ const EventEditor = () => {
                 className="w-full p-2 border rounded"
               />
             </div>
-            
+
             <div className="mb-4">
               <label className="block text-sm font-medium text-gray-700 mb-1">
                 Venue Address
@@ -268,7 +302,7 @@ const EventEditor = () => {
                 className="w-full p-2 border rounded"
               />
             </div>
-            
+
             <div className="mb-4">
               <label className="block text-sm font-medium text-gray-700 mb-1">
                 Background Image URL
@@ -281,7 +315,7 @@ const EventEditor = () => {
                 className="w-full p-2 border rounded"
               />
             </div>
-            
+
             <div className="mb-4">
               <label className="block text-sm font-medium text-gray-700 mb-1">
                 Story (First Paragraph)
@@ -294,7 +328,7 @@ const EventEditor = () => {
                 rows="3"
               />
             </div>
-            
+
             <div className="mb-4">
               <label className="block text-sm font-medium text-gray-700 mb-1">
                 Story (Second Paragraph)
@@ -308,8 +342,8 @@ const EventEditor = () => {
               />
             </div>
           </div>
-          
-          <div className="flex justify-between">
+
+          {/* <div className="flex justify-between">
             <div>
               <h4 className="text-sm font-medium text-gray-700 mb-2">Preview Mode</h4>
               <div className="flex space-x-2">
@@ -339,40 +373,69 @@ const EventEditor = () => {
             >
               Reset
             </button>
+          </div> */}
+          <div className="flex justify-between items-center border-t pt-6 mt-6">
+            {/* Preview Mode Controls - Left Side */}
+
+
+            {/* Action Buttons - Right Side */}
+            <div className="flex space-x-3">
+              <button
+                onClick={handleReset}
+                className="bg-gray-300 text-gray-800 px-4 py-2 rounded hover:bg-gray-400 transition-colors"
+              >
+                Reset to Default
+              </button>
+              <button
+                onClick={handleSaveChanges}
+                className="bg-red-500 text-white px-4 py-2 rounded hover:bg-red-600 transition-colors"
+              >
+                Save Changes
+              </button>
+            </div>
           </div>
         </div>
       </div>
-      
+
       {/* Preview Panel */}
-      <div style={{ width: getPreviewWidth() }} className="relative h-full overflow-hidden bg-gray-800">
+      <div
+        style={{ width: getPreviewWidth() }}
+        className="relative h-full overflow-hidden bg-gray-800"
+      >
         {/* Preview Header */}
         <div className="bg-blue-600 text-white p-3 flex items-center justify-between">
           <h2 className="text-lg font-bold">Live Preview</h2>
           <div className="text-xs">
-            Scroll: {scrollPosition}px | Overlay Position: {overlayPosition.toFixed(1)}vh
+            Scroll: {scrollPosition}px | Overlay Position:{" "}
+            {overlayPosition.toFixed(1)}vh
           </div>
         </div>
-        
+
         {/* Preview Container */}
-        <div className="relative h-full" style={{height: 'calc(100% - 48px)'}}>
+        <div
+          className="relative h-full"
+          style={{ height: "calc(100% - 48px)" }}
+        >
           {/* Background Image */}
-          <div 
+          <div
             className="absolute inset-0 bg-cover bg-center"
-            style={{backgroundImage: `url(${formValues.backgroundImage})`}}
+            style={{ backgroundImage: `url(${formValues.backgroundImage})` }}
           >
             {/* Header Content */}
             <div className="absolute top-1/4 left-0 w-full text-center text-white">
               <h1 className="text-4xl font-bold mb-2">
-                {formValues.brideName} & <br />{formValues.groomName}
+                {formValues.brideName} & <br />
+                {formValues.groomName}
               </h1>
               <div className="inline-block bg-black bg-opacity-50 px-6 py-2 rounded-full">
-                {formValues.ceremonyDate.split(' ')[0].toUpperCase()} {formValues.ceremonyDate.split(' ')[1]}
+                {formValues.ceremonyDate.split(" ")[0].toUpperCase()}{" "}
+                {formValues.ceremonyDate.split(" ")[1]}
               </div>
             </div>
           </div>
-          
+
           {/* Content Overlay */}
-          <div 
+          <div
             ref={previewRef}
             className="overflow-y-auto"
             style={overlayStyle}
@@ -382,18 +445,22 @@ const EventEditor = () => {
             <div className="w-full flex justify-center pt-2 pb-4">
               <div className="w-16 h-1.5 bg-gray-300 rounded-full opacity-80"></div>
             </div>
-            
+
             {/* Content */}
             <div className="bg-white rounded-t-3xl min-h-screen pb-24 shadow-2xl">
               <div className="p-6">
                 <section className="mb-8">
                   <h2 className="text-2xl font-bold mb-4">Our Story</h2>
                   <div className="bg-white rounded-lg shadow-md p-6">
-                    <p className="text-gray-700 mb-4">{formValues.storyParagraph1}</p>
-                    <p className="text-gray-700">{formValues.storyParagraph2}</p>
+                    <p className="text-gray-700 mb-4">
+                      {formValues.storyParagraph1}
+                    </p>
+                    <p className="text-gray-700">
+                      {formValues.storyParagraph2}
+                    </p>
                   </div>
                 </section>
-                
+
                 <section className="mb-8">
                   <button className="w-full bg-red-500 text-white font-bold py-4 rounded-lg">
                     RSVP NOW
@@ -402,7 +469,7 @@ const EventEditor = () => {
                     Please respond by March 26, 2025
                   </p>
                 </section>
-                
+
                 <section className="mb-8">
                   <h2 className="text-2xl font-bold mb-4">Event Information</h2>
                   <div className="bg-white rounded-lg shadow-md p-4 flex mb-4">
@@ -410,9 +477,7 @@ const EventEditor = () => {
                       <span className="block text-center text-sm text-red-500 font-bold">
                         APR
                       </span>
-                      <span className="block text-center font-bold">
-                        26
-                      </span>
+                      <span className="block text-center font-bold">26</span>
                     </div>
                     <div>
                       <h3 className="text-xl font-bold mb-1">
@@ -424,18 +489,33 @@ const EventEditor = () => {
                     </div>
                   </div>
                 </section>
-                
+
                 <section className="mb-8">
                   <h2 className="text-2xl font-bold mb-4">Venues</h2>
                   <div className="bg-white rounded-lg shadow-md p-4 flex mb-4">
                     <div className="bg-gray-100 rounded-full p-3 mr-4 flex items-center justify-center flex-shrink-0">
-                      <svg className="w-6 h-6 text-gray-400" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                        <path d="M12 3L4 9V21H20V9L12 3Z" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                      <svg
+                        className="w-6 h-6 text-gray-400"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        xmlns="http://www.w3.org/2000/svg"
+                      >
+                        <path
+                          d="M12 3L4 9V21H20V9L12 3Z"
+                          stroke="currentColor"
+                          strokeWidth="2"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                        />
                       </svg>
                     </div>
                     <div>
-                      <h3 className="text-xl font-bold">{formValues.venueName}</h3>
-                      <p className="text-gray-600 mb-1">{formValues.venueAddress}</p>
+                      <h3 className="text-xl font-bold">
+                        {formValues.venueName}
+                      </h3>
+                      <p className="text-gray-600 mb-1">
+                        {formValues.venueAddress}
+                      </p>
                       <p className="text-gray-600 mb-4">
                         Ceremony • {formValues.ceremonyTime}
                       </p>
@@ -448,19 +528,41 @@ const EventEditor = () => {
               </div>
             </div>
           </div>
-          
+
           {/* Navigation Bar */}
           <div className="absolute bottom-5 left-1/2 transform -translate-x-1/2 z-20">
             <div className="relative flex items-center justify-between bg-white rounded-xl px-6 py-2.5 shadow-lg">
               <button className="flex items-center justify-center w-12 h-12 rounded-full text-gray-500 p-2">
-                <svg className="w-7 h-7" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
+                <svg
+                  className="w-7 h-7"
+                  xmlns="http://www.w3.org/2000/svg"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  stroke="currentColor"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"
+                  />
                 </svg>
               </button>
               <div className="w-14"></div>
               <button className="flex items-center justify-center w-12 h-12 rounded-full text-gray-500 p-2">
-                <svg className="w-7 h-7" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                <svg
+                  className="w-7 h-7"
+                  xmlns="http://www.w3.org/2000/svg"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  stroke="currentColor"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"
+                  />
                 </svg>
               </button>
               <button className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 flex items-center justify-center rounded-full bg-red-500 text-white shadow-lg border-4 border-white w-14 h-14">

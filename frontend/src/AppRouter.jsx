@@ -16,7 +16,7 @@ import AccessibilityFeatures from "./components/AccessibilityFeatures";
 // import WeddingInvitation from './components/owambe/Invite';
 // import AsoEbiSelectionComponent from "./components/owambe/Aso-Ebi";
 import WeddingAttireSelection from "./components/invitation/Attire";
-// import WeddingAttirePreview from "./components/owambe/preview-attire";
+import WeddingAttirePreview from "./components/owambe/preview-attire";
 // import DetailedAttirePreview from "./components/owambe/attire-collection";
 // import WeddingAttireCardVisualization from "./components/invitation/WeddingAttireCard";
 // import WeddingAttireCard from "./components/invitation/WeddingAttireCard";
@@ -33,6 +33,7 @@ import {
   EventAnalytics,
   EventSettings
 } from './components/Dashboard/Render';
+import { RSVPForm } from "./components/invitation/RSVPForm";
 
 const AppRouter = () => {
   return (
@@ -43,6 +44,7 @@ const AppRouter = () => {
         <Route path="/register" element={<Register />} />
         <Route path="/invite" element={<WeddingInvitation />} />
           <Route path="/attire" element={<WeddingAttireSelection />} />
+        <Route path="/rsvp" element={<RSVPForm />} />
         {/* <Route path="/invite" element={<WeddingInvitation />} /> */}
         {/* <Route path="/owambe" element={<EventManagementDesktop />} />
           <Route path="/asoebi" element={<AsoEbiSelectionComponent />} />
@@ -60,6 +62,17 @@ const AppRouter = () => {
           <Route path="vips" element={<EventVIPs />} />
           <Route path="analytics" element={<EventAnalytics />} />
           <Route path="settings" element={<EventSettings />} />
+        </Route>
+
+        <Route path="/attire" element={<EventAsoEbi />}>
+          <Route path="preview" element={<WeddingAttirePreview />} />
+          {/* <Route path="editor" element={<EventEditor />} />
+          <Route path="guests" element={<EventGuests />} />
+          <Route path="seating" element={<EventSeating />} />
+          <Route path="attire" element={<EventAsoEbi />} />
+          <Route path="vips" element={<EventVIPs />} />
+          <Route path="analytics" element={<EventAnalytics />} />
+          <Route path="settings" element={<EventSettings />} /> */}
         </Route>
 
         {/* Protected routes */}
