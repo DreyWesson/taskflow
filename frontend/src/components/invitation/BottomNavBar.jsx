@@ -1,5 +1,6 @@
 import React from 'react';
 import { useRSVPButtonVisibility } from '../../hooks/useRSVPButtonVisibility';
+import { useNavigate } from 'react-router-dom';
 
 const BottomNavBar = React.memo(({ scrollToRSVP, rsvpButtonRef }) => {
   const { 
@@ -7,6 +8,8 @@ const BottomNavBar = React.memo(({ scrollToRSVP, rsvpButtonRef }) => {
     navBarStyles, 
     rsvpButtonStyles 
   } = useRSVPButtonVisibility(rsvpButtonRef, scrollToRSVP);
+
+
 
   return (
     <div className="fixed bottom-5 left-1/2 transform -translate-x-1/2 z-50">
