@@ -1,7 +1,7 @@
 // EventManagementLayout.jsx
 import React from 'react';
 import { Outlet, NavLink, useLocation } from 'react-router-dom';
-import { Calendar, Users, LayoutGrid, Star, Settings, Menu, Search, ChevronsLeft, ChevronsRight, Loader, BarChart2 } from 'lucide-react';
+import { Calendar, Users, LayoutGrid, Star, Settings, Menu, Search, ChevronsLeft, ChevronsRight, Loader, BarChart2, Pencil } from 'lucide-react';
 import useEventDashboard from '../../../hooks/useEventDashboard';
 // import useEventDashboard from '../../hooks/useEventDashboard';
 
@@ -60,7 +60,7 @@ const EventManagementLayout = () => {
                 to="/owambe/editor" 
                 className={({ isActive }) => `flex items-center py-3 px-4 w-full ${isActive ? 'bg-red-50 text-red-600 border-r-4 border-red-600' : 'text-gray-700'}`}
               >
-                <Users size={20} className="flex-shrink-0" />
+                <Pencil size={20} className="flex-shrink-0" />
                 {!sidebarCollapsed && <span className="ml-3">Editor</span>}
               </NavLink>
             </li>

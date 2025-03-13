@@ -34,6 +34,7 @@ import {
   EventSettings
 } from './components/Dashboard/Render';
 import { RSVPForm } from "./components/invitation/RSVPForm";
+// import EventEditorIN from "./components/cacheUI/EditorNew";
 
 const AppRouter = () => {
   return (
@@ -62,7 +63,6 @@ const AppRouter = () => {
           <Route path="analytics" element={<EventAnalytics />} />
           <Route path="settings" element={<EventSettings />} />
         </Route>
-
         <Route path="/attire" element={<EventAsoEbi />}>
           <Route path="preview" element={<WeddingAttirePreview />} />
           {/* <Route path="editor" element={<EventEditor />} />
