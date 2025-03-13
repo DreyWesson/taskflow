@@ -103,13 +103,6 @@ export const RSVPForm = () => {
             </div>
           )}
 
-          {/* 
-            IMPORTANT NOTES:
-            1. Replace the src URL with your actual Google Form embed URL
-            2. You should set up your Google Form first and get the embed link
-            3. Make sure to add "?embedded=true" at the end of your form URL
-            4. Adjust the height as needed based on your form length
-          */}
           <iframe
             src="https://docs.google.com/forms/d/e/1FAIpQLSe6ObC1uweLSff1ctWIpvZ8ih47_L20qJzDXi1W2Ne7B_-fMQ/viewform?embedded=true"
             width="100%"

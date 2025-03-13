@@ -84,7 +84,7 @@ const EventManagementLayout = () => {
             </li>
             <li>
               <NavLink 
-                to="/owambe/aso-ebi" 
+                to="/owambe/attire" 
                 className={({ isActive }) => `flex items-center py-3 px-4 w-full ${isActive ? 'bg-red-50 text-red-600 border-r-4 border-red-600' : 'text-gray-700'}`}
               >
                 <Loader size={20} className="flex-shrink-0" />

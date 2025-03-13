@@ -17,7 +17,7 @@ import AccessibilityFeatures from "./components/AccessibilityFeatures";
 // import AsoEbiSelectionComponent from "./components/owambe/Aso-Ebi";
 import WeddingAttireSelection from "./components/invitation/Attire";
 import WeddingAttirePreview from "./components/owambe/preview-attire";
-// import DetailedAttirePreview from "./components/owambe/attire-collection";
+import DetailedAttirePreview from "./components/cacheUI/attire-collection";
 // import WeddingAttireCardVisualization from "./components/invitation/WeddingAttireCard";
 // import WeddingAttireCard from "./components/invitation/WeddingAttireCard";
 // import EventManagementDesktop from './components/owambe/Event';
@@ -45,11 +45,10 @@ const AppRouter = () => {
         <Route path="/invite" element={<WeddingInvitation />} />
           <Route path="/attire" element={<WeddingAttireSelection />} />
         <Route path="/rsvp" element={<RSVPForm />} />
+          <Route path="/detailed" element={<DetailedAttirePreview />} />
         {/* <Route path="/invite" element={<WeddingInvitation />} /> */}
         {/* <Route path="/owambe" element={<EventManagementDesktop />} />
-          <Route path="/asoebi" element={<AsoEbiSelectionComponent />} />
           <Route path="/preview" element={<WeddingAttirePreview />} />
-          <Route path="/detailed" element={<DetailedAttirePreview />} />
           <Route path="/selection" element={<WeddingAttireSelection />} /> */}
         {/* <Route path="/dump" element={<WeddingAttireCardVisualization />} /> */}
         {/* <Route path="/dump" element={<WeddingAttireCard />} /> */}
