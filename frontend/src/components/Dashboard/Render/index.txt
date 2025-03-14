@@ -1,0 +1,1 @@
+Create a solution that considers guest relationships, hierarchy, food preferences, attire, and table capacity.

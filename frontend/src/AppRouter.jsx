@@ -12,17 +12,11 @@ import Register from "./components/Auth/Register";
 import Dashboard from "./components/Dashboard";
 import Profile from "./components/Profile";
 import AccessibilityFeatures from "./components/AccessibilityFeatures";
-// import EventManagementDesktop from "./components/Dashboard/Dashboard";
-// import WeddingInvitation from './components/owambe/Invite';
-// import AsoEbiSelectionComponent from "./components/owambe/Aso-Ebi";
 import WeddingAttireSelection from "./components/invitation/Attire";
 import WeddingAttirePreview from "./components/owambe/preview-attire";
 import DetailedAttirePreview from "./components/cacheUI/attire-collection";
-// import WeddingAttireCardVisualization from "./components/invitation/WeddingAttireCard";
-// import WeddingAttireCard from "./components/invitation/WeddingAttireCard";
-// import EventManagementDesktop from './components/owambe/Event';
 import WeddingInvitation from "./components/invitation/WeddingInvitation";
-import { 
+import {
   EventManagementLayout,
   EventDashboard,
   EventEditor,
@@ -31,10 +25,14 @@ import {
   EventAsoEbi,
   EventVIPs,
   EventAnalytics,
-  EventSettings
-} from './components/Dashboard/Render';
+  EventSettings,
+} from "./components/Dashboard/Render";
 import { RSVPForm } from "./components/invitation/RSVPForm";
-// import EventEditorIN from "./components/cacheUI/EditorNew";
+import QRCodeScanner from "./components/Dashboard/Render/QRCodeScanner";
+import QRCodeScanner2 from "./components/Dashboard/Scanner/QRCodeScanner";
+import ManualCheckin from "./components/Dashboard/Render/ManualCheckIn";
+import OporifyLandingPage from "./components/Landing-Page/Index";
+import SeatingManager from "./components/Dashboard/EventSeating/SeatingManager";
 
 const AppRouter = () => {
   return (
@@ -44,16 +42,21 @@ const AppRouter = () => {
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
         <Route path="/invite" element={<WeddingInvitation />} />
-          <Route path="/attire" element={<WeddingAttireSelection />} />
+        <Route path="/attire" element={<WeddingAttireSelection />} />
         <Route path="/rsvp" element={<RSVPForm />} />
-          <Route path="/detailed" element={<DetailedAttirePreview />} />
+        <Route path="/detailed" element={<DetailedAttirePreview />} />
+        <Route path="/scanner" element={<QRCodeScanner />} />
+        <Route path="/oporify" element={<OporifyLandingPage />} />
+        {/* <Route path="/seatmgr" element={<WeddingSeatingManager />} /> */}
+        {/* <Route path="/seatmgr" element={<SeatingManager />} /> */}
+
         {/* <Route path="/invite" element={<WeddingInvitation />} /> */}
         {/* <Route path="/owambe" element={<EventManagementDesktop />} />
           <Route path="/preview" element={<WeddingAttirePreview />} />
           <Route path="/selection" element={<WeddingAttireSelection />} /> */}
         {/* <Route path="/dump" element={<WeddingAttireCardVisualization />} /> */}
         {/* <Route path="/dump" element={<WeddingAttireCard />} /> */}
-        <Route path="/owambe" element={<EventManagementLayout />}>
+        {/* <Route path="/owambe" element={<EventManagementLayout />}>
           <Route index element={<EventDashboard />} />
           <Route path="editor" element={<EventEditor />} />
           <Route path="guests" element={<EventGuests />} />
@@ -62,6 +65,19 @@ const AppRouter = () => {
           <Route path="vips" element={<EventVIPs />} />
           <Route path="analytics" element={<EventAnalytics />} />
           <Route path="settings" element={<EventSettings />} />
+        </Route> */}
+        <Route path="/owambe" element={<EventManagementLayout />}>
+          <Route index element={<EventDashboard />} />
+          <Route path="editor" element={<EventEditor />} />
+          <Route path="guests" element={<EventGuests />} />
+          <Route path="seating" element={<SeatingManager />} />
+          <Route path="attire" element={<EventAsoEbi />} />
+          <Route path="vips" element={<EventVIPs />} />
+          <Route path="analytics" element={<EventAnalytics />} />
+          <Route path="settings" element={<EventSettings />} />
+          <Route path="qrcode" element={<QRCodeScanner2 />} />
+          <Route path="manual-check" element={<ManualCheckin />} />
+          
         </Route>
         <Route path="/attire" element={<EventAsoEbi />}>
           <Route path="preview" element={<WeddingAttirePreview />} />
