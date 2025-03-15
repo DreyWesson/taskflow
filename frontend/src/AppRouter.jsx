@@ -33,6 +33,10 @@ import QRCodeScanner2 from "./components/Dashboard/Scanner/QRCodeScanner";
 import ManualCheckin from "./components/Dashboard/Render/ManualCheckIn";
 import OporifyLandingPage from "./components/Landing-Page/Index";
 import SeatingManager from "./components/Dashboard/EventSeating/SeatingManager";
+import SeatingManager2 from "./components/Dashboard/EventSeating/Utils";
+import WeddingFloorPlan from "./components/Dashboard/EventSeating/FloorPlan";
+import EnhancedWeddingFloorPlan from "./components/Dashboard/FloorPlan/EnhancedWeddingFloorPlan";
+
 
 const AppRouter = () => {
   return (
@@ -47,13 +51,15 @@ const AppRouter = () => {
         <Route path="/detailed" element={<DetailedAttirePreview />} />
         <Route path="/scanner" element={<QRCodeScanner />} />
         <Route path="/oporify" element={<OporifyLandingPage />} />
+        <Route path="/mgr" element={<SeatingManager2 />} />
+        <Route path="/flooring" element={<EnhancedWeddingFloorPlan />} />
+        <Route path="/floor" element={<WeddingFloorPlan />} />
         {/* <Route path="/seatmgr" element={<WeddingSeatingManager />} /> */}
         {/* <Route path="/seatmgr" element={<SeatingManager />} /> */}
 
         {/* <Route path="/invite" element={<WeddingInvitation />} /> */}
         {/* <Route path="/owambe" element={<EventManagementDesktop />} />
           <Route path="/preview" element={<WeddingAttirePreview />} />
-          <Route path="/selection" element={<WeddingAttireSelection />} /> */}
         {/* <Route path="/dump" element={<WeddingAttireCardVisualization />} /> */}
         {/* <Route path="/dump" element={<WeddingAttireCard />} /> */}
         {/* <Route path="/owambe" element={<EventManagementLayout />}>
