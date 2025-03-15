@@ -1,4 +1,4 @@
-// // src/components/WeddingFloorPlan/DetailsPanel.jsx
+
 // import React from 'react';
 // import { motion } from 'framer-motion';
 
@@ -7,6 +7,34 @@
 //   const table = tables[selectedTable];
 //   if (!table) return null;
 
+//   // Get the color classes from the getTableColor function
+//   const { bg, border, text } = getTableColor(table, 'default');
+  
+//   // Convert Tailwind bg class to corresponding color
+//   const getColorFromClass = (className) => {
+//     // Map common Tailwind color classes to approximate hex values
+//     const colorMap = {
+//       'bg-rose-100': '#ffe4e6',
+//       'bg-blue-100': '#dbeafe',
+//       'bg-green-100': '#dcfce7',
+//       'bg-gray-100': '#f3f4f6',
+//       'bg-pink-100': '#fce7f3',
+//       'bg-purple-100': '#f3e8ff',
+//       'bg-yellow-100': '#fef9c3',
+//       'bg-indigo-100': '#e0e7ff'
+//     };
+    
+//     // Find the color class in the string
+//     for (const [classPrefix, hexColor] of Object.entries(colorMap)) {
+//       if (className.includes(classPrefix)) {
+//         return hexColor;
+//       }
+//     }
+    
+//     // Default fallback color
+//     return '#e5e7eb';
+//   };
+  
 //   return (
 //     <motion.div 
 //       initial={{ opacity: 0, x: 50 }}
@@ -27,7 +55,7 @@
 //       </div>
       
 //       <div className="flex items-center gap-3 mb-3">
-//         <div className={`w-4 h-4 rounded-full`} style={{ backgroundColor: getTableColor(table.type, 'default') }}></div>
+//         <div className={`w-4 h-4 rounded-full ${bg}`}></div>
 //         <span className="text-sm font-medium text-gray-700">{table.type} Table</span>
 //         <div className="flex-1"></div>
 //         <div className="text-sm text-gray-600">
@@ -64,7 +92,7 @@
 //           <span className="inline-block px-2 py-1 rounded-full bg-purple-100 text-purple-800">
 //             {table.guests.filter(g => g.hierarchy.includes('VIP')).length} VIP
 //           </span>
-//           {table.guests.some(g => g.accessibility) && (
+//           {table.guests.some(g => g.hasDisability) && (
 //             <span className="inline-block px-2 py-1 rounded-full bg-indigo-100 text-indigo-800">♿ Needs</span>
 //           )}
 //         </div>
@@ -90,7 +118,7 @@
 //                   >
 //                     {guest.side}
 //                   </span>
-//                   {guest.accessibility && (
+//                   {guest.hasDisability && (
 //                     <span className="text-xs px-1.5 py-0.5 bg-blue-100 text-blue-800 rounded">
 //                       Accessibility
 //                     </span>
@@ -106,43 +134,17 @@
 // };
 
 // export default DetailsPanel;
-// src/components/WeddingFloorPlan/DetailsPanel.jsx
 import React from 'react';
 import { motion } from 'framer-motion';
 
-const DetailsPanel = ({ tables, selectedTable, getTableColor, onClose }) => {
+const DetailsPanel = ({ tables, selectedTable, getTableColor, onClose, gridInfo }) => {
   if (!selectedTable) return null;
   const table = tables[selectedTable];
   if (!table) return null;
 
   // Get the color classes from the getTableColor function
   const { bg, border, text } = getTableColor(table, 'default');
-  
-  // Convert Tailwind bg class to corresponding color
-  const getColorFromClass = (className) => {
-    // Map common Tailwind color classes to approximate hex values
-    const colorMap = {
-      'bg-rose-100': '#ffe4e6',
-      'bg-blue-100': '#dbeafe',
-      'bg-green-100': '#dcfce7',
-      'bg-gray-100': '#f3f4f6',
-      'bg-pink-100': '#fce7f3',
-      'bg-purple-100': '#f3e8ff',
-      'bg-yellow-100': '#fef9c3',
-      'bg-indigo-100': '#e0e7ff'
-    };
-    
-    // Find the color class in the string
-    for (const [classPrefix, hexColor] of Object.entries(colorMap)) {
-      if (className.includes(classPrefix)) {
-        return hexColor;
-      }
-    }
-    
-    // Default fallback color
-    return '#e5e7eb';
-  };
-  
+
   return (
     <motion.div 
       initial={{ opacity: 0, x: 50 }}
@@ -170,6 +172,15 @@ const DetailsPanel = ({ tables, selectedTable, getTableColor, onClose }) => {
           <span className="font-semibold">{table.filled}</span>/{table.capacity} seats
         </div>
       </div>
+      
+      {/* Grid position information - if available */}
+      {gridInfo && gridInfo[selectedTable] && (
+        <div className="mb-3 px-3 py-2 bg-blue-50 rounded-lg border border-blue-100">
+          <div className="text-sm text-blue-800">
+            <span className="font-medium">Grid Position:</span> Row {gridInfo[selectedTable].row}, Column {gridInfo[selectedTable].col}
+          </div>
+        </div>
+      )}
       
       <div className="mb-4">
         <div className="flex justify-between items-center mb-1">
