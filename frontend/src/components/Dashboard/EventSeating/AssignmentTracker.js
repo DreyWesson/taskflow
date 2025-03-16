@@ -1,12 +1,3 @@
-/**
- * Wedding Seating Algorithm
- * 
- * A complete implementation that assigns wedding guests to tables
- * based on multiple criteria including hierarchy, side, food preferences,
- * attire, and special requirements.
- */
-
-// Main function to assign guests to tables
 function assignSeating(guests, tables) {
     // Track assigned guests to prevent double assignments
     const assignedGuests = new Set();

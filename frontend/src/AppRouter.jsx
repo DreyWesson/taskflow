@@ -37,6 +37,7 @@ import SeatingManager2 from "./components/Dashboard/EventSeating/Utils";
 import WeddingFloorPlan from "./components/Dashboard/EventSeating/FloorPlan";
 import EnhancedWeddingFloorPlan from "./components/Dashboard/FloorPlan/EnhancedWeddingFloorPlan";
 import SM from "./components/Dashboard/EventSeating/St";
+import Seating from "./components/Dashboard/ImprovedSeating/SeatingManager";
 
 
 const AppRouter = () => {
@@ -56,6 +57,8 @@ const AppRouter = () => {
         <Route path="/flooring" element={<EnhancedWeddingFloorPlan />} />
         <Route path="/floor" element={<WeddingFloorPlan />} />
         <Route path="/sm" element={<SM />} />
+        <Route path="/sms" element={<Seating />} />
+
         {/* <Route path="/seatmgr" element={<WeddingSeatingManager />} /> */}
         {/* <Route path="/seatmgr" element={<SeatingManager />} /> */}
 

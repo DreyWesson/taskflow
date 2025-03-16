@@ -2,11 +2,6 @@ import React, { useState, useEffect } from 'react';
 import { assignSeating } from './AssignmentTracker';
 import { presets, sampleGuests, sampleTables } from './seed';
 
-/**
- * Complete Seating Manager Component
- * This component handles the entire seating management process,
- * including visualization, auto-assignment, and manual adjustments.
- */
 function SeatingManager({ initialGuests = [], initialTables = {} }) {
   // State management
   const [guests, setGuests] = useState(initialGuests);
@@ -83,31 +78,6 @@ const resetSettings = () => {
     setGuests(() => sampleGuests);
   };
 
-  // Handle auto-assignment of guests to tables
-//   const handleAutoAssign = () => {
-//     setLoading(true);
-    
-//     // Using setTimeout to prevent UI from freezing
-//     setTimeout(() => {
-//       try {
-//         // Run the seating algorithm
-//         const result = assignSeating(guests, tables);
-        
-//         // Update state with results
-//         setTables(result.tables);
-//         setValidation(result.validation);
-//         setAssignmentComplete(true);
-        
-//         // Calculate statistics
-//         calculateStatistics(result.tables);
-//       } catch (error) {
-//         console.error("Error assigning seats:", error);
-//         // Handle error state
-//       } finally {
-//         setLoading(false);
-//       }
-//     }, 100);
-//   };
 const handleAutoAssign = () => {
     setLoading(true);
     
@@ -247,53 +217,6 @@ const handleAutoAssign = () => {
       }
     });
   };
-
-  // Component for displaying configuration panel
-  // const ConfigPanel = () => {
-  //   if (!configVisible) return null;
-    
-  //   return (
-  //     <div className="mb-6 p-4 bg-white rounded shadow">
-  //       <h3 className="text-lg font-medium mb-3">Seating Configuration</h3>
-        
-  //       <div className="mb-4">
-  //         <label className="flex items-center gap-2 cursor-pointer">
-  //           <input
-  //             type="checkbox"
-  //             checked={settings.keepFamiliesTogether}
-  //             onChange={e => updateSetting(null, 'keepFamiliesTogether', e.target.checked)}
-  //             className="rounded"
-  //           />
-  //           <span>Prioritize keeping families together</span>
-  //         </label>
-  //       </div>
-        
-  //       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-  //         {/* Priority weight sliders would go here */}
-  //         <div>
-  //           <h4 className="font-medium mb-2">Priority Weights</h4>
-  //           <div className="space-y-2">
-  //             <div>
-  //               <label className="block text-sm">Hierarchy (VIP Status)</label>
-  //               <input
-  //                 type="range"
-  //                 min="1"
-  //                 max="10"
-  //                 value={settings.priorityWeights.hierarchy}
-  //                 onChange={e => updateSetting('priorityWeights', 'hierarchy', parseInt(e.target.value))}
-  //                 className="w-full"
-  //               />
-  //               <div className="flex justify-between text-xs text-gray-500">
-  //                 <span>Low</span><span>High</span>
-  //               </div>
-  //             </div>
-  //             {/* More sliders would go here */}
-  //           </div>
-  //         </div>
-  //       </div>
-  //     </div>
-  //   );
-  // };
 
   const ConfigPanel = () => {
     if (!configVisible) return null;
