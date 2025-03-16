@@ -407,104 +407,65 @@ const sampleGuests = [
       guests: []
     }
   };
-
-  // const initialFilledTables = {
-  //     'VIP Table 1': {
-  //       id: 'vip-table-1',
-  //       type: 'VIP',
-  //       capacity: 4,
-  //       filled: 4,
-  //       shape: 'circle',
-  //       position: { x: 250, y: 150 },
-  //       guests: [
-  //         { name: 'Chief Adebayo', hierarchy: 'VIP (Father)', side: 'Bride' },
-  //         { name: 'Mrs. Adebayo', hierarchy: 'VIP (Mother)', side: 'Bride' },
-  //         { name: 'Tunde Adebayo', hierarchy: 'General Guest', side: 'Bride' },
-  //         { name: 'Bola Adebayo', hierarchy: 'General Guest', side: 'Bride' }
-  //       ],
-  //       satisfaction: 98
-  //     },
-  //     'VIP Table 2': {
-  //       id: 'vip-table-2',
-  //       type: 'VIP',
-  //       capacity: 4,
-  //       filled: 4,
-  //       shape: 'circle',
-  //       position: { x: 450, y: 150 },
-  //       guests: [
-  //         { name: 'Governor Sanusi', hierarchy: 'VIP', side: 'Groom' },
-  //         { name: 'Mrs. Sanusi', hierarchy: 'VIP', side: 'Groom' },
-  //         { name: 'Amina Sanusi', hierarchy: 'Special Guest', side: 'Groom' },
-  //         { name: 'Ibrahim Sanusi', hierarchy: 'Special Guest', side: 'Groom' }
-  //       ],
-  //       satisfaction: 95
-  //     },
-  //     'Accessibility Table': {
-  //       id: 'accessibility-table',
-  //       type: 'Accessibility',
-  //       capacity: 4,
-  //       filled: 4,
-  //       shape: 'circle',
-  //       position: { x: 350, y: 280 },
-  //       guests: [
-  //         { name: 'Dr. Okonkwo', hierarchy: 'VIP', side: 'Groom', accessibility: true },
-  //         { name: 'Mrs. Okonkwo', hierarchy: 'Special Guest', side: 'Groom' },
-  //         { name: 'Mr. Ibrahim', hierarchy: 'Special Guest', side: 'Bride', accessibility: true },
-  //         { name: 'Mrs. Ibrahim', hierarchy: 'Special Guest', side: 'Bride' }
-  //       ],
-  //       satisfaction: 90
-  //     },
-  //     'Standard Table 1': {
-  //       id: 'standard-table-1',
-  //       type: 'Standard',
-  //       capacity: 6,
-  //       filled: 6,
-  //       shape: 'circle',
-  //       position: { x: 150, y: 350 },
-  //       guests: [
-  //         { name: 'Mr. Nnamdi', hierarchy: 'Special Guest', side: 'Groom' },
-  //         { name: 'Mrs. Nnamdi', hierarchy: 'Special Guest', side: 'Groom' },
-  //         { name: 'Chioma Nnamdi', hierarchy: 'General Guest', side: 'Groom' },
-  //         { name: 'Emeka Nnamdi', hierarchy: 'General Guest', side: 'Groom' },
-  //         { name: 'Uche Nnamdi', hierarchy: 'General Guest', side: 'Groom' },
-  //         { name: 'Ngozi Nnamdi', hierarchy: 'General Guest', side: 'Groom' }
-  //       ],
-  //       satisfaction: 92
-  //     },
-  //     'Standard Table 2': {
-  //       id: 'standard-table-2',
-  //       type: 'Standard',
-  //       capacity: 6,
-  //       filled: 6,
-  //       shape: 'circle',
-  //       position: { x: 350, y: 450 },
-  //       guests: [
-  //         { name: 'Mr. Johnson', hierarchy: 'General Guest', side: 'Bride' },
-  //         { name: 'Mrs. Johnson', hierarchy: 'General Guest', side: 'Groom' },
-  //         { name: 'Chief Eze', hierarchy: 'Special Guest', side: 'Bride' },
-  //         { name: 'Mr. Chukwu', hierarchy: 'General Guest', side: 'Groom', accessibility: true },
-  //         { name: 'Mrs. Okoli', hierarchy: 'General Guest', side: 'Bride', accessibility: true },
-  //         { name: 'Mr. Adeleke', hierarchy: 'General Guest', side: 'Bride' }
-  //       ],
-  //       satisfaction: 87
-  //     },
-  //     'Standard Table 3': {
-  //       id: 'standard-table-3',
-  //       type: 'Standard',
-  //       capacity: 6,
-  //       filled: 3,
-  //       shape: 'circle',
-  //       position: { x: 550, y: 350 },
-  //       guests: [
-  //         { name: 'Mr. Bakare', hierarchy: 'General Guest', side: 'Bride' },
-  //         { name: 'Ms. Adeyemi', hierarchy: 'General Guest', side: 'Groom' },
-  //         { name: 'Senator Okafor', hierarchy: 'VIP', side: 'Groom' }
-  //       ],
-  //       satisfaction: 76
-  //     },
-  //   }
-  // floor-plan-seed.js
-// This file contains the seed data specifically formatted for the floor plan component
+const presets = {
+  balanced: {
+    keepFamiliesTogether: true,
+    priorityWeights: {
+      familyGroup: 10,
+      hierarchy: 10,
+      disability: 10,
+      prioritySeating: 8,
+      side: 7,
+      foodChoice: 5,
+      attire: 3,
+      rsvpStatus: 8,
+      tablePreference: 6
+    }
+  },
+  familyFocused: {
+    keepFamiliesTogether: true,
+    priorityWeights: {
+      familyGroup: 15,
+      hierarchy: 8,
+      disability: 10,
+      prioritySeating: 6,
+      side: 5,
+      foodChoice: 4,
+      attire: 2,
+      rsvpStatus: 7,
+      tablePreference: 4
+    }
+  },
+  hierarchyFocused: {
+    keepFamiliesTogether: false,
+    priorityWeights: {
+      familyGroup: 5,
+      hierarchy: 15,
+      disability: 10,
+      prioritySeating: 8,
+      side: 7,
+      foodChoice: 3,
+      attire: 4,
+      rsvpStatus: 8,
+      tablePreference: 5
+    },
+    strictHierarchySeparation: true
+  },
+  accessibilityFocused: {
+    keepFamiliesTogether: true,
+    priorityWeights: {
+      familyGroup: 10,
+      hierarchy: 7,
+      disability: 15,
+      prioritySeating: 12,
+      side: 5,
+      foodChoice: 4,
+      attire: 2,
+      rsvpStatus: 6,
+      tablePreference: 8
+    }
+  }
+};
 
 const initialFilledTables = {
   // Table data with guest assignments and positions
@@ -993,4 +954,4 @@ const initialFilledTables = {
   }
 };
   
-  export { sampleGuests, sampleTables, initialFilledTables };
+  export { sampleGuests, sampleTables, initialFilledTables, presets };

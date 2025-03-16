@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { assignSeating } from './AssignmentTracker';
-import { sampleGuests, sampleTables } from './seed';
+import { presets, sampleGuests, sampleTables } from './seed';
 
 /**
  * Complete Seating Manager Component
@@ -32,65 +32,7 @@ function SeatingManager({ initialGuests = [], initialTables = {} }) {
 const [advancedVisible, setAdvancedVisible] = useState(false);
 
 // Predefined presets
-const presets = {
-  balanced: {
-    keepFamiliesTogether: true,
-    priorityWeights: {
-      familyGroup: 10,
-      hierarchy: 10,
-      disability: 10,
-      prioritySeating: 8,
-      side: 7,
-      foodChoice: 5,
-      attire: 3,
-      rsvpStatus: 8,
-      tablePreference: 6
-    }
-  },
-  familyFocused: {
-    keepFamiliesTogether: true,
-    priorityWeights: {
-      familyGroup: 15,
-      hierarchy: 8,
-      disability: 10,
-      prioritySeating: 6,
-      side: 5,
-      foodChoice: 4,
-      attire: 2,
-      rsvpStatus: 7,
-      tablePreference: 4
-    }
-  },
-  hierarchyFocused: {
-    keepFamiliesTogether: false,
-    priorityWeights: {
-      familyGroup: 5,
-      hierarchy: 15,
-      disability: 10,
-      prioritySeating: 8,
-      side: 7,
-      foodChoice: 3,
-      attire: 4,
-      rsvpStatus: 8,
-      tablePreference: 5
-    },
-    strictHierarchySeparation: true
-  },
-  accessibilityFocused: {
-    keepFamiliesTogether: true,
-    priorityWeights: {
-      familyGroup: 10,
-      hierarchy: 7,
-      disability: 15,
-      prioritySeating: 12,
-      side: 5,
-      foodChoice: 4,
-      attire: 2,
-      rsvpStatus: 6,
-      tablePreference: 8
-    }
-  }
-};
+
 
 // Apply a preset configuration
 const applyPreset = (presetName) => {
