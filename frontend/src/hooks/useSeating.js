@@ -1,0 +1,908 @@
+import { useState, useEffect, useRef } from 'react';
+import { sampleGuests, sampleTables, presets } from '../components/Dashboard/EventSeating/seed';
+
+const useSeating = (initialGuests = [], initialTables = {}) => {
+  // Use refs to track initialization
+  const initialized = useRef(false);
+  
+  // State management
+  const [guests, setGuests] = useState([]);
+  const [tables, setTables] = useState({});
+  const [validation, setValidation] = useState(null);
+  const [loading, setLoading] = useState(false);
+  const [assignmentComplete, setAssignmentComplete] = useState(false);
+  const [currentPreset, setCurrentPreset] = useState('balanced');
+  const [settings, setSettings] = useState(presets.balanced); // Start with balanced preset
+
+  // Load data only once during initialization
+  useEffect(() => {
+    if (initialized.current) return;
+    
+    if (initialGuests.length === 0) {
+      setGuests(sampleGuests);
+    } else {
+      setGuests(initialGuests);
+    }
+    
+    if (Object.keys(initialTables).length === 0) {
+      setTables(sampleTables);
+    } else {
+      setTables(initialTables);
+    }
+    
+    initialized.current = true;
+  }, [initialGuests, initialTables]);
+
+  // Handle auto assignment with improved algorithm
+  const handleAutoAssign = () => {
+    setLoading(true);
+    
+    // Using setTimeout to prevent UI from freezing
+    setTimeout(() => {
+      try {
+        // Run the seating algorithm
+        const result = assignSeating(guests, tables, settings);
+        
+        // Update state with results
+        setTables(result.tables);
+        setValidation(result.validation);
+        setAssignmentComplete(true);
+      } catch (error) {
+        console.error("Error in assignment process:", error);
+      } finally {
+        setLoading(false);
+      }
+    }, 100);
+  };
+
+  // IMPROVED SEATING ALGORITHM
+  function assignSeating(guests, tables, settings) {
+    console.log("Starting seating assignment with settings:", settings);
+    
+    // Track assigned guests to prevent double assignments
+    const assignedGuests = new Set();
+    
+    // Step 1: Create a deep copy of tables to avoid modifying the original
+    const assignedTables = JSON.parse(JSON.stringify(tables));
+    
+    // Reset all tables first to ensure clean state
+    Object.keys(assignedTables).forEach(tableName => {
+      assignedTables[tableName].guests = [];
+      assignedTables[tableName].availableSeats = assignedTables[tableName].capacity;
+    });
+    
+    // Step 2: Process all guests (including subguests) into a flat list
+    const allGuests = flattenGuestList(guests);
+    console.log(`Total guests to assign: ${allGuests.length}`);
+    
+    // Step 3: Sort guests by priority based on settings
+    const sortedGuests = sortGuestsByPriority(allGuests, settings);
+    
+    // Step 4: Group guests by family if keeping families together
+    if (settings.keepFamiliesTogether) {
+      console.log("Attempting to keep families together");
+      const familyGroups = createFamilyGroups(guests);
+      assignFamilyGroups(familyGroups, assignedTables, assignedGuests, settings);
+    }
+    
+    // Step 5: Assign remaining individual guests
+    assignRemainingGuests(
+      sortedGuests.filter(g => !assignedGuests.has(g.name)), 
+      assignedTables, 
+      assignedGuests,
+      settings
+    );
+    
+    // Step 6: Balance tables if configured
+    if (settings.balanceTables) {
+      balanceTables(assignedTables, assignedGuests, settings);
+    }
+    
+    // Step 7: Validate the assignments
+    const validation = validateAssignments(assignedTables, guests, settings);
+    
+    // Log assignment stats
+    console.log(`Assigned ${assignedGuests.size} out of ${allGuests.length} guests`);
+    if (assignedGuests.size < allGuests.length) {
+      const unassigned = allGuests.filter(g => !assignedGuests.has(g.name));
+      console.warn("Unassigned guests:", unassigned.map(g => g.name));
+    }
+    
+    return {
+      tables: assignedTables,
+      validation
+    };
+  }
+  
+  /**
+   * Convert nested guest structure to flat list of all guests
+   */
+  function flattenGuestList(guests) {
+    const flatList = [];
+    
+    guests.forEach(guest => {
+      // Add main guest
+      const mainGuest = { ...guest, isMainGuest: true };
+      delete mainGuest.subGuests;
+      flatList.push(mainGuest);
+      
+      // Add all subguests if they exist
+      if (guest.subGuests && guest.subGuests.length > 0) {
+        guest.subGuests.forEach(subGuest => {
+          flatList.push({
+            ...subGuest,
+            isMainGuest: false,
+            mainGuestName: guest.name
+          });
+        });
+      }
+    });
+    
+    return flatList;
+  }
+  
+  /**
+   * Calculate a comprehensive priority score for a guest
+   */
+  function calculateGuestPriorityScore(guest, settings) {
+    const { priorityWeights } = settings;
+    let score = 0;
+    
+    // Apply hierarchy weight proportionally
+    if (guest.hierarchy && priorityWeights.hierarchy > 0) {
+      if (guest.hierarchy.includes('VIP (Father)') || guest.hierarchy.includes('VIP (Mother)')) {
+        score += priorityWeights.hierarchy * 1.2; // Higher weight for parents
+      } else if (guest.hierarchy.includes('VIP')) {
+        score += priorityWeights.hierarchy;
+      } else if (guest.hierarchy.includes('Special Guest')) {
+        score += priorityWeights.hierarchy * 0.7; // Lower weight for special guests
+      }
+    }
+    
+    // Apply other weights
+    if (guest.hasDisability && priorityWeights.disability) {
+      score += priorityWeights.disability;
+    }
+    
+    if (guest.prioritySeating && priorityWeights.prioritySeating) {
+      score += priorityWeights.prioritySeating;
+    }
+    
+    if (guest.rsvpStatus === 'Confirmed' && priorityWeights.rsvpStatus) {
+      score += priorityWeights.rsvpStatus;
+    }
+    
+    return score;
+  }
+  
+  /**
+   * Sort guests by priority based on settings
+   */
+  function sortGuestsByPriority(guests, settings) {
+    return [...guests].sort((a, b) => {
+      const aScore = calculateGuestPriorityScore(a, settings);
+      const bScore = calculateGuestPriorityScore(b, settings);
+      
+      // If scores are equal, sort by hierarchy, then name for consistency
+      if (aScore === bScore) {
+        if (a.hierarchy && b.hierarchy) {
+          if (a.hierarchy.includes('VIP') && !b.hierarchy.includes('VIP')) return -1;
+          if (!a.hierarchy.includes('VIP') && b.hierarchy.includes('VIP')) return 1;
+        }
+        return a.name.localeCompare(b.name);
+      }
+      
+      return bScore - aScore; // Higher score first
+    });
+  }
+  
+  /**
+   * Create groups of guests who should be seated together
+   */
+  function createFamilyGroups(guests) {
+    return guests.map(guest => {
+      const subGuests = guest.subGuests || [];
+      const groupSize = 1 + subGuests.length;
+      
+      // Check if any member has special requirements
+      const hasDisability = guest.hasDisability || subGuests.some(sg => sg.hasDisability);
+      const needsPrioritySeating = guest.prioritySeating || subGuests.some(sg => sg.prioritySeating);
+      const isVIP = guest.hierarchy && guest.hierarchy.includes('VIP');
+      
+      return {
+        mainGuest: guest,
+        subGuests: subGuests,
+        size: groupSize,
+        hasDisability,
+        needsPrioritySeating,
+        isVIP,
+        assigned: false
+      };
+    });
+  }
+  
+  /**
+   * Calculate score for a table for a specific guest
+   */
+  function calculateTableScore(tableName, table, guest, settings) {
+    const { priorityWeights } = settings;
+    let score = 0;
+    
+    // VIP table match
+    if (guest.hierarchy && guest.hierarchy.includes('VIP') && tableName.includes('VIP')) {
+      score += priorityWeights.hierarchy;
+    }
+    
+    // Accessibility match
+    if (guest.hasDisability && tableName.includes('Accessibility')) {
+      score += priorityWeights.disability;
+    }
+    
+    // Table preference match
+    if (guest.tablePreference && tableName.includes(guest.tablePreference)) {
+      score += priorityWeights.tablePreference;
+    }
+    
+    // Side compatibility
+    if (priorityWeights.side > 0 && guest.side) {
+      const sideScore = calculateSideCompatibility(table, guest.side);
+      score += sideScore * (priorityWeights.side / 5);
+    }
+    
+    // Food choice compatibility
+    if (priorityWeights.foodChoice > 0 && guest.foodChoice) {
+      const foodScore = calculateFoodCompatibility(table, guest.foodChoice);
+      score += foodScore * (priorityWeights.foodChoice / 5);
+    }
+    
+    // Attire compatibility
+    if (priorityWeights.attire > 0 && guest.attire) {
+      const attireScore = calculateAttireCompatibility(table, guest.attire);
+      score += attireScore * (priorityWeights.attire / 5);
+    }
+    
+    return score;
+  }
+  
+  /**
+   * Calculate compatibility score for bride/groom side
+   */
+  function calculateSideCompatibility(table, guestSide) {
+    if (!guestSide || !table.guests || table.guests.length === 0) return 1;
+    
+    // Count sides
+    const sides = {};
+    table.guests.forEach(g => {
+      if (g.side) {
+        sides[g.side] = (sides[g.side] || 0) + 1;
+      }
+    });
+    
+    const brideCount = sides['Bride'] || 0;
+    const groomCount = sides['Groom'] || 0;
+    
+    // Higher score if more guests from the same side
+    if (guestSide === 'Bride') {
+      if (brideCount > groomCount) return 2;
+      if (brideCount < groomCount) return 0.5;
+    } else if (guestSide === 'Groom') {
+      if (groomCount > brideCount) return 2;
+      if (groomCount < brideCount) return 0.5;
+    }
+    
+    return 1; // Neutral
+  }
+  
+  /**
+   * Calculate compatibility score for food choice
+   */
+  function calculateFoodCompatibility(table, guestFood) {
+    if (!guestFood || !table.guests || table.guests.length === 0) return 1;
+    
+    // Count food choices
+    const foodChoices = {};
+    table.guests.forEach(g => {
+      if (g.foodChoice) {
+        foodChoices[g.foodChoice] = (foodChoices[g.foodChoice] || 0) + 1;
+      }
+    });
+    
+    // Higher score if more guests have the same food choice
+    const sameChoiceCount = foodChoices[guestFood] || 0;
+    const totalGuests = table.guests.length;
+    
+    if (sameChoiceCount > totalGuests / 2) return 1.5;
+    if (sameChoiceCount > 0) return 1.2;
+    
+    return 1; // Neutral
+  }
+  
+  /**
+   * Calculate compatibility score for attire
+   */
+  function calculateAttireCompatibility(table, guestAttire) {
+    if (!guestAttire || !table.guests || table.guests.length === 0) return 1;
+    
+    // Count attire types
+    const attireTypes = {};
+    table.guests.forEach(g => {
+      if (g.attire) {
+        attireTypes[g.attire] = (attireTypes[g.attire] || 0) + 1;
+      }
+    });
+    
+    // Higher score if more guests have the same attire
+    const sameAttireCount = attireTypes[guestAttire] || 0;
+    const totalGuests = table.guests.length;
+    
+    if (sameAttireCount > totalGuests / 2) return 1.5;
+    if (sameAttireCount > 0) return 1.2;
+    
+    return 1; // Neutral
+  }
+  
+  /**
+   * Find best table for a family group
+   */
+  function findBestTableForGroup(group, tables, settings) {
+    // Filter tables with enough capacity
+    const candidateTables = Object.entries(tables).filter(([_, table]) => 
+      table.availableSeats >= group.size
+    );
+    
+    if (candidateTables.length === 0) return null;
+    
+    // Score tables based on settings
+    return candidateTables.sort((a, b) => {
+      const [aName, aTable] = a;
+      const [bName, bTable] = b;
+      
+      // Calculate scores
+      let aScore = 0;
+      let bScore = 0;
+      
+      // VIP table for VIP groups
+      if (group.isVIP) {
+        if (aName.includes('VIP')) aScore += settings.priorityWeights.hierarchy;
+        if (bName.includes('VIP')) bScore += settings.priorityWeights.hierarchy;
+      }
+      
+      // Accessibility tables for groups with disabilities
+      if (group.hasDisability) {
+        if (aName.includes('Accessibility')) aScore += settings.priorityWeights.disability;
+        if (bName.includes('Accessibility')) bScore += settings.priorityWeights.disability;
+      }
+      
+      // Table preference
+      if (group.mainGuest.tablePreference) {
+        if (aName.includes(group.mainGuest.tablePreference)) {
+          aScore += settings.priorityWeights.tablePreference;
+        }
+        if (bName.includes(group.mainGuest.tablePreference)) {
+          bScore += settings.priorityWeights.tablePreference;
+        }
+      }
+      
+      // Prefer tables with more available seats to fit the whole group comfortably
+      aScore += Math.min(1, (aTable.availableSeats - group.size) / 2);
+      bScore += Math.min(1, (bTable.availableSeats - group.size) / 2);
+      
+      return bScore - aScore;
+    })[0];
+  }
+  
+  /**
+   * Assign family groups to tables
+   */
+  function assignFamilyGroups(groups, tables, assignedGuests, settings) {
+    // Sort groups by priority (VIPs first, then by size)
+    const sortedGroups = [...groups].sort((a, b) => {
+      // VIPs first
+      if (a.isVIP && !b.isVIP) return -1;
+      if (!a.isVIP && b.isVIP) return 1;
+      
+      // Then by disability
+      if (a.hasDisability && !b.hasDisability) return -1;
+      if (!a.hasDisability && b.hasDisability) return 1;
+      
+      // Then by size (larger groups first to ensure they get tables)
+      return b.size - a.size;
+    });
+    
+    // Try to assign each group
+    for (const group of sortedGroups) {
+      // Skip if main guest already assigned
+      if (assignedGuests.has(group.mainGuest.name)) {
+        continue;
+      }
+      
+      // Try to keep the group together
+      const bestTable = findBestTableForGroup(group, tables, settings);
+      
+      if (bestTable) {
+        const [tableName, table] = bestTable;
+        console.log(`Assigning family group ${group.mainGuest.name} (${group.size} members) to ${tableName}`);
+        
+        // Assign main guest
+        table.guests.push({...group.mainGuest, assigned: true});
+        assignedGuests.add(group.mainGuest.name);
+        table.availableSeats--;
+        
+        // Assign subguests
+        group.subGuests.forEach(subGuest => {
+          if (!assignedGuests.has(subGuest.name)) {
+            table.guests.push({...subGuest, assigned: true, mainGuestName: group.mainGuest.name});
+            assignedGuests.add(subGuest.name);
+            table.availableSeats--;
+          }
+        });
+      } else if (settings.allowSplitFamilies) {
+        // If can't assign together and splitting is allowed
+        console.log(`Splitting family group ${group.mainGuest.name} (can't fit ${group.size} members together)`);
+        splitFamilyGroup(group, tables, assignedGuests, settings);
+      }
+      // If not allowed to split, the group will be handled individually later
+    }
+  }
+  
+  /**
+   * Split a family group across tables if necessary
+   */
+  function splitFamilyGroup(group, tables, assignedGuests, settings) {
+    // Try to find a table for the main guest first
+    const mainGuestTables = Object.entries(tables).filter(([_, table]) => 
+      table.availableSeats > 0
+    );
+    
+    // Score tables for the main guest
+    const sortedTables = mainGuestTables.sort((a, b) => {
+      const [aName, aTable] = a;
+      const [bName, bTable] = b;
+      
+      const aScore = calculateTableScore(aName, aTable, group.mainGuest, settings);
+      const bScore = calculateTableScore(bName, bTable, group.mainGuest, settings);
+      
+      return bScore - aScore;
+    });
+    
+    if (sortedTables.length > 0) {
+      const [tableName, table] = sortedTables[0];
+      
+      // Assign main guest
+      table.guests.push({...group.mainGuest, assigned: true});
+      assignedGuests.add(group.mainGuest.name);
+      table.availableSeats--;
+      
+      // Try to fit as many subguests as possible at the same table
+      const availableSpace = table.availableSeats;
+      const subguestsToFit = group.subGuests.slice(0, availableSpace);
+      
+      subguestsToFit.forEach(subGuest => {
+        if (!assignedGuests.has(subGuest.name)) {
+          table.guests.push({...subGuest, assigned: true, mainGuestName: group.mainGuest.name});
+          assignedGuests.add(subGuest.name);
+          table.availableSeats--;
+        }
+      });
+      
+      // Remaining subguests will be handled individually later
+    }
+  }
+  
+  /**
+   * Assign remaining individual guests
+   */
+  function assignRemainingGuests(guests, tables, assignedGuests, settings) {
+    // Sort guests by priority
+    const sortedGuests = sortGuestsByPriority(guests, settings);
+    
+    for (const guest of sortedGuests) {
+      if (assignedGuests.has(guest.name)) continue;
+      
+      // Find the best table for this guest
+      const candidateTables = Object.entries(tables).filter(([_, table]) => 
+        table.availableSeats > 0
+      );
+      
+      if (candidateTables.length === 0) {
+        console.warn(`No available tables for guest ${guest.name}`);
+        continue;
+      }
+      
+      // Score each table
+      const scoredTables = candidateTables.map(([name, table]) => ({
+        name,
+        table,
+        score: calculateTableScore(name, table, guest, settings)
+      }));
+      
+      // Sort by score (highest first)
+      scoredTables.sort((a, b) => b.score - a.score);
+      
+      // Assign to the best table
+      const bestTable = scoredTables[0];
+      bestTable.table.guests.push({...guest, assigned: true});
+      assignedGuests.add(guest.name);
+      bestTable.table.availableSeats--;
+      
+      console.log(`Assigned guest ${guest.name} to ${bestTable.name} (score: ${bestTable.score.toFixed(2)})`);
+    }
+  }
+  
+  /**
+   * Balance tables if needed
+   */
+  function balanceTables(tables, assignedGuests, settings) {
+    if (!settings.balanceTables) return;
+    
+    console.log("Balancing tables...");
+    
+    // Calculate average number of guests per table
+    const tableCount = Object.keys(tables).length;
+    const totalAssigned = assignedGuests.size;
+    const targetAverage = totalAssigned / tableCount;
+    
+    // Find overloaded and underloaded tables
+    const overloadedTables = Object.entries(tables).filter(([_, table]) => 
+      table.guests.length > targetAverage + 1
+    );
+    
+    const underloadedTables = Object.entries(tables).filter(([_, table]) => 
+      table.guests.length < targetAverage - 1 && table.availableSeats > 0
+    );
+    
+    // Try to move guests to balance tables
+    for (const [overTableName, overTable] of overloadedTables) {
+      for (const [underTableName, underTable] of underloadedTables) {
+        if (underTable.availableSeats === 0) continue;
+        
+        // Find a guest that could be moved (not VIP, not requiring accessibility if it's an accessibility table)
+        const movableGuests = overTable.guests.filter(guest => {
+          // Don't move VIPs from VIP tables
+          if (guest.hierarchy && guest.hierarchy.includes('VIP') && overTableName.includes('VIP')) {
+            return false;
+          }
+          
+          // Don't move guests with disabilities from accessibility tables
+          if (guest.hasDisability && overTableName.includes('Accessibility')) {
+            return false;
+          }
+          
+          // Don't break families if we're trying to keep them together
+          if (settings.keepFamiliesTogether && !settings.allowSplitFamilies) {
+            const hasFamily = overTable.guests.some(g => 
+              g.mainGuestName === guest.name || guest.mainGuestName === g.name
+            );
+            if (hasFamily) return false;
+          }
+          
+          return true;
+        });
+        
+        if (movableGuests.length > 0) {
+          // Move the guest with lowest priority
+          const guestToMove = movableGuests.sort((a, b) => {
+            const aScore = calculateGuestPriorityScore(a, settings);
+            const bScore = calculateGuestPriorityScore(b, settings);
+            return aScore - bScore; // Lower score first (to move)
+          })[0];
+          
+          // Remove from overloaded table
+          overTable.guests = overTable.guests.filter(g => g.name !== guestToMove.name);
+          overTable.availableSeats++;
+          
+          // Add to underloaded table
+          underTable.guests.push(guestToMove);
+          underTable.availableSeats--;
+          
+          console.log(`Moved guest ${guestToMove.name} from ${overTableName} to ${underTableName} for balancing`);
+          
+          // Check if we need to continue balancing
+          if (overTable.guests.length <= targetAverage + 1 || underTable.availableSeats === 0) {
+            break;
+          }
+        }
+      }
+    }
+  }
+  
+  /**
+   * Validate the seating assignments
+   */
+  function validateAssignments(tables, guests, settings) {
+    const results = {
+      isValid: true,
+      issues: [],
+      warnings: []
+    };
+    
+    // Get flat list of all guests
+    const allGuests = flattenGuestList(guests);
+    
+    // Build a map of which table each guest is assigned to
+    const guestTableMap = new Map();
+    Object.entries(tables).forEach(([tableName, table]) => {
+      (table.guests || []).forEach(guest => {
+        guestTableMap.set(guest.name, tableName);
+      });
+    });
+    
+    // Check for unassigned guests
+    const unassignedGuests = allGuests.filter(g => !guestTableMap.has(g.name));
+    if (unassignedGuests.length > 0) {
+      results.warnings.push({
+        type: 'Unassigned',
+        message: `${unassignedGuests.length} guests could not be assigned due to space limitations`
+      });
+    }
+    
+    // Check for family separation if family grouping is enabled
+    if (settings.keepFamiliesTogether && !settings.allowSplitFamilies) {
+      // Group by main guest
+      const familyGroups = new Map();
+      allGuests.forEach(guest => {
+        const familyId = guest.mainGuestName || guest.name;
+        if (!familyGroups.has(familyId)) {
+          familyGroups.set(familyId, []);
+        }
+        familyGroups.get(familyId).push(guest);
+      });
+      
+      // Check if all family members are at the same table
+      familyGroups.forEach((members, familyId) => {
+        if (members.length <= 1) return;
+        
+        const tables = new Set();
+        members.forEach(member => {
+          if (guestTableMap.has(member.name)) {
+            tables.add(guestTableMap.get(member.name));
+          }
+        });
+        
+        if (tables.size > 1) {
+          const mainGuest = members.find(m => m.name === familyId);
+          if (mainGuest) {
+            results.warnings.push({
+              type: 'Family Separation',
+              message: `Family of ${mainGuest.name} is split across ${tables.size} tables`
+            });
+          }
+        }
+      });
+    }
+    
+    // Check if guests with disabilities are at accessibility tables
+    allGuests.filter(g => g.hasDisability).forEach(guest => {
+      const tableName = guestTableMap.get(guest.name);
+      if (tableName && !tableName.includes('Accessibility')) {
+        results.warnings.push({
+          type: 'Accessibility',
+          message: `Guest ${guest.name} has a disability but is not at an accessibility table`
+        });
+      }
+    });
+    
+    // Check if VIPs are at VIP tables
+    if (settings.priorityWeights.hierarchy > 5) {
+      allGuests.filter(g => g.hierarchy && g.hierarchy.includes('VIP')).forEach(guest => {
+        const tableName = guestTableMap.get(guest.name);
+        if (tableName && !tableName.includes('VIP')) {
+          results.warnings.push({
+            type: 'VIP Placement',
+            message: `VIP guest ${guest.name} is not at a VIP table`
+          });
+        }
+      });
+    }
+    
+    return results;
+  }
+
+  // Calculate seating statistics
+  const calculateStatistics = () => {
+    const stats = {
+      totalGuests: 0,
+      totalAssigned: 0,
+      totalCapacity: 0,
+      availableSeats: 0,
+      utilization: 0,
+      brideCount: 0,
+      groomCount: 0
+    };
+    
+    // Count total guests, capacity and utilization
+    Object.entries(tables).forEach(([tableName, table]) => {
+      const tableGuests = table.guests || [];
+      stats.totalGuests += tableGuests.length;
+      stats.totalCapacity += table.capacity || 0;
+      stats.availableSeats += table.availableSeats || 0;
+      
+      // Count bride/groom distribution
+      tableGuests.forEach(guest => {
+        if (guest.side === 'Bride') stats.brideCount++;
+        else if (guest.side === 'Groom') stats.groomCount++;
+      });
+    });
+    
+    stats.totalAssigned = stats.totalGuests;
+    stats.utilization = Math.round((stats.totalAssigned / stats.totalCapacity) * 100);
+    
+    return stats;
+  };
+
+  // Reset all table assignments
+  const handleResetAssignments = () => {
+    // Important: Create a new object, don't modify the existing one
+    const resetTables = {};
+    
+    // Reset each table to empty
+    Object.entries(tables).forEach(([tableName, table]) => {
+      resetTables[tableName] = {
+        ...table,
+        availableSeats: table.capacity,
+        guests: []
+      };
+    });
+    
+    // Update state with reset tables
+    setTables(resetTables);
+    setAssignmentComplete(false);
+    setValidation(null);
+  };
+
+  // Handle manual guest reassignment between tables
+  const handleMoveGuest = (guestName, fromTable, toTable) => {
+    if (!tables[fromTable] || !tables[toTable]) return;
+    
+    // Find the guest in the source table
+    const guestIndex = tables[fromTable].guests.findIndex(g => g.name === guestName);
+    if (guestIndex === -1) return;
+    
+    // Check if target table has space
+    if (tables[toTable].availableSeats <= 0) return;
+    
+    // Create updated tables object
+    const updatedTables = {...tables};
+    
+    // Get the guest and remove from source table
+    const guest = {...updatedTables[fromTable].guests[guestIndex]};
+    updatedTables[fromTable].guests.splice(guestIndex, 1);
+    updatedTables[fromTable].availableSeats++;
+    
+    // Add to target table
+    updatedTables[toTable].guests.push(guest);
+    updatedTables[toTable].availableSeats--;
+    
+    // Update state
+    setTables(updatedTables);
+    
+    // Re-validate after manual move
+    const updatedValidation = validateAssignments(updatedTables, guests, settings);
+    setValidation(updatedValidation);
+  };
+
+  // Update settings value
+  const updateSetting = (category, name, value) => {
+    setSettings(prev => {
+      if (category) {
+        return {
+          ...prev,
+          [category]: {
+            ...prev[category],
+            [name]: value
+          }
+        };
+      } else {
+        return {
+          ...prev,
+          [name]: value
+        };
+      }
+    });
+  };
+
+  // Apply a preset configuration
+  const applyPreset = (presetName) => {
+    if (presets[presetName]) {
+      setSettings(presets[presetName]);
+      setCurrentPreset(presetName);
+    }
+  };
+
+  // Reset to default settings
+  const resetSettings = () => {
+    setSettings({
+      keepFamiliesTogether: true,
+      priorityWeights: {
+        familyGroup: 15,
+        hierarchy: 10,
+        disability: 9,
+        prioritySeating: 8,
+        side: 7,
+        foodChoice: 5,
+        attire: 3,
+        rsvpStatus: 8,
+        tablePreference: 6
+      },
+      strictHierarchySeparation: false,
+      allowSplitFamilies: true,
+      balanceTables: true
+    });
+    setCurrentPreset('');
+  };
+
+  // Helper functions for UI display
+  const getTableColor = (tableName) => {
+    if (tableName.includes('VIP')) return 'border-red-400';
+    if (tableName.includes('Accessibility')) return 'border-blue-400';
+    return 'border-green-400';
+  };
+
+  const getGuestSideColor = (side) => {
+    if (side === 'Bride') return 'bg-pink-500';
+    if (side === 'Groom') return 'bg-blue-500';
+    return 'bg-gray-500';
+  };
+
+  // Find table assignment for a guest
+  const findGuestTableAssignment = (guestName) => {
+    let assignedTable = "Not assigned";
+    
+    Object.entries(tables).forEach(([tableName, table]) => {
+      if (table.guests && table.guests.some(g => g.name === guestName)) {
+        assignedTable = tableName;
+      }
+    });
+    
+    return assignedTable;
+  };
+
+  // Get all flattened guests (main guests and subguests in a single array)
+  const getFlattenedGuests = () => {
+    const flattenedGuests = [];
+    
+    guests.forEach(guest => {
+      flattenedGuests.push({...guest, isMainGuest: true});
+      
+      if (guest.subGuests) {
+        guest.subGuests.forEach(subGuest => {
+          flattenedGuests.push({
+            ...subGuest, 
+            isMainGuest: false,
+            mainGuest: guest.name
+          });
+        });
+      }
+    });
+    
+    return flattenedGuests;
+  };
+
+  return {
+    // State
+    guests,
+    tables,
+    validation,
+    loading,
+    assignmentComplete,
+    settings,
+    currentPreset,
+    
+    // Actions
+    handleAutoAssign,
+    handleResetAssignments,
+    updateSetting,
+    applyPreset,
+    resetSettings,
+    handleMoveGuest,
+    
+    // Helpers
+    calculateStatistics,
+    getTableColor,
+    getGuestSideColor,
+    findGuestTableAssignment,
+    getFlattenedGuests
+  };
+};
+
+export default useSeating;

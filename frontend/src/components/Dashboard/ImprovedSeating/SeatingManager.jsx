@@ -1,403 +1,52 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { sampleGuests, sampleTables, presets } from '../EventSeating/seed';
+import React, { useEffect, useState } from 'react';
+import useSeating from '../../../hooks/useSeating';
+// import useSeating from './useSeating';
 
 function Seating({ initialGuests = [], initialTables = {} }) {
-  // Use refs to track initialization
-  const initialized = useRef(false);
-  
-  // State management
-  const [guests, setGuests] = useState([]);
-  const [tables, setTables] = useState({});
-  const [validation, setValidation] = useState(null);
-  const [loading, setLoading] = useState(false);
-  const [assignmentComplete, setAssignmentComplete] = useState(false);
+  // UI state
   const [searchTerm, setSearchTerm] = useState('');
   const [activeTab, setActiveTab] = useState('config'); // Start with config tab active
   const [advancedVisible, setAdvancedVisible] = useState(false);
-  const [currentPreset, setCurrentPreset] = useState('balanced');
-  const [settings, setSettings] = useState(presets.balanced); // Start with balanced preset
-
-  // Load data only once during initialization
-  useEffect(() => {
-    if (initialized.current) return;
-    
-    console.log("Initializing data - this should only happen once");
-    
-    if (initialGuests.length === 0) {
-      console.log("Setting up sample guests");
-      setGuests(sampleGuests);
-    } else {
-      setGuests(initialGuests);
-    }
-    
-    if (Object.keys(initialTables).length === 0) {
-      console.log("Setting up sample tables");
-      setTables(sampleTables);
-    } else {
-      setTables(initialTables);
-    }
-    
-    initialized.current = true;
-  }, [initialGuests, initialTables]);
-
-  // Handle auto assignment with current settings
-  const handleAutoAssign = () => {
-    console.log("=== Starting Auto-Assignment Process ===");
-    console.log("Current settings:", settings);
-    console.log("Current guests:", guests.length);
-    console.log("Current tables:", Object.keys(tables).length);
-    
-    setLoading(true);
-    
-    // Using setTimeout to prevent UI from freezing
-    setTimeout(() => {
-      try {
-        // Create a deep copy of tables to avoid modifying the original directly
-        const tableCopy = JSON.parse(JSON.stringify(tables));
-        
-        // Reset all tables first to ensure clean state
-        Object.keys(tableCopy).forEach(tableName => {
-          tableCopy[tableName].guests = [];
-          tableCopy[tableName].availableSeats = tableCopy[tableName].capacity;
-        });
-        
-        // Get a flat list of all guests (including subguests)
-        let allGuests = [];
-        guests.forEach(guest => {
-          // Add main guest
-          const guestCopy = {...guest};
-          delete guestCopy.subGuests; // Remove subGuests from the main guest object
-          allGuests.push({...guestCopy, assigned: false});
-          
-          // Add subguests if they exist
-          if (guest.subGuests && guest.subGuests.length > 0) {
-            guest.subGuests.forEach(subGuest => {
-              allGuests.push({...subGuest, mainGuestName: guest.name, assigned: false});
-            });
-          }
-        });
-        
-        console.log(`Total of ${allGuests.length} guests to assign`);
-        
-        // Keep track of assigned guests
-        const assignedGuests = new Set();
-        
-        // 1. First assign VIPs to VIP tables
-        const vipGuests = allGuests.filter(g => 
-          g.hierarchy && g.hierarchy.includes('VIP') && !assignedGuests.has(g.name)
-        );
-        const vipTables = Object.keys(tableCopy).filter(name => name.includes('VIP'));
-        
-        console.log(`Assigning ${vipGuests.length} VIP guests to ${vipTables.length} VIP tables`);
-        
-        vipTables.forEach(tableName => {
-          const table = tableCopy[tableName];
-          
-          // Try to assign VIPs to this table
-          for (const guest of vipGuests) {
-            if (assignedGuests.has(guest.name) || table.availableSeats <= 0) continue;
-            
-            console.log(`Assigning VIP guest ${guest.name} to ${tableName}`);
-            table.guests.push({...guest, assigned: true});
-            table.availableSeats--;
-            assignedGuests.add(guest.name);
-          }
-        });
-        
-        console.log(`After VIP assignment: ${assignedGuests.size} guests assigned`);
-        
-        // 2. Assign guests with disabilities to accessibility tables
-        const accessibilityGuests = allGuests.filter(g => 
-          g.hasDisability && !assignedGuests.has(g.name)
-        );
-        const accessibilityTables = Object.keys(tableCopy).filter(name => 
-          name.includes('Accessibility')
-        );
-        
-        console.log(`Assigning ${accessibilityGuests.length} guests with disabilities to ${accessibilityTables.length} accessibility tables`);
-        
-        accessibilityTables.forEach(tableName => {
-          const table = tableCopy[tableName];
-          
-          // Try to assign accessibility guests to this table
-          for (const guest of accessibilityGuests) {
-            if (assignedGuests.has(guest.name) || table.availableSeats <= 0) continue;
-            
-            console.log(`Assigning guest with disability ${guest.name} to ${tableName}`);
-            table.guests.push({...guest, assigned: true});
-            table.availableSeats--;
-            assignedGuests.add(guest.name);
-          }
-        });
-        
-        console.log(`After accessibility assignment: ${assignedGuests.size} guests assigned`);
-        
-        // 3. Try to keep families together
-        if (settings.keepFamiliesTogether) {
-          console.log("Attempting to keep families together...");
-          
-          // Create groups based on main guests and their sub-guests
-          const familyGroups = [];
-          guests.forEach(guest => {
-            if (!guest.subGuests || guest.subGuests.length === 0) return;
-            
-            // Skip if main guest is already assigned
-            if (assignedGuests.has(guest.name)) return;
-            
-            // Get subguests that aren't assigned yet
-            const unassignedSubguests = guest.subGuests.filter(sg => 
-              !assignedGuests.has(sg.name)
-            );
-            
-            if (unassignedSubguests.length > 0) {
-              familyGroups.push({
-                mainGuest: guest,
-                subGuests: unassignedSubguests,
-                size: 1 + unassignedSubguests.length
-              });
-            }
-          });
-          
-          console.log(`Found ${familyGroups.length} family groups to keep together`);
-          
-          // Sort groups by size (larger first)
-          familyGroups.sort((a, b) => b.size - a.size);
-          
-          // Try to assign whole families to tables with enough space
-          for (const family of familyGroups) {
-            // Skip if family is too big for any table
-            const maxAvailableSeats = Math.max(
-              ...Object.values(tableCopy).map(t => t.availableSeats)
-            );
-            
-            if (family.size > maxAvailableSeats) {
-              console.log(`Family of ${family.mainGuest.name} (size ${family.size}) too large for any table`);
-              continue;
-            }
-            
-            // Find tables with enough space
-            const suitableTables = Object.entries(tableCopy)
-              .filter(([_, table]) => table.availableSeats >= family.size)
-              .sort((a, b) => b[1].availableSeats - a[1].availableSeats);
-            
-            if (suitableTables.length > 0) {
-              const [tableName, table] = suitableTables[0];
-              
-              // Assign main guest
-              if (!assignedGuests.has(family.mainGuest.name)) {
-                const mainGuestCopy = {...family.mainGuest};
-                delete mainGuestCopy.subGuests;
-                
-                console.log(`Assigning family main guest ${mainGuestCopy.name} to ${tableName}`);
-                table.guests.push({...mainGuestCopy, assigned: true});
-                table.availableSeats--;
-                assignedGuests.add(mainGuestCopy.name);
-              }
-              
-              // Assign subguests
-              for (const subGuest of family.subGuests) {
-                if (assignedGuests.has(subGuest.name)) continue;
-                
-                console.log(`Assigning family subguest ${subGuest.name} to ${tableName}`);
-                table.guests.push({...subGuest, assigned: true, mainGuestName: family.mainGuest.name});
-                table.availableSeats--;
-                assignedGuests.add(subGuest.name);
-              }
-            }
-          }
-          
-          console.log(`After family grouping: ${assignedGuests.size} guests assigned`);
-        }
-        
-        // 4. Assign remaining guests to any available table
-        const remainingGuests = allGuests.filter(g => !assignedGuests.has(g.name));
-        
-        console.log(`Assigning ${remainingGuests.length} remaining guests to any available table`);
-        
-        for (const guest of remainingGuests) {
-          // Find first table with space
-          for (const [tableName, table] of Object.entries(tableCopy)) {
-            if (table.availableSeats > 0) {
-              console.log(`Assigning remaining guest ${guest.name} to ${tableName}`);
-              table.guests.push({...guest, assigned: true});
-              table.availableSeats--;
-              assignedGuests.add(guest.name);
-              break;
-            }
-          }
-        }
-        
-        // Dump all tables to console for debugging
-        Object.entries(tableCopy).forEach(([tableName, table]) => {
-          console.log(`Table ${tableName}: ${table.guests.length} guests, ${table.availableSeats} seats available`);
-          console.log(`Guests at ${tableName}:`, table.guests.map(g => g.name).join(', '));
-        });
-        
-        // Create simple validation
-        const validation = {
-          issues: [],
-          warnings: []
-        };
-        
-        // Check if all guests were assigned
-        const unassignedCount = allGuests.length - assignedGuests.size;
-        if (unassignedCount > 0) {
-          validation.warnings.push({
-            message: `Could not assign ${unassignedCount} guests due to space limitations`
-          });
-          
-          // List unassigned guests
-          const unassignedGuests = allGuests.filter(g => !assignedGuests.has(g.name));
-          console.log("Unassigned guests:", unassignedGuests.map(g => g.name));
-        }
-        
-        // Update state with results - IMPORTANT: Use functional updates
-        setTables(prevTables => tableCopy);
-        setValidation(validation);
-        setAssignmentComplete(true);
-        setActiveTab('tables'); // Switch to tables view after assignment
-        
-      } catch (error) {
-        console.error("Error in assignment process:", error);
-        alert("There was an error assigning seats. Check the console for more details.");
-      } finally {
-        setLoading(false);
-        console.log("=== Auto-Assignment Process Complete ===");
-      }
-    }, 100);
-  };
-
-  // Calculate seating statistics
-  const calculateStatistics = (assignedTables) => {
-    console.log("Calculating statistics");
-    
-    const stats = {
-      totalGuests: 0,
-      totalAssigned: 0,
-      totalCapacity: 0,
-      availableSeats: 0,
-      utilization: 0,
-      brideCount: 0,
-      groomCount: 0
-    };
-    
-    // Count total guests, capacity and utilization
-    Object.entries(assignedTables).forEach(([tableName, table]) => {
-      const tableGuests = table.guests || [];
-      stats.totalGuests += tableGuests.length;
-      stats.totalCapacity += table.capacity || 0;
-      stats.availableSeats += table.availableSeats || 0;
-      
-      // Count bride/groom distribution
-      tableGuests.forEach(guest => {
-        if (guest.side === 'Bride') stats.brideCount++;
-        else if (guest.side === 'Groom') stats.groomCount++;
-      });
-    });
-    
-    stats.totalAssigned = stats.totalGuests;
-    stats.utilization = Math.round((stats.totalAssigned / stats.totalCapacity) * 100);
-    
-    return stats;
-  };
-
-  // Get color for table based on type
-  const getTableColor = (tableName) => {
-    if (tableName.includes('VIP')) return 'border-red-400';
-    if (tableName.includes('Accessibility')) return 'border-blue-400';
-    return 'border-green-400';
-  };
-
-  // Get color for guest side (bride/groom)
-  const getGuestSideColor = (side) => {
-    if (side === 'Bride') return 'bg-pink-500';
-    if (side === 'Groom') return 'bg-blue-500';
-    return 'bg-gray-500';
-  };
+  
+  // Use our custom hook for business logic
+  const {
+    guests,
+    tables,
+    validation,
+    loading,
+    assignmentComplete,
+    settings,
+    currentPreset,
+    handleAutoAssign,
+    handleResetAssignments,
+    updateSetting,
+    applyPreset,
+    resetSettings,
+    calculateStatistics,
+    getTableColor,
+    getGuestSideColor,
+    findGuestTableAssignment,
+    getFlattenedGuests
+  } = useSeating(initialGuests, initialTables);
 
   // Debug function to inspect table content
   const debugTable = (tableName, table) => {
-    console.log(`Table ${tableName}:`, {
-      capacity: table.capacity,
-      availableSeats: table.availableSeats,
-      guestCount: table.guests ? table.guests.length : 0,
-      guests: table.guests ? table.guests.map(g => g.name) : []
-    });
+    // console.log(`Table ${tableName}:`, {
+    //   capacity: table.capacity,
+    //   availableSeats: table.availableSeats,
+    //   guestCount: table.guests ? table.guests.length : 0,
+    //   guests: table.guests ? table.guests.map(g => g.name) : []
+    // });
   };
 
-  // Reset all table assignments
-  const handleResetAssignments = () => {
-    console.log("Resetting all table assignments");
-    
-    // Important: Create a new object, don't modify the existing one
-    const resetTables = {};
-    
-    // Reset each table to empty
-    Object.entries(tables).forEach(([tableName, table]) => {
-      resetTables[tableName] = {
-        ...table,
-        availableSeats: table.capacity,
-        guests: []
-      };
-    });
-    
-    // Update state with reset tables
-    setTables(resetTables);
-    setAssignmentComplete(false);
-    setValidation(null);
-    setActiveTab('config'); // Go back to config tab after reset
-  };
-
-  // Update settings value
-  const updateSetting = (category, name, value) => {
-    setSettings(prev => {
-      if (category) {
-        return {
-          ...prev,
-          [category]: {
-            ...prev[category],
-            [name]: value
-          }
-        };
-      } else {
-        return {
-          ...prev,
-          [name]: value
-        };
-      }
-    });
-  };
-
-  // Apply a preset configuration
-  const applyPreset = (presetName) => {
-    if (presets[presetName]) {
-      setSettings(presets[presetName]);
-      setCurrentPreset(presetName);
+  useEffect(() => {
+    console.log(settings)
+  
+    return () => {
+      
     }
-  };
-
-  // Reset to default settings
-  const resetSettings = () => {
-    setSettings({
-      keepFamiliesTogether: true,
-      priorityWeights: {
-        familyGroup: 15,
-        hierarchy: 10,
-        disability: 9,
-        prioritySeating: 8,
-        side: 7,
-        foodChoice: 5,
-        attire: 3,
-        rsvpStatus: 8,
-        tablePreference: 6
-      },
-      strictHierarchySeparation: false,
-      allowSplitFamilies: true,
-      balanceTables: true
-    });
-    setCurrentPreset('');
-  };
-
+  }, [])
+  
   // Render configuration panel
   const renderConfigPanel = () => {
     if (activeTab !== 'config') return null;
@@ -713,7 +362,10 @@ function Seating({ initialGuests = [], initialTables = {} }) {
         {/* Action button for this view */}
         <div className="mt-6 flex justify-center">
           <button
-            onClick={handleAutoAssign}
+            onClick={() => {
+              handleAutoAssign();
+              setActiveTab('tables'); // Switch to tables view after assignment
+            }}
             disabled={loading}
             className="px-8 py-3 bg-red-600 text-white font-medium rounded hover:bg-red-700 transition-colors disabled:bg-red-400"
           >
@@ -727,8 +379,6 @@ function Seating({ initialGuests = [], initialTables = {} }) {
   // Render table cards
   const renderTables = () => {
     if (activeTab !== 'tables') return null;
-    
-    console.log("Rendering tables view with tables:", tables);
     
     // Filter tables based on search term
     const getFilteredTables = () => {
@@ -852,21 +502,8 @@ function Seating({ initialGuests = [], initialTables = {} }) {
   const renderGuestList = () => {
     if (activeTab !== 'guests') return null;
     
-    // Flatten guest list for easier display
-    const flattenedGuests = [];
-    guests.forEach(guest => {
-      flattenedGuests.push({...guest, isMainGuest: true});
-      
-      if (guest.subGuests) {
-        guest.subGuests.forEach(subGuest => {
-          flattenedGuests.push({
-            ...subGuest, 
-            isMainGuest: false,
-            mainGuest: guest.name
-          });
-        });
-      }
-    });
+    // Use the flattened guests from our hook
+    const flattenedGuests = getFlattenedGuests();
     
     return (
       <div className="bg-white rounded shadow overflow-hidden">
@@ -893,14 +530,8 @@ function Seating({ initialGuests = [], initialTables = {} }) {
           </thead>
           <tbody className="bg-white divide-y divide-gray-200">
             {flattenedGuests.map((guest, idx) => {
-              // Find which table this guest is assigned to
-              let assignedTable = "Not assigned";
-              
-              Object.entries(tables).forEach(([tableName, table]) => {
-                if (table.guests && table.guests.some(g => g.name === guest.name)) {
-                  assignedTable = tableName;
-                }
-              });
+              // Get table assignment from our helper
+              const assignedTable = findGuestTableAssignment(guest.name);
               
               return (
                 <tr key={idx} className={guest.isMainGuest ? '' : 'bg-gray-50'}>
@@ -1002,7 +633,10 @@ function Seating({ initialGuests = [], initialTables = {} }) {
         <h2 className="text-xl font-bold">Wedding Seating Manager</h2>
         {assignmentComplete && (
           <button
-            onClick={handleResetAssignments}
+            onClick={() => {
+              handleResetAssignments();
+              setActiveTab('config'); // Switch back to config tab
+            }}
             className="px-4 py-2 bg-gray-100 text-gray-800 font-medium rounded border hover:bg-gray-200 transition-colors"
           >
             RESET ASSIGNMENTS
@@ -1094,15 +728,15 @@ function Seating({ initialGuests = [], initialTables = {} }) {
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-y-4">
             <div>
               <div className="text-sm text-gray-600">Total Guests</div>
-              <div className="text-xl font-semibold">{calculateStatistics(tables).totalAssigned}</div>
+              <div className="text-xl font-semibold">{calculateStatistics().totalAssigned}</div>
             </div>
             <div>
               <div className="text-sm text-gray-600">Available Seats</div>
-              <div className="text-xl font-semibold">{calculateStatistics(tables).availableSeats}</div>
+              <div className="text-xl font-semibold">{calculateStatistics().availableSeats}</div>
             </div>
             <div>
               <div className="text-sm text-gray-600">Utilization</div>
-              <div className="text-xl font-semibold">{calculateStatistics(tables).utilization}%</div>
+              <div className="text-xl font-semibold">{calculateStatistics().utilization}%</div>
             </div>
             <div>
               <div className="text-sm text-gray-600">Total Tables</div>
@@ -1113,11 +747,11 @@ function Seating({ initialGuests = [], initialTables = {} }) {
           <div className="mt-4 grid grid-cols-2 gap-4">
             <div>
               <div className="text-sm text-gray-600">Bride's Side</div>
-              <div className="text-xl font-semibold">{calculateStatistics(tables).brideCount} guests</div>
+              <div className="text-xl font-semibold">{calculateStatistics().brideCount} guests</div>
             </div>
             <div>
               <div className="text-sm text-gray-600">Groom's Side</div>
-              <div className="text-xl font-semibold">{calculateStatistics(tables).groomCount} guests</div>
+              <div className="text-xl font-semibold">{calculateStatistics().groomCount} guests</div>
             </div>
           </div>
         </div>

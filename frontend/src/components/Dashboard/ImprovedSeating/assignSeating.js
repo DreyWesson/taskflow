@@ -10,10 +10,10 @@
  * @returns {Object} - Tables with assigned guests and validation results
  */
 export const assignSeating = (guests, tables, settings) => {
-    console.log("=== Starting Seating Assignment ===");
-    console.log("Guests:", guests.length);
-    console.log("Tables:", Object.keys(tables).length);
-    console.log("Settings:", settings);
+    // console.log("=== Starting Seating Assignment ===");
+    // console.log("Guests:", guests.length);
+    // console.log("Tables:", Object.keys(tables).length);
+    // console.log("Settings:", settings);
     
     try {
       // Create a deep copy of tables to avoid modifying the original
@@ -41,7 +41,7 @@ export const assignSeating = (guests, tables, settings) => {
         }
       });
       
-      console.log(`Total of ${allGuests.length} guests to assign`);
+      // console.log(`Total of ${allGuests.length} guests to assign`);
       
       // Keep track of assigned guests
       const assignedGuests = new Set();
@@ -66,8 +66,8 @@ export const assignSeating = (guests, tables, settings) => {
       
       // Log final assignments
       Object.entries(tableCopy).forEach(([tableName, table]) => {
-        console.log(`Table ${tableName}: ${table.guests.length} guests, ${table.availableSeats} seats available`);
-        console.log(`Guests at ${tableName}:`, table.guests.map(g => g.name).join(', '));
+        // console.log(`Table ${tableName}: ${table.guests.length} guests, ${table.availableSeats} seats available`);
+        // console.log(`Guests at ${tableName}:`, table.guests.map(g => g.name).join(', '));
       });
       
       // Create validation
@@ -92,7 +92,7 @@ export const assignSeating = (guests, tables, settings) => {
     );
     const vipTables = Object.keys(tables).filter(name => name.includes('VIP'));
     
-    console.log(`Assigning ${vipGuests.length} VIP guests to ${vipTables.length} VIP tables`);
+    // console.log(`Assigning ${vipGuests.length} VIP guests to ${vipTables.length} VIP tables`);
     
     const strictHierarchy = settings.strictHierarchySeparation;
     
@@ -103,14 +103,14 @@ export const assignSeating = (guests, tables, settings) => {
       for (const guest of vipGuests) {
         if (assignedGuests.has(guest.name) || table.availableSeats <= 0) continue;
         
-        console.log(`Assigning VIP guest ${guest.name} to ${tableName}`);
+        // console.log(`Assigning VIP guest ${guest.name} to ${tableName}`);
         table.guests.push({...guest, assigned: true});
         table.availableSeats--;
         assignedGuests.add(guest.name);
       }
     }
     
-    console.log(`After VIP assignment: ${assignedGuests.size} guests assigned`);
+    // console.log(`After VIP assignment: ${assignedGuests.size} guests assigned`);
   }
   
   /**
@@ -124,7 +124,7 @@ export const assignSeating = (guests, tables, settings) => {
       name.includes('Accessibility')
     );
     
-    console.log(`Assigning ${accessibilityGuests.length} guests with disabilities to ${accessibilityTables.length} accessibility tables`);
+    // console.log(`Assigning ${accessibilityGuests.length} guests with disabilities to ${accessibilityTables.length} accessibility tables`);
     
     for (const tableName of accessibilityTables) {
       const table = tables[tableName];
@@ -133,21 +133,21 @@ export const assignSeating = (guests, tables, settings) => {
       for (const guest of accessibilityGuests) {
         if (assignedGuests.has(guest.name) || table.availableSeats <= 0) continue;
         
-        console.log(`Assigning guest with disability ${guest.name} to ${tableName}`);
+        // console.log(`Assigning guest with disability ${guest.name} to ${tableName}`);
         table.guests.push({...guest, assigned: true});
         table.availableSeats--;
         assignedGuests.add(guest.name);
       }
     }
     
-    console.log(`After accessibility assignment: ${assignedGuests.size} guests assigned`);
+    // console.log(`After accessibility assignment: ${assignedGuests.size} guests assigned`);
   }
   
   /**
    * Keep families together where possible
    */
   function assignFamilyGroups(originalGuests, allGuests, tables, assignedGuests, settings) {
-    console.log("Attempting to keep families together...");
+    // console.log("Attempting to keep families together...");
     
     // Create groups based on main guests and their sub-guests
     const familyGroups = [];
@@ -171,7 +171,7 @@ export const assignSeating = (guests, tables, settings) => {
       }
     });
     
-    console.log(`Found ${familyGroups.length} family groups to keep together`);
+    // console.log(`Found ${familyGroups.length} family groups to keep together`);
     
     // Sort groups by size (larger first)
     familyGroups.sort((a, b) => b.size - a.size);
@@ -184,10 +184,10 @@ export const assignSeating = (guests, tables, settings) => {
       );
       
       if (family.size > maxAvailableSeats) {
-        console.log(`Family of ${family.mainGuest.name} (size ${family.size}) too large for any table`);
+        // console.log(`Family of ${family.mainGuest.name} (size ${family.size}) too large for any table`);
         
         if (settings.allowSplitFamilies) {
-          console.log(`Attempting to split family of ${family.mainGuest.name}`);
+          // console.log(`Attempting to split family of ${family.mainGuest.name}`);
           // Will handle this in the next phase - assign remaining guests individually
         }
         
@@ -207,7 +207,7 @@ export const assignSeating = (guests, tables, settings) => {
           const mainGuestCopy = {...family.mainGuest};
           delete mainGuestCopy.subGuests;
           
-          console.log(`Assigning family main guest ${mainGuestCopy.name} to ${tableName}`);
+          // console.log(`Assigning family main guest ${mainGuestCopy.name} to ${tableName}`);
           table.guests.push({...mainGuestCopy, assigned: true});
           table.availableSeats--;
           assignedGuests.add(mainGuestCopy.name);
@@ -217,7 +217,7 @@ export const assignSeating = (guests, tables, settings) => {
         for (const subGuest of family.subGuests) {
           if (assignedGuests.has(subGuest.name)) continue;
           
-          console.log(`Assigning family subguest ${subGuest.name} to ${tableName}`);
+          // console.log(`Assigning family subguest ${subGuest.name} to ${tableName}`);
           table.guests.push({...subGuest, assigned: true, mainGuestName: family.mainGuest.name});
           table.availableSeats--;
           assignedGuests.add(subGuest.name);
@@ -225,7 +225,7 @@ export const assignSeating = (guests, tables, settings) => {
       }
     }
     
-    console.log(`After family grouping: ${assignedGuests.size} guests assigned`);
+    // console.log(`After family grouping: ${assignedGuests.size} guests assigned`);
   }
   
   /**
@@ -234,7 +234,7 @@ export const assignSeating = (guests, tables, settings) => {
   function assignRemainingGuests(allGuests, tables, assignedGuests, settings) {
     const remainingGuests = allGuests.filter(g => !assignedGuests.has(g.name));
     
-    console.log(`Assigning ${remainingGuests.length} remaining guests to any available table`);
+    // console.log(`Assigning ${remainingGuests.length} remaining guests to any available table`);
     
     // Sort remaining guests by priority
     const sortedGuests = sortGuestsByPriority(remainingGuests, settings);
@@ -260,16 +260,16 @@ export const assignSeating = (guests, tables, settings) => {
       // Assign to the best table
       if (bestTable) {
         const [tableName, table] = bestTable;
-        console.log(`Assigning guest ${guest.name} to ${tableName} (score: ${bestTableScore})`);
+        // console.log(`Assigning guest ${guest.name} to ${tableName} (score: ${bestTableScore})`);
         table.guests.push({...guest, assigned: true});
         table.availableSeats--;
         assignedGuests.add(guest.name);
       } else {
-        console.warn(`Could not find a suitable table for guest ${guest.name}`);
+        // console.warn(`Could not find a suitable table for guest ${guest.name}`);
       }
     }
     
-    console.log(`After assigning remaining guests: ${assignedGuests.size} guests assigned`);
+    // console.log(`After assigning remaining guests: ${assignedGuests.size} guests assigned`);
   }
   
   /**
