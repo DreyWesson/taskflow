@@ -217,13 +217,19 @@ const handleAutoAssign = () => {
       }
     });
   };
-
   const ConfigPanel = () => {
     if (!configVisible) return null;
     
     return (
-      <div className="mb-6 p-4 bg-white rounded shadow">
-        <h3 className="text-lg font-medium mb-3">Seating Configuration</h3>
+      <div className="mb-6 p-6 bg-gray-50 rounded-lg shadow-sm border border-gray-100">
+        <div className="flex justify-between items-center mb-4">
+          <h3 className="text-lg text-gray-700 font-medium">Seating Configuration</h3>
+          <button className="text-gray-400 hover:text-gray-500">
+            <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path d="M15 5L5 15M5 5L15 15" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+            </svg>
+          </button>
+        </div>
         
         <div className="mb-4">
           <label className="flex items-center gap-2 cursor-pointer">
@@ -231,21 +237,21 @@ const handleAutoAssign = () => {
               type="checkbox"
               checked={settings.keepFamiliesTogether}
               onChange={e => updateSetting(null, 'keepFamiliesTogether', e.target.checked)}
-              className="rounded"
+              className="rounded text-blue-400 focus:ring-blue-200"
             />
-            <span>Prioritize keeping families together</span>
+            <span className="text-gray-600">Prioritize keeping families together</span>
           </label>
         </div>
         
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           {/* First column - Seating Priorities */}
           <div>
-            <h4 className="font-medium mb-2">Seating Priorities</h4>
-            <div className="space-y-4">
+            <h4 className="font-medium text-gray-600 mb-3">Seating Priorities</h4>
+            <div className="space-y-5">
               <div>
-                <label className="flex justify-between">
-                  <span className="block text-sm">Family Group</span>
-                  <span className="text-sm font-medium">{settings.priorityWeights.familyGroup}</span>
+                <label className="flex justify-between mb-1">
+                  <span className="block text-sm text-gray-500">Family Group</span>
+                  <span className="text-sm text-gray-500">{settings.priorityWeights.familyGroup}</span>
                 </label>
                 <input
                   type="range"
@@ -253,18 +259,18 @@ const handleAutoAssign = () => {
                   max="15"
                   value={settings.priorityWeights.familyGroup}
                   onChange={e => updateSetting('priorityWeights', 'familyGroup', parseInt(e.target.value))}
-                  className="w-full"
+                  className="w-full accent-blue-400"
                 />
-                <div className="flex justify-between text-xs text-gray-500">
+                <div className="flex justify-between text-xs text-gray-400 mt-1">
                   <span>Not Important</span>
                   <span>Very Important</span>
                 </div>
               </div>
               
               <div>
-                <label className="flex justify-between">
-                  <span className="block text-sm">Hierarchy (VIP Status)</span>
-                  <span className="text-sm font-medium">{settings.priorityWeights.hierarchy}</span>
+                <label className="flex justify-between mb-1">
+                  <span className="block text-sm text-gray-500">Hierarchy (VIP Status)</span>
+                  <span className="text-sm text-gray-500">{settings.priorityWeights.hierarchy}</span>
                 </label>
                 <input
                   type="range"
@@ -272,18 +278,18 @@ const handleAutoAssign = () => {
                   max="15"
                   value={settings.priorityWeights.hierarchy}
                   onChange={e => updateSetting('priorityWeights', 'hierarchy', parseInt(e.target.value))}
-                  className="w-full"
+                  className="w-full accent-blue-400"
                 />
-                <div className="flex justify-between text-xs text-gray-500">
+                <div className="flex justify-between text-xs text-gray-400 mt-1">
                   <span>Not Important</span>
                   <span>Very Important</span>
                 </div>
               </div>
               
               <div>
-                <label className="flex justify-between">
-                  <span className="block text-sm">Side (Bride/Groom)</span>
-                  <span className="text-sm font-medium">{settings.priorityWeights.side}</span>
+                <label className="flex justify-between mb-1">
+                  <span className="block text-sm text-gray-500">Side (Bride/Groom)</span>
+                  <span className="text-sm text-gray-500">{settings.priorityWeights.side}</span>
                 </label>
                 <input
                   type="range"
@@ -291,9 +297,9 @@ const handleAutoAssign = () => {
                   max="15"
                   value={settings.priorityWeights.side}
                   onChange={e => updateSetting('priorityWeights', 'side', parseInt(e.target.value))}
-                  className="w-full"
+                  className="w-full accent-blue-400"
                 />
-                <div className="flex justify-between text-xs text-gray-500">
+                <div className="flex justify-between text-xs text-gray-400 mt-1">
                   <span>Mix Freely</span>
                   <span>Keep Separate</span>
                 </div>
@@ -303,12 +309,12 @@ const handleAutoAssign = () => {
           
           {/* Second column - Special Needs */}
           <div>
-            <h4 className="font-medium mb-2">Special Needs & Preferences</h4>
-            <div className="space-y-4">
+            <h4 className="font-medium text-gray-600 mb-3">Special Needs & Preferences</h4>
+            <div className="space-y-5">
               <div>
-                <label className="flex justify-between">
-                  <span className="block text-sm">Disability Accommodation</span>
-                  <span className="text-sm font-medium">{settings.priorityWeights.disability}</span>
+                <label className="flex justify-between mb-1">
+                  <span className="block text-sm text-gray-500">Disability Accommodation</span>
+                  <span className="text-sm text-gray-500">{settings.priorityWeights.disability}</span>
                 </label>
                 <input
                   type="range"
@@ -316,18 +322,18 @@ const handleAutoAssign = () => {
                   max="15"
                   value={settings.priorityWeights.disability}
                   onChange={e => updateSetting('priorityWeights', 'disability', parseInt(e.target.value))}
-                  className="w-full"
+                  className="w-full accent-blue-400"
                 />
-                <div className="flex justify-between text-xs text-gray-500">
+                <div className="flex justify-between text-xs text-gray-400 mt-1">
                   <span>Optional</span>
                   <span>Mandatory</span>
                 </div>
               </div>
               
               <div>
-                <label className="flex justify-between">
-                  <span className="block text-sm">Priority Seating</span>
-                  <span className="text-sm font-medium">{settings.priorityWeights.prioritySeating}</span>
+                <label className="flex justify-between mb-1">
+                  <span className="block text-sm text-gray-500">Priority Seating</span>
+                  <span className="text-sm text-gray-500">{settings.priorityWeights.prioritySeating}</span>
                 </label>
                 <input
                   type="range"
@@ -335,18 +341,18 @@ const handleAutoAssign = () => {
                   max="15"
                   value={settings.priorityWeights.prioritySeating}
                   onChange={e => updateSetting('priorityWeights', 'prioritySeating', parseInt(e.target.value))}
-                  className="w-full"
+                  className="w-full accent-blue-400"
                 />
-                <div className="flex justify-between text-xs text-gray-500">
+                <div className="flex justify-between text-xs text-gray-400 mt-1">
                   <span>Ignore</span>
                   <span>Respect</span>
                 </div>
               </div>
               
               <div>
-                <label className="flex justify-between">
-                  <span className="block text-sm">RSVP Status</span>
-                  <span className="text-sm font-medium">{settings.priorityWeights.rsvpStatus}</span>
+                <label className="flex justify-between mb-1">
+                  <span className="block text-sm text-gray-500">RSVP Status</span>
+                  <span className="text-sm text-gray-500">{settings.priorityWeights.rsvpStatus}</span>
                 </label>
                 <input
                   type="range"
@@ -354,9 +360,9 @@ const handleAutoAssign = () => {
                   max="15"
                   value={settings.priorityWeights.rsvpStatus}
                   onChange={e => updateSetting('priorityWeights', 'rsvpStatus', parseInt(e.target.value))}
-                  className="w-full"
+                  className="w-full accent-blue-400"
                 />
-                <div className="flex justify-between text-xs text-gray-500">
+                <div className="flex justify-between text-xs text-gray-400 mt-1">
                   <span>Equal</span>
                   <span>Confirmed First</span>
                 </div>
@@ -367,12 +373,12 @@ const handleAutoAssign = () => {
         
         {/* Third row - Preference Matching */}
         <div className="mt-6">
-          <h4 className="font-medium mb-2">Preference Matching</h4>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <h4 className="font-medium text-gray-600 mb-3">Preference Matching</h4>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
             <div>
-              <label className="flex justify-between">
-                <span className="block text-sm">Food Choice</span>
-                <span className="text-sm font-medium">{settings.priorityWeights.foodChoice}</span>
+              <label className="flex justify-between mb-1">
+                <span className="block text-sm text-gray-500">Food Choice</span>
+                <span className="text-sm text-gray-500">{settings.priorityWeights.foodChoice}</span>
               </label>
               <input
                 type="range"
@@ -380,18 +386,18 @@ const handleAutoAssign = () => {
                 max="10"
                 value={settings.priorityWeights.foodChoice}
                 onChange={e => updateSetting('priorityWeights', 'foodChoice', parseInt(e.target.value))}
-                className="w-full"
+                className="w-full accent-blue-400"
               />
-              <div className="flex justify-between text-xs text-gray-500">
+              <div className="flex justify-between text-xs text-gray-400 mt-1">
                 <span>Ignore</span>
                 <span>Group</span>
               </div>
             </div>
             
             <div>
-              <label className="flex justify-between">
-                <span className="block text-sm">Attire</span>
-                <span className="text-sm font-medium">{settings.priorityWeights.attire}</span>
+              <label className="flex justify-between mb-1">
+                <span className="block text-sm text-gray-500">Attire</span>
+                <span className="text-sm text-gray-500">{settings.priorityWeights.attire}</span>
               </label>
               <input
                 type="range"
@@ -399,18 +405,18 @@ const handleAutoAssign = () => {
                 max="10"
                 value={settings.priorityWeights.attire}
                 onChange={e => updateSetting('priorityWeights', 'attire', parseInt(e.target.value))}
-                className="w-full"
+                className="w-full accent-blue-400"
               />
-              <div className="flex justify-between text-xs text-gray-500">
+              <div className="flex justify-between text-xs text-gray-400 mt-1">
                 <span>Mix</span>
                 <span>Match</span>
               </div>
             </div>
             
             <div>
-              <label className="flex justify-between">
-                <span className="block text-sm">Table Preference</span>
-                <span className="text-sm font-medium">{settings.priorityWeights.tablePreference || 0}</span>
+              <label className="flex justify-between mb-1">
+                <span className="block text-sm text-gray-500">Table Preference</span>
+                <span className="text-sm text-gray-500">{settings.priorityWeights.tablePreference || 0}</span>
               </label>
               <input
                 type="range"
@@ -418,9 +424,9 @@ const handleAutoAssign = () => {
                 max="10"
                 value={settings.priorityWeights.tablePreference || 0}
                 onChange={e => updateSetting('priorityWeights', 'tablePreference', parseInt(e.target.value))}
-                className="w-full"
+                className="w-full accent-blue-400"
               />
-              <div className="flex justify-between text-xs text-gray-500">
+              <div className="flex justify-between text-xs text-gray-400 mt-1">
                 <span>Ignore</span>
                 <span>Honor</span>
               </div>
@@ -432,31 +438,31 @@ const handleAutoAssign = () => {
         <div className="mt-6 flex flex-wrap gap-2">
           <button 
             onClick={() => applyPreset('balanced')}
-            className="px-3 py-1 text-sm bg-gray-100 rounded hover:bg-gray-200"
+            className="px-3 py-1 text-sm text-gray-600 bg-gray-100 rounded-full hover:bg-gray-200 transition-colors"
           >
             Balanced
           </button>
           <button 
             onClick={() => applyPreset('familyFocused')}
-            className="px-3 py-1 text-sm bg-gray-100 rounded hover:bg-gray-200"
+            className="px-3 py-1 text-sm text-gray-600 bg-gray-100 rounded-full hover:bg-gray-200 transition-colors"
           >
             Family Focused
           </button>
           <button 
             onClick={() => applyPreset('hierarchyFocused')}
-            className="px-3 py-1 text-sm bg-gray-100 rounded hover:bg-gray-200"
+            className="px-3 py-1 text-sm text-gray-600 bg-gray-100 rounded-full hover:bg-gray-200 transition-colors"
           >
             Hierarchy Focused
           </button>
           <button 
             onClick={() => applyPreset('accessibilityFocused')}
-            className="px-3 py-1 text-sm bg-gray-100 rounded hover:bg-gray-200"
+            className="px-3 py-1 text-sm text-gray-600 bg-gray-100 rounded-full hover:bg-gray-200 transition-colors"
           >
             Accessibility Focused
           </button>
           <button 
             onClick={() => resetSettings()}
-            className="px-3 py-1 text-sm bg-gray-100 rounded hover:bg-gray-200 ml-auto"
+            className="px-3 py-1 text-sm text-gray-600 bg-gray-100 rounded-full hover:bg-gray-200 transition-colors ml-auto"
           >
             Reset to Default
           </button>
@@ -465,10 +471,10 @@ const handleAutoAssign = () => {
         {/* Advanced Options */}
         <div className="mt-6 pt-4 border-t border-gray-200">
           <div className="flex items-center justify-between">
-            <h4 className="font-medium">Advanced Options</h4>
+            <h4 className="font-medium text-gray-600">Advanced Options</h4>
             <button 
               onClick={() => setAdvancedVisible(!advancedVisible)}
-              className="text-sm text-blue-600 hover:text-blue-800"
+              className="text-sm text-blue-400 hover:text-blue-500"
             >
               {advancedVisible ? 'Hide' : 'Show'}
             </button>
@@ -482,9 +488,9 @@ const handleAutoAssign = () => {
                     type="checkbox"
                     checked={settings.strictHierarchySeparation}
                     onChange={e => updateSetting(null, 'strictHierarchySeparation', e.target.checked)}
-                    className="rounded"
+                    className="rounded text-blue-400 focus:ring-blue-200"
                   />
-                  <span className="text-sm">Strict hierarchy separation (don't mix VIPs with general guests)</span>
+                  <span className="text-sm text-gray-500">Strict hierarchy separation (don't mix VIPs with general guests)</span>
                 </label>
               </div>
               
@@ -494,9 +500,9 @@ const handleAutoAssign = () => {
                     type="checkbox"
                     checked={settings.allowSplitFamilies}
                     onChange={e => updateSetting(null, 'allowSplitFamilies', e.target.checked)}
-                    className="rounded"
+                    className="rounded text-blue-400 focus:ring-blue-200"
                   />
-                  <span className="text-sm">Allow splitting families when necessary</span>
+                  <span className="text-sm text-gray-500">Allow splitting families when necessary</span>
                 </label>
               </div>
               
@@ -506,9 +512,9 @@ const handleAutoAssign = () => {
                     type="checkbox"
                     checked={settings.balanceTables}
                     onChange={e => updateSetting(null, 'balanceTables', e.target.checked)}
-                    className="rounded"
+                    className="rounded text-blue-400 focus:ring-blue-200"
                   />
-                  <span className="text-sm">Balance table sizes (distribute guests evenly)</span>
+                  <span className="text-sm text-gray-500">Balance table sizes (distribute guests evenly)</span>
                 </label>
               </div>
             </div>
@@ -517,6 +523,305 @@ const handleAutoAssign = () => {
       </div>
     );
   };
+  // const ConfigPanel = () => {
+  //   if (!configVisible) return null;
+    
+  //   return (
+  //     <div className="mb-6 p-4 bg-white rounded shadow">
+  //       <h3 className="text-lg font-medium mb-3">Seating Configuration</h3>
+        
+  //       <div className="mb-4">
+  //         <label className="flex items-center gap-2 cursor-pointer">
+  //           <input
+  //             type="checkbox"
+  //             checked={settings.keepFamiliesTogether}
+  //             onChange={e => updateSetting(null, 'keepFamiliesTogether', e.target.checked)}
+  //             className="rounded"
+  //           />
+  //           <span>Prioritize keeping families together</span>
+  //         </label>
+  //       </div>
+        
+  //       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+  //         {/* First column - Seating Priorities */}
+  //         <div>
+  //           <h4 className="font-medium mb-2">Seating Priorities</h4>
+  //           <div className="space-y-4">
+  //             <div>
+  //               <label className="flex justify-between">
+  //                 <span className="block text-sm">Family Group</span>
+  //                 <span className="text-sm font-medium">{settings.priorityWeights.familyGroup}</span>
+  //               </label>
+  //               <input
+  //                 type="range"
+  //                 min="0"
+  //                 max="15"
+  //                 value={settings.priorityWeights.familyGroup}
+  //                 onChange={e => updateSetting('priorityWeights', 'familyGroup', parseInt(e.target.value))}
+  //                 className="w-full"
+  //               />
+  //               <div className="flex justify-between text-xs text-gray-500">
+  //                 <span>Not Important</span>
+  //                 <span>Very Important</span>
+  //               </div>
+  //             </div>
+              
+  //             <div>
+  //               <label className="flex justify-between">
+  //                 <span className="block text-sm">Hierarchy (VIP Status)</span>
+  //                 <span className="text-sm font-medium">{settings.priorityWeights.hierarchy}</span>
+  //               </label>
+  //               <input
+  //                 type="range"
+  //                 min="0"
+  //                 max="15"
+  //                 value={settings.priorityWeights.hierarchy}
+  //                 onChange={e => updateSetting('priorityWeights', 'hierarchy', parseInt(e.target.value))}
+  //                 className="w-full"
+  //               />
+  //               <div className="flex justify-between text-xs text-gray-500">
+  //                 <span>Not Important</span>
+  //                 <span>Very Important</span>
+  //               </div>
+  //             </div>
+              
+  //             <div>
+  //               <label className="flex justify-between">
+  //                 <span className="block text-sm">Side (Bride/Groom)</span>
+  //                 <span className="text-sm font-medium">{settings.priorityWeights.side}</span>
+  //               </label>
+  //               <input
+  //                 type="range"
+  //                 min="0"
+  //                 max="15"
+  //                 value={settings.priorityWeights.side}
+  //                 onChange={e => updateSetting('priorityWeights', 'side', parseInt(e.target.value))}
+  //                 className="w-full"
+  //               />
+  //               <div className="flex justify-between text-xs text-gray-500">
+  //                 <span>Mix Freely</span>
+  //                 <span>Keep Separate</span>
+  //               </div>
+  //             </div>
+  //           </div>
+  //         </div>
+          
+  //         {/* Second column - Special Needs */}
+  //         <div>
+  //           <h4 className="font-medium mb-2">Special Needs & Preferences</h4>
+  //           <div className="space-y-4">
+  //             <div>
+  //               <label className="flex justify-between">
+  //                 <span className="block text-sm">Disability Accommodation</span>
+  //                 <span className="text-sm font-medium">{settings.priorityWeights.disability}</span>
+  //               </label>
+  //               <input
+  //                 type="range"
+  //                 min="0"
+  //                 max="15"
+  //                 value={settings.priorityWeights.disability}
+  //                 onChange={e => updateSetting('priorityWeights', 'disability', parseInt(e.target.value))}
+  //                 className="w-full"
+  //               />
+  //               <div className="flex justify-between text-xs text-gray-500">
+  //                 <span>Optional</span>
+  //                 <span>Mandatory</span>
+  //               </div>
+  //             </div>
+              
+  //             <div>
+  //               <label className="flex justify-between">
+  //                 <span className="block text-sm">Priority Seating</span>
+  //                 <span className="text-sm font-medium">{settings.priorityWeights.prioritySeating}</span>
+  //               </label>
+  //               <input
+  //                 type="range"
+  //                 min="0"
+  //                 max="15"
+  //                 value={settings.priorityWeights.prioritySeating}
+  //                 onChange={e => updateSetting('priorityWeights', 'prioritySeating', parseInt(e.target.value))}
+  //                 className="w-full"
+  //               />
+  //               <div className="flex justify-between text-xs text-gray-500">
+  //                 <span>Ignore</span>
+  //                 <span>Respect</span>
+  //               </div>
+  //             </div>
+              
+  //             <div>
+  //               <label className="flex justify-between">
+  //                 <span className="block text-sm">RSVP Status</span>
+  //                 <span className="text-sm font-medium">{settings.priorityWeights.rsvpStatus}</span>
+  //               </label>
+  //               <input
+  //                 type="range"
+  //                 min="0"
+  //                 max="15"
+  //                 value={settings.priorityWeights.rsvpStatus}
+  //                 onChange={e => updateSetting('priorityWeights', 'rsvpStatus', parseInt(e.target.value))}
+  //                 className="w-full"
+  //               />
+  //               <div className="flex justify-between text-xs text-gray-500">
+  //                 <span>Equal</span>
+  //                 <span>Confirmed First</span>
+  //               </div>
+  //             </div>
+  //           </div>
+  //         </div>
+  //       </div>
+        
+  //       {/* Third row - Preference Matching */}
+  //       <div className="mt-6">
+  //         <h4 className="font-medium mb-2">Preference Matching</h4>
+  //         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+  //           <div>
+  //             <label className="flex justify-between">
+  //               <span className="block text-sm">Food Choice</span>
+  //               <span className="text-sm font-medium">{settings.priorityWeights.foodChoice}</span>
+  //             </label>
+  //             <input
+  //               type="range"
+  //               min="0"
+  //               max="10"
+  //               value={settings.priorityWeights.foodChoice}
+  //               onChange={e => updateSetting('priorityWeights', 'foodChoice', parseInt(e.target.value))}
+  //               className="w-full"
+  //             />
+  //             <div className="flex justify-between text-xs text-gray-500">
+  //               <span>Ignore</span>
+  //               <span>Group</span>
+  //             </div>
+  //           </div>
+            
+  //           <div>
+  //             <label className="flex justify-between">
+  //               <span className="block text-sm">Attire</span>
+  //               <span className="text-sm font-medium">{settings.priorityWeights.attire}</span>
+  //             </label>
+  //             <input
+  //               type="range"
+  //               min="0"
+  //               max="10"
+  //               value={settings.priorityWeights.attire}
+  //               onChange={e => updateSetting('priorityWeights', 'attire', parseInt(e.target.value))}
+  //               className="w-full"
+  //             />
+  //             <div className="flex justify-between text-xs text-gray-500">
+  //               <span>Mix</span>
+  //               <span>Match</span>
+  //             </div>
+  //           </div>
+            
+  //           <div>
+  //             <label className="flex justify-between">
+  //               <span className="block text-sm">Table Preference</span>
+  //               <span className="text-sm font-medium">{settings.priorityWeights.tablePreference || 0}</span>
+  //             </label>
+  //             <input
+  //               type="range"
+  //               min="0"
+  //               max="10"
+  //               value={settings.priorityWeights.tablePreference || 0}
+  //               onChange={e => updateSetting('priorityWeights', 'tablePreference', parseInt(e.target.value))}
+  //               className="w-full"
+  //             />
+  //             <div className="flex justify-between text-xs text-gray-500">
+  //               <span>Ignore</span>
+  //               <span>Honor</span>
+  //             </div>
+  //           </div>
+  //         </div>
+  //       </div>
+        
+  //       {/* Presets and Actions */}
+  //       <div className="mt-6 flex flex-wrap gap-2">
+  //         <button 
+  //           onClick={() => applyPreset('balanced')}
+  //           className="px-3 py-1 text-sm bg-gray-100 rounded hover:bg-gray-200"
+  //         >
+  //           Balanced
+  //         </button>
+  //         <button 
+  //           onClick={() => applyPreset('familyFocused')}
+  //           className="px-3 py-1 text-sm bg-gray-100 rounded hover:bg-gray-200"
+  //         >
+  //           Family Focused
+  //         </button>
+  //         <button 
+  //           onClick={() => applyPreset('hierarchyFocused')}
+  //           className="px-3 py-1 text-sm bg-gray-100 rounded hover:bg-gray-200"
+  //         >
+  //           Hierarchy Focused
+  //         </button>
+  //         <button 
+  //           onClick={() => applyPreset('accessibilityFocused')}
+  //           className="px-3 py-1 text-sm bg-gray-100 rounded hover:bg-gray-200"
+  //         >
+  //           Accessibility Focused
+  //         </button>
+  //         <button 
+  //           onClick={() => resetSettings()}
+  //           className="px-3 py-1 text-sm bg-gray-100 rounded hover:bg-gray-200 ml-auto"
+  //         >
+  //           Reset to Default
+  //         </button>
+  //       </div>
+        
+  //       {/* Advanced Options */}
+  //       <div className="mt-6 pt-4 border-t border-gray-200">
+  //         <div className="flex items-center justify-between">
+  //           <h4 className="font-medium">Advanced Options</h4>
+  //           <button 
+  //             onClick={() => setAdvancedVisible(!advancedVisible)}
+  //             className="text-sm text-blue-600 hover:text-blue-800"
+  //           >
+  //             {advancedVisible ? 'Hide' : 'Show'}
+  //           </button>
+  //         </div>
+          
+  //         {advancedVisible && (
+  //           <div className="mt-3 space-y-3">
+  //             <div>
+  //               <label className="flex items-center gap-2 cursor-pointer">
+  //                 <input
+  //                   type="checkbox"
+  //                   checked={settings.strictHierarchySeparation}
+  //                   onChange={e => updateSetting(null, 'strictHierarchySeparation', e.target.checked)}
+  //                   className="rounded"
+  //                 />
+  //                 <span className="text-sm">Strict hierarchy separation (don't mix VIPs with general guests)</span>
+  //               </label>
+  //             </div>
+              
+  //             <div>
+  //               <label className="flex items-center gap-2 cursor-pointer">
+  //                 <input
+  //                   type="checkbox"
+  //                   checked={settings.allowSplitFamilies}
+  //                   onChange={e => updateSetting(null, 'allowSplitFamilies', e.target.checked)}
+  //                   className="rounded"
+  //                 />
+  //                 <span className="text-sm">Allow splitting families when necessary</span>
+  //               </label>
+  //             </div>
+              
+  //             <div>
+  //               <label className="flex items-center gap-2 cursor-pointer">
+  //                 <input
+  //                   type="checkbox"
+  //                   checked={settings.balanceTables}
+  //                   onChange={e => updateSetting(null, 'balanceTables', e.target.checked)}
+  //                   className="rounded"
+  //                 />
+  //                 <span className="text-sm">Balance table sizes (distribute guests evenly)</span>
+  //               </label>
+  //             </div>
+  //           </div>
+  //         )}
+  //       </div>
+  //     </div>
+  //   );
+  // };
 
   // Render table cards
   const renderTables = () => {
