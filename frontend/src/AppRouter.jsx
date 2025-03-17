@@ -38,6 +38,8 @@ import WeddingFloorPlan from "./components/Dashboard/EventSeating/FloorPlan";
 import EnhancedWeddingFloorPlan from "./components/Dashboard/FloorPlan/EnhancedWeddingFloorPlan";
 import SM from "./components/Dashboard/EventSeating/St";
 import Seating from "./components/Dashboard/ImprovedSeating/SeatingManager";
+import ExpenseTracker from "./components/Dashboard/ExpenseTracker";
+import ExpenseTrackers from "./components/Dashboard/Ev/ExpenseTracker";
 
 
 const AppRouter = () => {
@@ -57,7 +59,8 @@ const AppRouter = () => {
         <Route path="/flooring" element={<EnhancedWeddingFloorPlan />} />
         <Route path="/floor" element={<WeddingFloorPlan />} />
         <Route path="/sm" element={<SM />} />
-        <Route path="/sms" element={<Seating />} />
+        <Route path="/test" element={<ExpenseTracker />} />
+        <Route path="/test2" element={<ExpenseTrackers />} />
 
 
 
