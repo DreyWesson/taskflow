@@ -40,6 +40,7 @@ import SM from "./components/Dashboard/EventSeating/St";
 import Seating from "./components/Dashboard/ImprovedSeating/SeatingManager";
 import ExpenseTracker from "./components/cacheUI/ExpenseTracker";
 import ExpenseTrackers from "./components/Dashboard/ExpenseTracker/ExpenseTracker";
+import AuthContainer from "./components/Authentication";
 
 
 const AppRouter = () => {
@@ -61,6 +62,7 @@ const AppRouter = () => {
         <Route path="/sm" element={<SM />} />
         <Route path="/test" element={<ExpenseTracker />} />
         <Route path="/test2" element={<ExpenseTrackers />} />
+        <Route path="/test3" element={<AuthContainer />} />
 
 
 
