@@ -38,8 +38,8 @@ import WeddingFloorPlan from "./components/Dashboard/EventSeating/FloorPlan";
 import EnhancedWeddingFloorPlan from "./components/Dashboard/FloorPlan/EnhancedWeddingFloorPlan";
 import SM from "./components/Dashboard/EventSeating/St";
 import Seating from "./components/Dashboard/ImprovedSeating/SeatingManager";
-import ExpenseTracker from "./components/Dashboard/ExpenseTracker";
-import ExpenseTrackers from "./components/Dashboard/Ev/ExpenseTracker";
+import ExpenseTracker from "./components/cacheUI/ExpenseTracker";
+import ExpenseTrackers from "./components/Dashboard/ExpenseTracker/ExpenseTracker";
 
 
 const AppRouter = () => {
