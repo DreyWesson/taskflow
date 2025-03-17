@@ -1,19 +1,5 @@
-/**
- * Module for handling seating assignments 
- */
-
-/**
- * Main function to assign guests to tables based on settings
- * @param {Array} guests - List of guest objects
- * @param {Object} tables - Object containing table data
- * @param {Object} settings - Configuration settings for assignment
- * @returns {Object} - Tables with assigned guests and validation results
- */
 export const assignSeating = (guests, tables, settings) => {
-    // console.log("=== Starting Seating Assignment ===");
-    // console.log("Guests:", guests.length);
-    // console.log("Tables:", Object.keys(tables).length);
-    // console.log("Settings:", settings);
+
     
     try {
       // Create a deep copy of tables to avoid modifying the original

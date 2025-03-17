@@ -40,10 +40,10 @@ function Seating({ initialGuests = [], initialTables = {} }) {
   };
 
   useEffect(() => {
-    console.log(settings);
+    console.log(validation);
 
     return () => {};
-  }, []);
+  }, [validation]);
 
   // const circleSize = 80;
   // const strokeWidth = 6;
