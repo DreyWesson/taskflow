@@ -1,42 +1,39 @@
-import React from 'react';
+import React from "react";
+import UtilizationRing from "./StatisticsComponents/UtilizationRing";
+import StatsGrid from "./StatisticsComponents/StatsGrid";
+import SideDistribution from "./StatisticsComponents/SideDistribution";
 
-const StatisticsPanel = ({ tables, calculateStatistics }) => {
-  const stats = calculateStatistics(tables);
+function StatisticsPanel({ seatingContext }) {
+  const { calculateStatistics, tables } = seatingContext;
+  const stats = calculateStatistics();
   
   return (
-    <div className="mt-4 border-t pt-4">
-      <h3 className="font-medium mb-3">Assignment Statistics</h3>
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-y-4">
-        <div>
-          <div className="text-sm text-gray-600">Total Guests</div>
-          <div className="text-xl font-semibold">{stats.totalAssigned}</div>
+    <div className="p-6 bg-white rounded-lg shadow-sm border border-gray-100 max-w-xl">
+      <h3 className="text-xl text-gray-800 font-medium mb-6">Assignment Statistics</h3>
+      
+      <div className="grid grid-cols-2 gap-8 mb-8">
+        {/* Left column - Utilization ring */}
+        <div className="flex items-center justify-center">
+          <UtilizationRing utilization={stats.utilization} />
         </div>
-        <div>
-          <div className="text-sm text-gray-600">Available Seats</div>
-          <div className="text-xl font-semibold">{stats.availableSeats}</div>
-        </div>
-        <div>
-          <div className="text-sm text-gray-600">Utilization</div>
-          <div className="text-xl font-semibold">{stats.utilization}%</div>
-        </div>
-        <div>
-          <div className="text-sm text-gray-600">Total Tables</div>
-          <div className="text-xl font-semibold">{Object.keys(tables).length}</div>
-        </div>
+        
+        {/* Right column - Stats */}
+        <StatsGrid 
+          totalGuests={stats.totalGuests}
+          availableSeats={stats.availableSeats}
+          totalTables={Object.keys(tables).length}
+          totalCapacity={stats.totalCapacity}
+        />
       </div>
       
-      <div className="mt-4 grid grid-cols-2 gap-4">
-        <div>
-          <div className="text-sm text-gray-600">Bride's Side</div>
-          <div className="text-xl font-semibold">{stats.brideCount} guests</div>
-        </div>
-        <div>
-          <div className="text-sm text-gray-600">Groom's Side</div>
-          <div className="text-xl font-semibold">{stats.groomCount} guests</div>
-        </div>
-      </div>
+      {/* Side distribution */}
+      <SideDistribution 
+        brideCount={stats.brideCount}
+        groomCount={stats.groomCount}
+        totalGuests={stats.totalGuests}
+      />
     </div>
   );
-};
+}
 
 export default StatisticsPanel;

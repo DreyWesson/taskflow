@@ -59,39 +59,30 @@ const AppRouter = () => {
         <Route path="/sm" element={<SM />} />
         <Route path="/sms" element={<Seating />} />
 
-        {/* <Route path="/seatmgr" element={<WeddingSeatingManager />} /> */}
-        {/* <Route path="/seatmgr" element={<SeatingManager />} /> */}
 
-        {/* <Route path="/invite" element={<WeddingInvitation />} /> */}
-        {/* <Route path="/owambe" element={<EventManagementDesktop />} />
-          <Route path="/preview" element={<WeddingAttirePreview />} />
-        {/* <Route path="/dump" element={<WeddingAttireCardVisualization />} /> */}
+
         {/* <Route path="/dump" element={<WeddingAttireCard />} /> */}
         {/* <Route path="/owambe" element={<EventManagementLayout />}>
-          <Route index element={<EventDashboard />} />
-          <Route path="editor" element={<EventEditor />} />
-          <Route path="guests" element={<EventGuests />} />
-          <Route path="seating" element={<EventSeating />} />
-          <Route path="attire" element={<EventAsoEbi />} />
-          <Route path="vips" element={<EventVIPs />} />
-          <Route path="analytics" element={<EventAnalytics />} />
-          <Route path="settings" element={<EventSettings />} />
+
         </Route> */}
         <Route path="/owambe" element={<EventManagementLayout />}>
           <Route index element={<EventDashboard />} />
           <Route path="editor" element={<EventEditor />} />
           <Route path="guests" element={<EventGuests />} />
-          <Route path="seating" element={<SeatingManager />} />
+          <Route path="seating" element={<Seating />} />
           <Route path="attire" element={<EventAsoEbi />} />
           <Route path="vips" element={<EventVIPs />} />
           <Route path="analytics" element={<EventAnalytics />} />
           <Route path="settings" element={<EventSettings />} />
           <Route path="qrcode" element={<QRCodeScanner2 />} />
           <Route path="manual-check" element={<ManualCheckin />} />
-          
         </Route>
+
+        <Route path="/preview" element={<WeddingAttirePreview />} />
         <Route path="/attire" element={<EventAsoEbi />}>
           <Route path="preview" element={<WeddingAttirePreview />} />
+          <Route path="shopping" element={<WeddingAttirePreview />} />
+
           {/* <Route path="editor" element={<EventEditor />} />
           <Route path="guests" element={<EventGuests />} />
           <Route path="seating" element={<EventSeating />} />
