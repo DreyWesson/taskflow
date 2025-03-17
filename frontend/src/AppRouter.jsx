@@ -41,6 +41,7 @@ import Seating from "./components/Dashboard/ImprovedSeating/SeatingManager";
 import ExpenseTracker from "./components/cacheUI/ExpenseTracker";
 import ExpenseTrackers from "./components/Dashboard/ExpenseTracker/ExpenseTracker";
 import AuthContainer from "./components/Authentication";
+import ResetPasswordPage from "./components/Authentication/ResetPasswordPage";
 
 
 const AppRouter = () => {
@@ -48,8 +49,13 @@ const AppRouter = () => {
     <Router>
       <Routes>
         {/* Public routes */}
-        <Route path="/login" element={<Login />} />
-        <Route path="/register" element={<Register />} />
+        {/* <Route path="/login" element={<Login />} />
+        <Route path="/register" element={<Register />} /> */}
+        <Route path="/login" element={<AuthContainer initialView="login" />} />
+        <Route path="/register" element={<AuthContainer initialView="register" />} />
+        <Route path="/forgot-password" element={<AuthContainer initialView="forgotPassword" />} />
+        <Route path="/reset-password" element={<ResetPasswordPage />} />
+        
         <Route path="/invite" element={<WeddingInvitation />} />
         <Route path="/attire" element={<WeddingAttireSelection />} />
         <Route path="/rsvp" element={<RSVPForm />} />
@@ -62,7 +68,7 @@ const AppRouter = () => {
         <Route path="/sm" element={<SM />} />
         <Route path="/test" element={<ExpenseTracker />} />
         <Route path="/test2" element={<ExpenseTrackers />} />
-        <Route path="/test3" element={<AuthContainer />} />
+        {/* <Route path="/test3" element={<AuthContainer />} /> */}
 
 
 
