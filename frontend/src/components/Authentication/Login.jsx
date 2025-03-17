@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { motion } from 'framer-motion';
 import { ArrowRight, Mail, Lock, AlertCircle } from 'lucide-react';
 
-const Login = ({ onToggleForm, showToast }) => {
+const Login = ({ onToggleForm, onForgotPassword, showToast }) => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [errors, setErrors] = useState({});
@@ -38,8 +38,7 @@ const Login = ({ onToggleForm, showToast }) => {
       // Simulate API call
       await new Promise(resolve => setTimeout(resolve, 1500));
       
-      showToast('Successfully logged in!', 'success');
-      console.log('Login with:', { email, password });
+      showToast('Successfully logged in', 'success');
       
       // Reset form
       setEmail('');
@@ -61,7 +60,7 @@ const Login = ({ onToggleForm, showToast }) => {
     >
       <form onSubmit={handleSubmit} className="space-y-6">
         <div>
-          <div className={`flex items-center border-b ${errors.email ? 'border-red-400' : 'border-gray-300'} py-2 transition-colors duration-300`}>
+          <div className={`flex items-center border-b ${errors.email ? 'border-red-400' : 'border-gray-300'} py-2 transition-colors duration-300 focus-within:border-gray-800`}>
             <Mail size={18} className={`${errors.email ? 'text-red-400' : 'text-gray-400'} mr-2`} />
             <input
               type="email"
@@ -89,7 +88,7 @@ const Login = ({ onToggleForm, showToast }) => {
         </div>
         
         <div>
-          <div className={`flex items-center border-b ${errors.password ? 'border-red-400' : 'border-gray-300'} py-2 transition-colors duration-300`}>
+          <div className={`flex items-center border-b ${errors.password ? 'border-red-400' : 'border-gray-300'} py-2 transition-colors duration-300 focus-within:border-gray-800`}>
             <Lock size={18} className={`${errors.password ? 'text-red-400' : 'text-gray-400'} mr-2`} />
             <input
               type="password"
@@ -119,10 +118,10 @@ const Login = ({ onToggleForm, showToast }) => {
         <div className="flex items-center justify-between">
           <motion.button
             type="submit"
-            className={`flex items-center justify-center text-white bg-blue-500 px-6 py-2 rounded-full hover:bg-blue-600 transition-colors ${isSubmitting ? 'opacity-75 cursor-not-allowed' : ''}`}
+            className={`flex items-center justify-center text-white bg-gray-800 px-6 py-2 rounded-md hover:bg-gray-900 transition-colors ${isSubmitting ? 'opacity-75 cursor-not-allowed' : ''}`}
             disabled={isSubmitting}
-            whileHover={{ scale: isSubmitting ? 1 : 1.03 }}
-            whileTap={{ scale: isSubmitting ? 1 : 0.97 }}
+            whileHover={{ scale: isSubmitting ? 1 : 1.02 }}
+            whileTap={{ scale: isSubmitting ? 1 : 0.98 }}
           >
             {isSubmitting ? (
               <svg className="animate-spin h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
@@ -151,12 +150,48 @@ const Login = ({ onToggleForm, showToast }) => {
       
       <div className="mt-8 text-center">
         <motion.button 
-          className="text-sm text-blue-500 hover:text-blue-700 transition-colors"
+          className="text-sm text-gray-500 hover:text-gray-700 transition-colors"
+          onClick={onForgotPassword}
           whileHover={{ scale: 1.05 }}
           whileTap={{ scale: 0.95 }}
         >
           Forgot password?
         </motion.button>
+      </div>
+      
+      <div className="mt-8 pt-6 border-t border-gray-200">
+        <div className="text-sm text-gray-400 text-center mb-4">
+          Or continue with
+        </div>
+        <div className="flex justify-center space-x-4">
+          <motion.button
+            className="flex items-center justify-center h-10 w-10 rounded-md border border-gray-200 hover:border-gray-300 transition-colors"
+            whileHover={{ scale: 1.05 }}
+            whileTap={{ scale: 0.95 }}
+          >
+            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="currentColor" className="text-gray-500">
+              <path d="M22.675 0h-21.35c-.732 0-1.325.593-1.325 1.325v21.351c0 .731.593 1.324 1.325 1.324h11.495v-9.294h-3.128v-3.622h3.128v-2.671c0-3.1 1.893-4.788 4.659-4.788 1.325 0 2.463.099 2.795.143v3.24l-1.918.001c-1.504 0-1.795.715-1.795 1.763v2.313h3.587l-.467 3.622h-3.12v9.293h6.116c.73 0 1.323-.593 1.323-1.325v-21.35c0-.732-.593-1.325-1.325-1.325z"/>
+            </svg>
+          </motion.button>
+          <motion.button
+            className="flex items-center justify-center h-10 w-10 rounded-md border border-gray-200 hover:border-gray-300 transition-colors"
+            whileHover={{ scale: 1.05 }}
+            whileTap={{ scale: 0.95 }}
+          >
+            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="currentColor" className="text-gray-500">
+              <path d="M12.545,10.239v3.821h5.445c-0.712,2.315-2.647,3.972-5.445,3.972c-3.332,0-6.033-2.701-6.033-6.032s2.701-6.032,6.033-6.032c1.498,0,2.866,0.549,3.921,1.453l2.814-2.814C17.503,2.988,15.139,2,12.545,2C7.021,2,2.543,6.477,2.543,12s4.478,10,10.002,10c8.396,0,10.249-7.85,9.426-11.748L12.545,10.239z"/>
+            </svg>
+          </motion.button>
+          <motion.button
+            className="flex items-center justify-center h-10 w-10 rounded-md border border-gray-200 hover:border-gray-300 transition-colors"
+            whileHover={{ scale: 1.05 }}
+            whileTap={{ scale: 0.95 }}
+          >
+            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="currentColor" className="text-gray-500">
+              <path d="M17.05 20.28c-.98.95-2.05.8-3.08.35-1.09-.46-2.09-.48-3.24 0-1.44.62-2.2.44-3.06-.35C2.79 15.25 3.51 7.59 8.42 7.31c1.33.07 2.25.88 3.03.89.73-.22 2.83-1.14 4.06-.6 3.47 1.34 3.2 7.96-.46 12.68zM12.9 4.21c.8-.96 1.31-2.29 1.17-3.67-1.09.12-2.37.85-3.09 1.8-.67.76-1.27 2.1-1.05 3.32 1.19.03 2.4-.69 2.97-1.45z"/>
+            </svg>
+          </motion.button>
+        </div>
       </div>
     </motion.div>
   );
