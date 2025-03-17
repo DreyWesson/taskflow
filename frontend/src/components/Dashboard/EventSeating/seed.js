@@ -409,17 +409,26 @@ const sampleGuests = [
   };
 const presets = {
   balanced: {
-    keepFamiliesTogether: true,
+    keepFamiliesTogether: false,
     priorityWeights: {
-      familyGroup: 10,
-      hierarchy: 10,
-      disability: 10,
-      prioritySeating: 8,
-      side: 7,
-      foodChoice: 5,
-      attire: 3,
-      rsvpStatus: 8,
-      tablePreference: 6
+      // familyGroup: 10,
+      // hierarchy: 10,
+      // disability: 10,
+      // prioritySeating: 8,
+      // side: 7,
+      // foodChoice: 5,
+      // attire: 3,
+      // rsvpStatus: 8,
+      // tablePreference: 6
+      attire: 0,
+      disability: 0,
+      familyGroup: 0,
+      foodChoice: 0,
+      hierarchy: 0,
+      prioritySeating: 0,
+      rsvpStatus: 0,
+      side: 0,
+      tablePreference: 0
     }
   },
   familyFocused: {

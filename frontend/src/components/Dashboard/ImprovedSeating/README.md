@@ -214,3 +214,178 @@ javascriptCopy{
 }
 Expected outcome: Confirmed guests should get priority for preferred tables over pending guests.
 These ten test cases cover a wide range of edge cases and priority combinations to thoroughly test if the algorithm is working as expected across different scenarios.
+
+Here are some additional interesting edge cases and settings to test the algorithm's robustness:
+Test Case 11: Zero Weight for All Priorities
+javascriptCopy{
+  keepFamiliesTogether: false,
+  priorityWeights: {
+    attire: 0,
+    disability: 0,
+    familyGroup: 0,
+    foodChoice: 0,
+    hierarchy: 0,
+    prioritySeating: 0,
+    rsvpStatus: 0,
+    side: 0,
+    tablePreference: 0
+  }
+}
+Expected outcome: With all weights set to zero, the algorithm should fall back to a simple first-come, first-served approach. The seating arrangement should be essentially random, with no particular pattern.
+Test Case 12: Extreme Imbalance in Table Sizes
+javascriptCopy// First modify the table capacities to be very imbalanced
+// Some tables with capacity of 2, others with capacity of 10
+// Then use balanced settings
+{
+  keepFamiliesTogether: true,
+  priorityWeights: {
+    attire: 3,
+    disability: 8,
+    familyGroup: 10,
+    foodChoice: 4,
+    hierarchy: 8,
+    prioritySeating: 6,
+    rsvpStatus: 7,
+    side: 5,
+    tablePreference: 5
+  },
+  balanceTables: true
+}
+Expected outcome: The algorithm should intelligently distribute guests, placing smaller groups at smaller tables and larger families at larger tables.
+Test Case 13: Food Choice as Primary Priority
+javascriptCopy{
+  keepFamiliesTogether: false,
+  priorityWeights: {
+    attire: 0,
+    disability: 0,
+    familyGroup: 0,
+    foodChoice: 15,
+    hierarchy: 0,
+    prioritySeating: 0,
+    rsvpStatus: 0,
+    side: 0,
+    tablePreference: 0
+  }
+}
+Expected outcome: Guests should be grouped by food choice, with people ordering similar dishes sitting together.
+Test Case 14: Table Preference Override
+javascriptCopy{
+  keepFamiliesTogether: false,
+  priorityWeights: {
+    attire: 0,
+    disability: 0,
+    familyGroup: 0,
+    foodChoice: 0,
+    hierarchy: 0,
+    prioritySeating: 0,
+    rsvpStatus: 0,
+    side: 0,
+    tablePreference: 15
+  }
+}
+Expected outcome: Guests should be assigned to their preferred tables when specified, overriding other considerations.
+Test Case 15: Priority vs Capacity Trade-off
+javascriptCopy// First reduce all accessibility tables to capacity 1
+// Then use these settings
+{
+  keepFamiliesTogether: false,
+  priorityWeights: {
+    attire: 0,
+    disability: 15,
+    familyGroup: 0,
+    foodChoice: 0,
+    hierarchy: 0,
+    prioritySeating: 0,
+    rsvpStatus: 0,
+    side: 0,
+    tablePreference: 0
+  }
+}
+Expected outcome: With severely limited accessibility table capacity, the algorithm should prioritize the guests with the most severe disabilities or highest status.
+Test Case 16: Attire Grouping
+javascriptCopy{
+  keepFamiliesTogether: false,
+  priorityWeights: {
+    attire: 15,
+    disability: 0,
+    familyGroup: 0,
+    foodChoice: 0,
+    hierarchy: 0,
+    prioritySeating: 0,
+    rsvpStatus: 0,
+    side: 0,
+    tablePreference: 0
+  }
+}
+Expected outcome: Guests with similar attire (e.g., formal, casual, traditional) should be grouped together.
+Test Case 17: Conflicting Family Relationships
+javascriptCopy// Create a special case with complex family relationships
+// For example, guests who are in multiple families
+// Then use family priority
+{
+  keepFamiliesTogether: true,
+  priorityWeights: {
+    attire: 0,
+    disability: 0,
+    familyGroup: 15,
+    foodChoice: 0,
+    hierarchy: 0,
+    prioritySeating: 0,
+    rsvpStatus: 0,
+    side: 0,
+    tablePreference: 0
+  }
+}
+Expected outcome: The algorithm should handle complex family relationships by making reasonable choices about which family connections to prioritize.
+Test Case 18: Table Balancing vs. Other Priorities
+javascriptCopy{
+  keepFamiliesTogether: true,
+  priorityWeights: {
+    attire: 0,
+    disability: 0,
+    familyGroup: 10,
+    foodChoice: 0,
+    hierarchy: 0,
+    prioritySeating: 0,
+    rsvpStatus: 0,
+    side: 0,
+    tablePreference: 0
+  },
+  balanceTables: true
+}
+Expected outcome: The algorithm should attempt to balance tables while still respecting family grouping, which may lead to some interesting trade-offs.
+Test Case 19: Extremely Large Guest List
+javascriptCopy// Double or triple the guest list size
+// Then use balanced settings
+{
+  keepFamiliesTogether: true,
+  priorityWeights: {
+    attire: 3,
+    disability: 8,
+    familyGroup: 10,
+    foodChoice: 4,
+    hierarchy: 8,
+    prioritySeating: 6,
+    rsvpStatus: 7,
+    side: 5,
+    tablePreference: 5
+  }
+}
+Expected outcome: The algorithm should handle a much larger guest list efficiently while still applying priorities properly.
+Test Case 20: Priority Seating Focus
+javascriptCopy{
+  keepFamiliesTogether: false,
+  priorityWeights: {
+    attire: 0,
+    disability: 0,
+    familyGroup: 0,
+    foodChoice: 0,
+    hierarchy: 0,
+    prioritySeating: 15,
+    rsvpStatus: 0,
+    side: 0,
+    tablePreference: 0
+  }
+}
+Expected outcome: Guests with priority seating needs should be placed at optimal tables, potentially including both VIP and accessibility tables depending on their specific needs.
+These additional test cases cover more specialized scenarios and edge cases that will help ensure the algorithm is robust and handles all possible combinations of priorities and constraints correctly.
