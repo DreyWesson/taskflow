@@ -1,3 +1,4 @@
+/** src/styles/index.css **/
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
 @import url('https://cdn.jsdelivr.net/npm/jetbrains-mono@1.0.6/css/jetbrains-mono.min.css');
 @tailwind base;
@@ -53,11 +54,16 @@
     @apply border-b border-neutral-300 dark:border-neutral-600 py-2 transition-colors duration-300 focus-within:border-primary-700 dark:focus-within:border-primary-500;
   }
   
-  /** Theme-responsive icon container **/
+  /** Theme-responsive icon container with proper centering **/
   .auth-icon-container {
     @apply h-12 w-12 rounded-md flex items-center justify-center mx-auto mb-4;
     @apply bg-primary-800 text-white dark:bg-primary-700;
     @apply transition-colors duration-300;
+  }
+  
+  /** Center the SVG content inside the container **/
+  .auth-icon-container svg {
+    @apply w-6 h-6 flex items-center justify-center;
   }
 }
 
