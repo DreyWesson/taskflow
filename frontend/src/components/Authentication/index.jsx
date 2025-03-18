@@ -128,7 +128,6 @@
 import React, { useState } from 'react';
 import { AnimatePresence } from 'framer-motion';
 
-// Import components
 import Toast from '../ui/Toast';
 import Login from './Login';
 import Register from './Register';

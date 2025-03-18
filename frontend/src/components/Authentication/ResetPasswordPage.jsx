@@ -3,7 +3,6 @@ import { useSearchParams, useNavigate } from 'react-router-dom';
 import ResetPasswordForm from './ResetPasswordForm';
 import Toast from './Toast';
 import Logo from '../../../utils/Logo';
-// import Logo from './Logo'; // Import the Logo component
 
 const ResetPasswordPage = () => {
   const [searchParams] = useSearchParams();

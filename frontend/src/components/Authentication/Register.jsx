@@ -2,7 +2,6 @@ import React, { useState } from "react";
 import { motion } from "framer-motion";
 import { ArrowRight, Mail, Lock, User, AlertCircle } from "lucide-react";
 import Logo from "../../../utils/Logo";
-// import Logo from './Logo'; // Import the Logo component
 
 const Register = ({ onToggleForm, showToast }) => {
   const [name, setName] = useState("");

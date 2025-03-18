@@ -1,10 +1,3 @@
-// import { defineConfig } from 'vite'
-// import react from '@vitejs/plugin-react'
-
-// // https://vite.dev/config/
-// export default defineConfig({
-//   plugins: [react()],
-// })
 // vite.config.js
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
@@ -24,14 +17,7 @@ export default defineConfig({
       '@assets': path.resolve(__dirname, './src/assets'),
     },
   },
-  css: {
-    postcss: {
-      plugins: [
-        require('tailwindcss'),
-        require('autoprefixer'),
-      ],
-    },
-  },
+  // Remove the CSS section that's trying to import tailwindcss directly
   server: {
     port: 3000,
     open: true,
@@ -45,14 +31,6 @@ export default defineConfig({
       output: {
         manualChunks: {
           'vendor': ['react', 'react-dom', 'framer-motion', 'lucide-react'],
-          'ui': [
-            './src/components/ui/Button.jsx',
-            './src/components/ui/Input.jsx',
-            './src/components/ui/Card.jsx',
-            './src/components/ui/Toast.jsx',
-            './src/components/ui/Logo.jsx',
-            './src/components/ui/ThemeSwitcher.jsx'
-          ],
         }
       }
     }

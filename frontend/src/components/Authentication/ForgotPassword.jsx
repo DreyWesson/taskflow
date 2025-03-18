@@ -196,9 +196,6 @@ import { Mail, ArrowLeft, ArrowRight } from 'lucide-react';
 import Logo from '../../../utils/Logo';
 import Button from '../ui/Button';
 import Input from '../ui/Input';
-// import Input from '../ui/Input';
-// import Button from '../ui/Button';
-// import Logo from '../ui/Logo';
 
 const ForgotPassword = ({ onGoBack, showToast }) => {
   const [email, setEmail] = useState('');
