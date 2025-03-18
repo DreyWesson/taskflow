@@ -1,4 +1,9 @@
-src/styles/themes.css:root {
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
     /* Primary Colors - Default theme (gray-based as in your current UI) */
     --color-primary-50: #f9fafb;
     --color-primary-100: #f3f4f6;
@@ -135,39 +140,10 @@ src/styles/themes.css:root {
     --color-primary-950: #052e16;
 }
 
-/* Dark Mode Theme */
-/* .dark {
-    --color-neutral-50: #18181b;
-    --color-neutral-100: #27272a;
-    --color-neutral-200: #3f3f46;
-    --color-neutral-300: #52525b;
-    --color-neutral-400: #71717a;
-    --color-neutral-500: #a1a1aa;
-    --color-neutral-600: #d4d4d8;
-    --color-neutral-700: #e4e4e7;
-    --color-neutral-800: #f4f4f5;
-    --color-neutral-900: #fafafa;
-    --color-neutral-950: #ffffff;
-  
-
-    --form-input-border: var(--color-neutral-300);
-    --form-input-border-focus: var(--color-primary-500);
-    --form-input-bg: var(--color-neutral-100);
-    --form-input-text: var(--color-neutral-700);
-    --form-input-placeholder: var(--color-neutral-500);
-    --form-label-text: var(--color-neutral-600);
-    
-    --button-primary-bg: var(--color-primary-600);
-    --button-primary-text: white;
-    --button-primary-hover: var(--color-primary-700);
-    
-    --card-bg: var(--color-neutral-50);
-    --card-border: var(--color-neutral-200);
-    --card-shadow: 0 1px 3px rgba(0, 0, 0, 0.2), 0 1px 2px rgba(0, 0, 0, 0.3);
-  } */
 
 /* Dark Mode Theme - Improved version */
 /* Dark Mode Theme - Balanced Version */
+
 .dark {
     /* Adjusted background colors - softer dark palette */
     --color-neutral-50: #1e1e1e;  /* Card background */

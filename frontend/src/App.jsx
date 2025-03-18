@@ -4,7 +4,7 @@ import ErrorBoundary from './components/ErrorBoundary';
 import AccessibilityFeatures from './components/AccessibilityFeatures';
 import { TaskProvider } from './contexts/TaskContext';
 import LoadingSpinner from './components/common/LoadingSpinner';
-import './styles.css';
+
 
 const TaskBoard = React.lazy(() => import('./components/TaskBoard'));
 
