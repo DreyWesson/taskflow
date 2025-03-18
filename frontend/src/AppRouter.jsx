@@ -42,10 +42,13 @@ import ExpenseTracker from "./components/cacheUI/ExpenseTracker";
 import ExpenseTrackers from "./components/Dashboard/ExpenseTracker/ExpenseTracker";
 import AuthContainer from "./components/Authentication";
 import ResetPasswordPage from "./components/Authentication/ResetPasswordPage";
+import { ThemeProvider } from "./contexts/ThemeContext";
 
 
 const AppRouter = () => {
   return (
+    <ThemeProvider>
+
     <Router>
       <Routes>
         {/* Public routes */}
@@ -55,7 +58,7 @@ const AppRouter = () => {
         <Route path="/register" element={<AuthContainer initialView="register" />} />
         <Route path="/forgot-password" element={<AuthContainer initialView="forgotPassword" />} />
         <Route path="/reset-password" element={<ResetPasswordPage />} />
-        
+
         <Route path="/invite" element={<WeddingInvitation />} />
         <Route path="/attire" element={<WeddingAttireSelection />} />
         <Route path="/rsvp" element={<RSVPForm />} />
@@ -123,6 +126,7 @@ const AppRouter = () => {
         <Route path="*" element={<Navigate to="/dashboard" replace />} />
       </Routes>
     </Router>
+    </ThemeProvider>
   );
 };
 
