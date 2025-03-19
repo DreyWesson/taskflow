@@ -11,23 +11,19 @@ import ThemeSwitcher from '../ui/ThemeSwitcher';
 import { Card, CardContent } from '../ui/Card';
 
 const AuthContainer = () => {
-  // State to manage which form is currently active
-  const [view, setView] = useState('login'); // 'login', 'register', or 'forgotPassword'
+  const [view, setView] = useState('login')
   const [toast, setToast] = useState({ 
     show: false, 
     message: '', 
     type: 'success' 
   });
   
-  // Get theme context
   const { theme } = useTheme();
   
-  // Function to display toast messages
   const showToast = (message, type = 'success') => {
     setToast({ show: true, message, type });
   };
   
-  // Handler to close toast
   const closeToast = () => {
     setToast(prev => ({ ...prev, show: false }));
   };
@@ -38,7 +34,7 @@ const AuthContainer = () => {
         className="w-full max-w-lg relative"
         style={{ perspective: '1000px' }}
       >
-        {/* Logo with improved contrast */}
+
         <div className="text-center mb-6">
           <div className="inline-flex items-center">
             <Logo />
