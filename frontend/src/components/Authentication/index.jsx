@@ -33,7 +33,7 @@ const AuthContainer = () => {
   };
 
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center bg-neutral-50 dark:bg-neutral-900 p-6 transition-colors duration-300">
+    <div className="min-h-screen flex flex-col items-center justify-center bg-app p-6 transition-colors duration-300">
       <div 
         className="w-full max-w-lg relative"
         style={{ perspective: '1000px' }}
@@ -47,7 +47,8 @@ const AuthContainer = () => {
         </div>
 
         {/* Auth Container Box */}
-        <Card className="p-8 overflow-hidden shadow-md dark:shadow-lg transition-all">
+        {/* <Card className="p-8 overflow-hidden shadow-md dark:shadow-lg transition-all"> */}
+        <Card bordered={false} className="p-8 overflow-hidden shadow-md dark:shadow-lg transition-all">
           {view !== 'forgotPassword' && (
             <div className="mb-6 text-center">
               <h1 className="text-2xl font-medium text-neutral-800 dark:text-neutral-100 mb-2">
