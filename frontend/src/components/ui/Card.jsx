@@ -1,33 +1,7 @@
-// src/components/ui/Card.jsx
+
 import React from 'react';
 import { motion } from 'framer-motion';
 
-// Card wrapper component
-// export const Card = ({ 
-//   children, 
-//   className = '',
-//   animate = false,
-//   ...props 
-// }) => {
-//   const baseClasses = "bg-white dark:bg-neutral-800 border border-neutral-100 dark:border-neutral-700 rounded-card shadow-card";
-  
-//   return animate ? (
-//     <motion.div
-//       initial={{ opacity: 0, y: 10 }}
-//       animate={{ opacity: 1, y: 0 }}
-//       exit={{ opacity: 0, y: -10 }}
-//       transition={{ duration: 0.3 }}
-//       className={`${baseClasses} ${className}`}
-//       {...props}
-//     >
-//       {children}
-//     </motion.div>
-//   ) : (
-//     <div className={`${baseClasses} ${className}`} {...props}>
-//       {children}
-//     </div>
-//   );
-// };
 export const Card = ({
   children,
   className = '',
