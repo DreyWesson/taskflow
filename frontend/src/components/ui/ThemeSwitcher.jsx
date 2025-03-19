@@ -159,7 +159,8 @@ const ThemeSwitcher = ({ position = 'bottom-right', className = '' }) => {
     { id: availableThemes.DEFAULT, name: 'Default', color: '#fff' }, // Default blue
     { id: availableThemes.BLUE, name: 'Blue', color: '#2563eb' },       // Darker blue
     { id: availableThemes.PURPLE, name: 'Purple', color: '#7c3aed' },   // Purple
-    { id: availableThemes.GREEN, name: 'Green', color: '#10b981' },     // Green
+    { id: availableThemes.GREEN, name: 'Green', color: '#10b981' },     // Green\
+    { id: availableThemes.RED, name: 'Red', color: '#ef4444' },
   ];
 
   return (

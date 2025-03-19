@@ -100,6 +100,7 @@ const THEMES = {
   BLUE: 'blue',
   PURPLE: 'purple',
   GREEN: 'green',
+  RED: 'red',
 };
 
 // Create theme context
@@ -123,7 +124,7 @@ export function ThemeProvider({ children }) {
   // Apply theme class and save to localStorage when theme changes
   useEffect(() => {
     // Remove all theme classes
-    document.documentElement.classList.remove('theme-blue', 'theme-purple', 'theme-green');
+    document.documentElement.classList.remove('theme-blue', 'theme-purple', 'theme-green', 'theme-red');
     
     // Add theme class if not default
     if (theme !== THEMES.DEFAULT) {

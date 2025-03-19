@@ -1,270 +1,357 @@
-
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 :root {
-    /* Primary Colors - Default theme (gray-based as in your current UI) */
-    --color-primary-50: #f9fafb;
-    --color-primary-100: #f3f4f6;
-    --color-primary-200: #e5e7eb;
-    --color-primary-300: #d1d5db;
-    --color-primary-400: #9ca3af;
-    --color-primary-500: #6b7280;
-    --color-primary-600: #4b5563;
-    --color-primary-700: #374151;
-    --color-primary-800: #1f2937;
-    /* Main button color in your design */
-    --color-primary-900: #111827;
-    --color-primary-950: #030712;
+  /* Primary Colors - Default theme (gray-based as in your current UI) */
+  --color-primary-50: #f9fafb;
+  --color-primary-100: #f3f4f6;
+  --color-primary-200: #e5e7eb;
+  --color-primary-300: #d1d5db;
+  --color-primary-400: #9ca3af;
+  --color-primary-500: #6b7280;
+  --color-primary-600: #4b5563;
+  --color-primary-700: #374151;
+  --color-primary-800: #1f2937;
+  /* Main button color in your design */
+  --color-primary-900: #111827;
+  --color-primary-950: #030712;
 
-    /* Secondary Colors - Default theme */
-    --color-secondary-50: #f0fdfa;
-    --color-secondary-100: #ccfbf1;
-    --color-secondary-200: #99f6e4;
-    --color-secondary-300: #5eead4;
-    --color-secondary-400: #2dd4bf;
-    --color-secondary-500: #14b8a6;
-    --color-secondary-600: #0d9488;
-    --color-secondary-700: #0f766e;
-    --color-secondary-800: #115e59;
-    --color-secondary-900: #134e4a;
-    --color-secondary-950: #042f2e;
+  /* Secondary Colors - Default theme */
+  --color-secondary-50: #f0fdfa;
+  --color-secondary-100: #ccfbf1;
+  --color-secondary-200: #99f6e4;
+  --color-secondary-300: #5eead4;
+  --color-secondary-400: #2dd4bf;
+  --color-secondary-500: #14b8a6;
+  --color-secondary-600: #0d9488;
+  --color-secondary-700: #0f766e;
+  --color-secondary-800: #115e59;
+  --color-secondary-900: #134e4a;
+  --color-secondary-950: #042f2e;
 
-    /* Neutral Colors */
-    --color-neutral-50: #f9fafb;
-    --color-neutral-100: #f3f4f6;
-    --color-neutral-200: #e5e7eb;
-    --color-neutral-300: #d1d5db;
-    --color-neutral-400: #9ca3af;
-    --color-neutral-500: #6b7280;
-    --color-neutral-600: #4b5563;
-    --color-neutral-700: #374151;
-    --color-neutral-800: #1f2937;
-    --color-neutral-900: #111827;
-    --color-neutral-950: #030712;
+  /* Neutral Colors */
+  --color-neutral-50: #f9fafb;
+  --color-neutral-100: #f3f4f6;
+  --color-neutral-200: #e5e7eb;
+  --color-neutral-300: #d1d5db;
+  --color-neutral-400: #9ca3af;
+  --color-neutral-500: #6b7280;
+  --color-neutral-600: #4b5563;
+  --color-neutral-700: #374151;
+  --color-neutral-800: #1f2937;
+  --color-neutral-900: #111827;
+  --color-neutral-950: #030712;
 
-    /* Semantic Colors */
-    --color-success-light: #d1fae5;
-    --color-success: #10b981;
-    --color-success-dark: #047857;
+  /* Semantic Colors */
+  --color-success-light: #d1fae5;
+  --color-success: #10b981;
+  --color-success-dark: #047857;
 
-    --color-error-light: #fee2e2;
-    --color-error: #ef4444;
-    --color-error-dark: #b91c1c;
+  --color-error-light: #fee2e2;
+  --color-error: #ef4444;
+  --color-error-dark: #b91c1c;
 
-    --color-warning-light: #fef3c7;
-    --color-warning: #f59e0b;
-    --color-warning-dark: #b45309;
+  --color-warning-light: #fef3c7;
+  --color-warning: #f59e0b;
+  --color-warning-dark: #b45309;
 
-    --color-info-light: #dbeafe;
-    --color-info: #3b82f6;
-    --color-info-dark: #1d4ed8;
+  --color-info-light: #dbeafe;
+  --color-info: #3b82f6;
+  --color-info-dark: #1d4ed8;
 
-    /* Layout Variables */
-    --border-radius-sm: 0.25rem;
-    --border-radius-md: 0.375rem;
-    --border-radius-lg: 0.5rem;
-    --border-radius-xl: 0.75rem;
+  /* Layout Variables */
+  --border-radius-sm: 0.25rem;
+  --border-radius-md: 0.375rem;
+  --border-radius-lg: 0.5rem;
+  --border-radius-xl: 0.75rem;
 
-    --spacing-1: 0.25rem;
-    --spacing-2: 0.5rem;
-    --spacing-3: 0.75rem;
-    --spacing-4: 1rem;
-    --spacing-6: 1.5rem;
-    --spacing-8: 2rem;
-    --spacing-12: 3rem;
-    --spacing-16: 4rem;
+  --spacing-1: 0.25rem;
+  --spacing-2: 0.5rem;
+  --spacing-3: 0.75rem;
+  --spacing-4: 1rem;
+  --spacing-6: 1.5rem;
+  --spacing-8: 2rem;
+  --spacing-12: 3rem;
+  --spacing-16: 4rem;
 
-    /* Component specific */
-    --form-input-border: var(--color-neutral-300);
-    --form-input-border-focus: var(--color-primary-800);
-    --form-input-bg: transparent;
-    --form-input-text: var(--color-neutral-700);
-    --form-input-placeholder: var(--color-neutral-400);
-    --form-label-text: var(--color-neutral-700);
-    --form-error-text: var(--color-error);
-    --form-helper-text: var(--color-neutral-500);
+  /* Component specific */
+  --form-input-border: var(--color-neutral-300);
+  --form-input-border-focus: var(--color-primary-800);
+  --form-input-bg: transparent;
+  --form-input-text: var(--color-neutral-700);
+  --form-input-placeholder: var(--color-neutral-400);
+  --form-label-text: var(--color-neutral-700);
+  --form-error-text: var(--color-error);
+  --form-helper-text: var(--color-neutral-500);
 
-    --button-primary-bg: var(--color-primary-800);
-    --button-primary-text: white;
-    --button-primary-hover: var(--color-primary-900);
+  --button-primary-bg: var(--color-primary-800);
+  --button-primary-text: white;
+  --button-primary-hover: var(--color-primary-900);
 
-    --card-bg: white;
-    --card-border: var(--color-neutral-100);
-    --card-shadow: 0 1px 3px rgba(0, 0, 0, 0.05), 0 1px 2px rgba(0, 0, 0, 0.1);
+  --card-bg: white;
+  --card-border: var(--color-neutral-100);
+  --card-shadow: 0 1px 3px rgba(0, 0, 0, 0.05), 0 1px 2px rgba(0, 0, 0, 0.1);
+}
+
+
+/* Dark Mode Theme - Balanced Version */
+.dark {
+  /* Adjusted background colors - softer dark palette */
+  --color-neutral-50: #1e1e1e;
+  /* Card background */
+  --color-neutral-100: #2a2a2a;
+  /* Secondary background */
+  --color-neutral-200: #3a3a3a;
+  /* Borders and dividers */
+  --color-neutral-300: #4d4d4d;
+  --color-neutral-400: #6e6e6e;
+  --color-neutral-500: #a0a0a0;
+  /* Secondary text */
+  --color-neutral-600: #d0d0d0;
+  /* Primary text */
+  --color-neutral-700: #e6e6e6;
+  /* High contrast text */
+  --color-neutral-800: #f0f0f0;
+  --color-neutral-900: #fafafa;
+  --color-neutral-950: #ffffff;
+
+  /* Component specific for dark mode */
+  --form-input-border: var(--color-neutral-300);
+  /* Medium contrast border */
+  --form-input-border-focus: var(--color-primary-400);
+  /* Brighter focus state */
+  --form-input-bg: transparent;
+  /* Transparent input bg */
+  --form-input-text: var(--color-neutral-600);
+  /* Light text color */
+  --form-input-placeholder: var(--color-neutral-500);
+  /* Medium gray placeholder */
+  --form-label-text: var(--color-neutral-600);
+
+  /* Button with distinct color in dark mode */
+  --button-primary-bg: var(--color-primary-600);
+  --button-primary-text: white;
+  --button-primary-hover: var(--color-primary-500);
+
+  /* Card styling for dark mode */
+  --card-bg: var(--color-neutral-50);
+  /* Dark card background */
+  --card-border: var(--color-neutral-200);
+  /* Subtle border */
+  --card-shadow: 0 4px 6px rgba(0, 0, 0, 0.2), 0 1px 3px rgba(0, 0, 0, 0.1);
+  /* Subtle shadow */
 }
 
 /* Blue Theme */
 .theme-blue {
-    --color-primary-50: #eff6ff;
-    --color-primary-100: #dbeafe;
-    --color-primary-200: #bfdbfe;
-    --color-primary-300: #93c5fd;
-    --color-primary-400: #60a5fa;
-    --color-primary-500: #3b82f6;
-    --color-primary-600: #2563eb;
-    --color-primary-700: #1d4ed8;
-    --color-primary-800: #1e40af;
-    --color-primary-900: #1e3a8a;
-    --color-primary-950: #172554;
+  /* Base colors */
+  --color-primary-50: #eff6ff;
+  --color-primary-100: #dbeafe;
+  --color-primary-200: #bfdbfe;
+  --color-primary-300: #93c5fd;
+  --color-primary-400: #60a5fa;
+  --color-primary-500: #3b82f6;
+  --color-primary-600: #2563eb;
+  --color-primary-700: #1d4ed8;
+  --color-primary-800: #1e40af;
+  --color-primary-900: #1e3a8a;
+  --color-primary-950: #172554;
+  
+  /* Hover states */
+  --color-primary-50-hover: #e0edff;
+  --color-primary-100-hover: #cce0fe;
+  --color-primary-200-hover: #b0d0fd;
+  --color-primary-300-hover: #84b7fc;
+  --color-primary-400-hover: #5197f9;
+  --color-primary-500-hover: #2c74f0;
+  --color-primary-600-hover: #1d57dc;
+  --color-primary-700-hover: #1946c6;
+  --color-primary-800-hover: #1a39a0;
+  --color-primary-900-hover: #1a337b;
+  --color-primary-950-hover: #131f48;
 }
 
 /* Purple Theme */
 .theme-purple {
-    --color-primary-50: #faf5ff;
-    --color-primary-100: #f3e8ff;
-    --color-primary-200: #e9d5ff;
-    --color-primary-300: #d8b4fe;
-    --color-primary-400: #c084fc;
-    --color-primary-500: #a855f7;
-    --color-primary-600: #9333ea;
-    --color-primary-700: #7e22ce;
-    --color-primary-800: #6b21a8;
-    --color-primary-900: #581c87;
-    --color-primary-950: #3b0764;
+  /* Base colors */
+  --color-primary-50: #faf5ff;
+  --color-primary-100: #f3e8ff;
+  --color-primary-200: #e9d5ff;
+  --color-primary-300: #d8b4fe;
+  --color-primary-400: #c084fc;
+  --color-primary-500: #a855f7;
+  --color-primary-600: #9333ea;
+  --color-primary-700: #7e22ce;
+  --color-primary-800: #6b21a8;
+  --color-primary-900: #581c87;
+  --color-primary-950: #3b0764;
+  
+  /* Hover states */
+  --color-primary-50-hover: #f5ebff;
+  --color-primary-100-hover: #eddaff;
+  --color-primary-200-hover: #e2c7ff;
+  --color-primary-300-hover: #d0a6fc;
+  --color-primary-400-hover: #b776fb;
+  --color-primary-500-hover: #9f47f5;
+  --color-primary-600-hover: #862bdb;
+  --color-primary-700-hover: #721ebf;
+  --color-primary-800-hover: #5f1d96;
+  --color-primary-900-hover: #4d1875;
+  --color-primary-950-hover: #320657;
 }
 
 /* Green Theme */
 .theme-green {
-    --color-primary-50: #f0fdf4;
-    --color-primary-100: #dcfce7;
-    --color-primary-200: #bbf7d0;
-    --color-primary-300: #86efac;
-    --color-primary-400: #4ade80;
-    --color-primary-500: #22c55e;
-    --color-primary-600: #16a34a;
-    --color-primary-700: #15803d;
-    --color-primary-800: #166534;
-    --color-primary-900: #14532d;
-    --color-primary-950: #052e16;
+  /* Base colors */
+  --color-primary-50: #f0fdf4;
+  --color-primary-100: #dcfce7;
+  --color-primary-200: #bbf7d0;
+  --color-primary-300: #86efac;
+  --color-primary-400: #4ade80;
+  --color-primary-500: #22c55e;
+  --color-primary-600: #16a34a;
+  --color-primary-700: #15803d;
+  --color-primary-800: #166534;
+  --color-primary-900: #14532d;
+  --color-primary-950: #052e16;
+  
+  /* Hover states */
+  --color-primary-50-hover: #e1fceb;
+  --color-primary-100-hover: #cdfade;
+  --color-primary-200-hover: #acf5c3;
+  --color-primary-300-hover: #77eb9f;
+  --color-primary-400-hover: #3bd573;
+  --color-primary-500-hover: #1fb854;
+  --color-primary-600-hover: #138f41;
+  --color-primary-700-hover: #126f35;
+  --color-primary-800-hover: #13572d;
+  --color-primary-900-hover: #114627;
+  --color-primary-950-hover: #042512;
+}
+
+.theme-red {
+  /* Base colors */
+  --color-primary-50: #fef2f2;
+  --color-primary-100: #fee2e2;
+  --color-primary-200: #fecaca;
+  --color-primary-300: #fca5a5;
+  --color-primary-400: #f87171;
+  --color-primary-500: #ef4444;
+  --color-primary-600: #dc2626;
+  --color-primary-700: #b91c1c;
+  --color-primary-800: #991b1b;
+  --color-primary-900: #7f1d1d;
+  --color-primary-950: #450a0a;
+  
+  /* Hover states */
+  --color-primary-50-hover: #fde8e8;
+  --color-primary-100-hover: #fcd5d5;
+  --color-primary-200-hover: #fcbcbc;
+  --color-primary-300-hover: #fa9797;
+  --color-primary-400-hover: #f66363;
+  --color-primary-500-hover: #e73535;
+  --color-primary-600-hover: #c81e1e;
+  --color-primary-700-hover: #a61a1a;
+  --color-primary-800-hover: #881717;
+  --color-primary-900-hover: #6e1919;
+  --color-primary-950-hover: #390909;
 }
 
 
-/* Dark Mode Theme - Improved version */
-/* Dark Mode Theme - Balanced Version */
+/* Main background for dark mode - softer than pure black */
+.dark body,
+.dark .bg-neutral-50 {
+  background-color: #121212 !important;
+  /* Softer dark background */
+}
 
-.dark {
-    /* Adjusted background colors - softer dark palette */
-    --color-neutral-50: #1e1e1e;  /* Card background */
-    --color-neutral-100: #2a2a2a; /* Secondary background */
-    --color-neutral-200: #3a3a3a; /* Borders and dividers */
-    --color-neutral-300: #4d4d4d;
-    --color-neutral-400: #6e6e6e;
-    --color-neutral-500: #a0a0a0; /* Secondary text */
-    --color-neutral-600: #d0d0d0; /* Primary text */
-    --color-neutral-700: #e6e6e6; /* High contrast text */
-    --color-neutral-800: #f0f0f0;
-    --color-neutral-900: #fafafa;
-    --color-neutral-950: #ffffff;
-  
-    /* Component specific for dark mode */
-    --form-input-border: var(--color-neutral-300); /* Medium contrast border */
-    --form-input-border-focus: var(--color-primary-400); /* Brighter focus state */
-    --form-input-bg: transparent; /* Transparent input bg */
-    --form-input-text: var(--color-neutral-600); /* Light text color */
-    --form-input-placeholder: var(--color-neutral-500); /* Medium gray placeholder */
-    --form-label-text: var(--color-neutral-600);
-    
-    /* Button with distinct color in dark mode */
-    --button-primary-bg: var(--color-primary-600);
-    --button-primary-text: white;
-    --button-primary-hover: var(--color-primary-500);
-    
-    /* Card styling for dark mode */
-    --card-bg: var(--color-neutral-50); /* Dark card background */
-    --card-border: var(--color-neutral-200); /* Subtle border */
-    --card-shadow: 0 4px 6px rgba(0, 0, 0, 0.2), 0 1px 3px rgba(0, 0, 0, 0.1); /* Subtle shadow */
-  }
-  
-  /* Main background for dark mode - softer than pure black */
-  .dark body,
-  .dark .bg-neutral-50 {
-    background-color: #121212 !important; /* Softer dark background */
-  }
-  
-  /* Card background needs to be visibly different from page background */
-  .dark .card,
-  .dark .bg-white {
-    background-color: var(--color-neutral-50) !important;
-    border: 1px solid var(--color-neutral-200);
-  }
-  
-  /* Fix icon container for dark mode */
-  .dark .auth-icon-container {
-    background-color: var(--color-primary-600) !important; /* Ensure color is vibrant */
-    color: white !important;
-  }
-  
-  /* Fix SVG icon visibility */
-  .dark svg {
-    color: currentColor !important;
-  }
-  
-  /* Fix the login icon in dark mode specifically */
-  .dark .auth-icon-container svg {
-    stroke: white !important;
-    color: white !important;
-  }
-  
-  /* Fix headings to use proper white text in dark mode */
-  .dark h1, 
-  .dark h2, 
-  .dark h3,
-  .dark .text-2xl,
-  .dark .text-xl,
-  .dark .text-lg,
-  .dark .text-neutral-800,
-  .dark .text-gray-700 {
-    color: var(--color-neutral-700) !important; /* Light colored text */
-  }
-  
-  /* Fix login button to stand out in dark mode */
-  .dark .bg-gray-800,
-  .dark .bg-primary-600,
-  .dark .bg-primary-800 {
-    background-color: var(--color-primary-500) !important; /* Use vibrant primary color */
-    color: white !important;
-  }
-  
-  .dark .hover\:bg-gray-900:hover,
-  .dark .hover\:bg-primary-700:hover {
-    background-color: var(--color-primary-400) !important; /* Lighter on hover for feedback */
-  }
-  
-  /* Fix text color for the "Sign in to continue" subtitle */
-  .dark .text-neutral-500,
-  .dark .text-neutral-400,
-  .dark .text-gray-500,
-  .dark .text-gray-400 {
-    color: var(--color-neutral-500) !important;
-  }
-  
-  /* Fix form inputs in dark mode */
-  .dark input::placeholder {
-    color: var(--color-neutral-400) !important;
-  }
-  
-  .dark input {
-    color: var(--color-neutral-600) !important;
-  }
-  
-  /* Fix icons in input fields */
-  .dark .mail-icon,
-  .dark .lock-icon {
-    color: var(--color-neutral-500) !important;
-  }
-  
-  /* Fix social buttons */
-  .dark .border-gray-200 {
-    border-color: var(--color-neutral-300) !important;
-  }
-  
-  .dark .hover\:border-gray-300:hover {
-    border-color: var(--color-neutral-400) !important;
-  }
-  
-  /* Fix social icons */
-  .dark .text-gray-500 svg {
-    fill: var(--color-neutral-500) !important;
-  }
+/* Card background needs to be visibly different from page background */
+.dark .card,
+.dark .bg-white {
+  background-color: var(--color-neutral-50) !important;
+  border: 1px solid var(--color-neutral-200);
+}
+
+/* Fix icon container for dark mode */
+.dark .auth-icon-container {
+  background-color: var(--color-primary-600) !important;
+  /* Ensure color is vibrant */
+  color: white !important;
+}
+
+/* Fix SVG icon visibility */
+.dark svg {
+  color: currentColor !important;
+}
+
+/* Fix the login icon in dark mode specifically */
+.dark .auth-icon-container svg {
+  stroke: white !important;
+  color: white !important;
+}
+
+/* Fix headings to use proper white text in dark mode */
+.dark h1,
+.dark h2,
+.dark h3,
+.dark .text-2xl,
+.dark .text-xl,
+.dark .text-lg,
+.dark .text-neutral-800,
+.dark .text-gray-700 {
+  color: var(--color-neutral-700) !important;
+  /* Light colored text */
+}
+
+/* Fix login button to stand out in dark mode */
+.dark .bg-gray-800,
+.dark .bg-primary-600,
+.dark .bg-primary-800 {
+  background-color: var(--color-primary-500) !important;
+  /* Use vibrant primary color */
+  color: white !important;
+}
+
+.dark .hover\:bg-gray-900:hover,
+.dark .hover\:bg-primary-700:hover {
+  background-color: var(--color-primary-400) !important;
+  /* Lighter on hover for feedback */
+}
+
+/* Fix text color for the "Sign in to continue" subtitle */
+.dark .text-neutral-500,
+.dark .text-neutral-400,
+.dark .text-gray-500,
+.dark .text-gray-400 {
+  color: var(--color-neutral-500) !important;
+}
+
+/* Fix form inputs in dark mode */
+.dark input::placeholder {
+  color: var(--color-neutral-400) !important;
+}
+
+.dark input {
+  color: var(--color-neutral-600) !important;
+}
+
+/* Fix icons in input fields */
+.dark .mail-icon,
+.dark .lock-icon {
+  color: var(--color-neutral-500) !important;
+}
+
+/* Fix social buttons */
+.dark .border-gray-200 {
+  border-color: var(--color-neutral-300) !important;
+}
+
+.dark .hover\:border-gray-300:hover {
+  border-color: var(--color-neutral-400) !important;
+}
+
+/* Fix social icons */
+.dark .text-gray-500 svg {
+  fill: var(--color-neutral-500) !important;
+}

@@ -43,6 +43,8 @@ const AuthContainer = () => {
           return '#9333ea'; // Purple theme - primary-600
         case 'green':
           return '#16a34a'; // Green theme - primary-600
+        case 'red':
+          return '#dc2626';
         default:
           return '#4b5563'; // Default theme - primary-600
       }
@@ -55,6 +57,8 @@ const AuthContainer = () => {
           return '#6b21a8'; // Purple theme - primary-800
         case 'green':
           return '#166534'; // Green theme - primary-800
+        case 'red':
+          return '#991b1b';
         default:
           return '#1f2937'; // Default theme - primary-800
       }
