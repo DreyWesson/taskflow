@@ -1117,7 +1117,26 @@ const Login = ({ onToggleForm, onForgotPassword, showToast, theme, isDarkMode })
   const [showPassword, setShowPassword] = useState(false);
   
   // Helper function to get button background color based on theme and mode
-  const getButtonBgColor = () => {
+//   const getButtonBgColor = () => {
+//     if (isDarkMode) {
+//       // Dark mode colors for different themes
+//       switch (theme) {
+//         case 'blue':
+//           return '#2563eb'; // Blue theme - primary-600
+//         case 'purple':
+//           return '#9333ea'; // Purple theme - primary-600
+//         case 'green':
+//           return '#16a34a'; // Green theme - primary-600
+//         default:
+//           return '#4b5563'; // Default theme - primary-600
+//       }
+//     } else {
+//       // Light mode - keep the original gray-800 for all themes
+//       return '#1f2937'; // gray-800 - original button color
+//     }
+//   };
+
+const getButtonBgColor = () => {
     if (isDarkMode) {
       // Dark mode colors for different themes
       switch (theme) {
@@ -1131,8 +1150,17 @@ const Login = ({ onToggleForm, onForgotPassword, showToast, theme, isDarkMode })
           return '#4b5563'; // Default theme - primary-600
       }
     } else {
-      // Light mode - keep the original gray-800 for all themes
-      return '#1f2937'; // gray-800 - original button color
+      // Light mode colors for different themes
+      switch (theme) {
+        case 'blue':
+          return '#1e40af'; // Blue theme - primary-800
+        case 'purple':
+          return '#6b21a8'; // Purple theme - primary-800
+        case 'green':
+          return '#166534'; // Green theme - primary-800
+        default:
+          return '#1f2937'; // Default theme - gray-800
+      }
     }
   };
   

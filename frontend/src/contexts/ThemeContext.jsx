@@ -117,7 +117,7 @@ export function ThemeProvider({ children }) {
     if (saved !== null) {
       return JSON.parse(saved);
     }
-    return window.matchMedia('(prefers-color-scheme: dark)').matches;
+    return false; // window.matchMedia('(prefers-color-scheme: dark)').matches;
   });
   
   // Apply theme class and save to localStorage when theme changes

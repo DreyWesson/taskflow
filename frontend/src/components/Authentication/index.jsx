@@ -71,7 +71,8 @@ const AuthContainer = () => {
         <div className="text-center mb-6">
           <div className="inline-flex items-center">
             <Logo />
-            <span className="text-xl font-medium text-neutral-800 dark:text-neutral-200 ml-2">oporify</span>
+            <span className="text-3xl font-semibold text-neutral-800 dark:text-neutral-200 ml-2">oporify</span>
+            {/* <span className="text-xl font-medium text-neutral-800 dark:text-neutral-200 ml-2">oporify</span> */}
           </div>
         </div>
 
@@ -80,7 +81,7 @@ const AuthContainer = () => {
           {view !== 'forgotPassword' && (
             <div className="mb-6 text-center">
               {/* Icon container with dynamically calculated background color */}
-              <div className="flex justify-center mb-4">
+              {/* <div className="flex justify-center mb-4">
                 <div 
                   style={{
                     backgroundColor: getIconBackgroundColor(),
@@ -128,7 +129,7 @@ const AuthContainer = () => {
                     </svg>
                   )}
                 </div>
-              </div>
+              </div> */}
               
               <h1 className="text-2xl font-medium text-neutral-800 dark:text-neutral-100 mb-2">
                 {view === 'login' && 'Welcome back'}
