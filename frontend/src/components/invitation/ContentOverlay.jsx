@@ -15,6 +15,8 @@ import EventInformationAccordion from "./NewEventSection";
 import GuestSuggestions from "../GuestSuggestions/index";
 import ContributionCard from "./Contibution";
 import RegistryAndContribution from "./Registry";
+import VenueSuggestionsCard from "./VenueSuggestionsCard";
+import { eventSeedData } from "../../../utils/seedData";
 
 // Components loaded lazily
 const WeddingAttireCard = lazy(() => import("./WeddingAttireCard"));
@@ -282,10 +284,10 @@ const ContentOverlay = memo(
               onViewTransport={() => navigate("/transportation")}
               onViewLocalAttractions={() => navigate("/attractions")}
             /> */}
-            {/* <VenueSuggestionsCard
+            <VenueSuggestionsCard
               eventData={eventSeedData}
               onViewMore={handleViewMoreSuggestions}
-            /> */}
+            />
           </div>
         </div>
       </div>

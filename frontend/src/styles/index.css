@@ -1,4 +1,5 @@
-/** src/styles/index.css **/
+/* Add this to your src/styles/index.css file */
+
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
 @import url('https://cdn.jsdelivr.net/npm/jetbrains-mono@1.0.6/css/jetbrains-mono.min.css');
 @tailwind base;
@@ -6,10 +7,32 @@
 @tailwind utilities;
 
 @layer base {
+  :root {
+    /* Add these to your existing CSS variables */
+    --overlay-min-position: 20vh;
+    --overlay-max-position: 65vh;
+    --scroll-ratio: 0;
+    --overlay-top: 65vh;
+    --overlay-min: 20vh;
+    --overlay-max: 65vh;
+    --overlay-transition: top 0.3s cubic-bezier(0.4, 0.0, 0.2, 1);
+  }
+  
+  @media (max-width: 767px) {
+    :root {
+      --overlay-min-position: 15vh;
+      --overlay-max-position: 70vh;
+      --overlay-top: 70vh;
+      --overlay-min: 15vh;
+      --overlay-max: 70vh;
+    }
+  }
+  
   html {
     font-family: 'Inter', system-ui, sans-serif;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+    scroll-behavior: smooth;
   }
   
   body {
@@ -17,35 +40,48 @@
     @apply transition-colors duration-300;
   }
   
-  ::selection {
+  *::selection {
     @apply bg-primary-200 dark:bg-primary-800;
   }
   
-  /** Focus outline for keyboard navigation **/
-  :focus-visible {
+  /* Focus outline for keyboard navigation */
+  *:focus-visible {
     @apply outline-none ring-2 ring-primary-500 ring-offset-2 ring-offset-white dark:ring-offset-neutral-900;
   }
   
-  /** Custom scrollbar **/
-  ::-webkit-scrollbar {
+  /* Custom scrollbar */
+  *::-webkit-scrollbar {
     @apply w-2;
   }
   
-  ::-webkit-scrollbar-track {
+  *::-webkit-scrollbar-track {
     @apply bg-neutral-100 dark:bg-neutral-800;
   }
   
-  ::-webkit-scrollbar-thumb {
+  *::-webkit-scrollbar-thumb {
     @apply bg-neutral-300 dark:bg-neutral-600 rounded-full;
   }
   
-  ::-webkit-scrollbar-thumb:hover {
+  *::-webkit-scrollbar-thumb:hover {
     @apply bg-neutral-400 dark:bg-neutral-500;
+  }
+  
+  /* Prevent text selection during drag which can cause jankiness */
+  body.dragging-overlay {
+    @apply select-none cursor-grabbing;
+  }
+  
+  /* Fix iOS specific scrolling issues */
+  @supports (-webkit-touch-callout: none) {
+    .ios-scroll-fix {
+      -webkit-overflow-scrolling: touch;
+      overscroll-behavior-y: none;
+    }
   }
 }
 
 @layer components {
-  /** Add any reusable component styles here **/
+  /* Add any reusable component styles here */
   .focus-ring {
     @apply focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2 dark:focus:ring-offset-neutral-900;
   }
@@ -54,26 +90,148 @@
     @apply border-b border-neutral-300 dark:border-neutral-600 py-2 transition-colors duration-300 focus-within:border-primary-700 dark:focus-within:border-primary-500;
   }
   
-  /** Theme-responsive icon container with proper centering **/
+  /* Theme-responsive icon container with proper centering */
   .auth-icon-container {
     @apply h-12 w-12 rounded-md flex items-center justify-center mx-auto mb-4;
     @apply bg-primary-800 text-white dark:bg-primary-700;
     @apply transition-colors duration-300;
   }
   
-  /** Center the SVG content inside the container **/
+  /* Center the SVG content inside the container */
   .auth-icon-container svg {
     @apply w-6 h-6 flex items-center justify-center;
+  }
+  
+  /* Base styles for overlay */
+  .content-overlay {
+    @apply fixed left-0 w-full overflow-y-auto z-10 overscroll-contain;
+    top: var(--overlay-top);
+    min-height: 100vh;
+    transform: translate3d(0,0,0);
+    will-change: transform;
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+    -webkit-overflow-scrolling: touch;
+  }
+  
+  /* Add transitions only when needed */
+  .overlay-transition {
+    transition: var(--overlay-transition);
+  }
+  
+  /* When expanded, position higher on screen */
+  .content-overlay.expanded {
+    @apply top-[15vh];
+  }
+  
+  /* When dragging, disable transitions */
+  .content-overlay.no-transition {
+    transition: none !important;
+  }
+  
+  /* Optimize drag handle for better touch targeting */
+  .drag-handle {
+    @apply w-full flex justify-center pt-2 pb-4 cursor-grab select-none;
+    touch-action: none;
+    -webkit-user-select: none;
+    min-height: 44px; /* Larger touch target for mobile */
+  }
+  
+  body.dragging-overlay .drag-handle {
+    @apply cursor-grabbing;
+  }
+  
+  /* Drag handle indicator */
+  .drag-handle-indicator {
+    @apply w-16 h-1.5 bg-neutral-400 rounded-full transition-opacity;
+  }
+  
+  .drag-handle-indicator:hover {
+    @apply opacity-100;
+  }
+  
+  /* Content container */
+  .content-container {
+    @apply rounded-t-3xl min-h-screen pb-24 shadow-md border;
+    background-color: var(--card-bg);
+    border-color: var(--card-border);
+    box-shadow: var(--card-shadow);
+  }
+  
+  /* Bottom navbar styling */
+  .bottom-navbar {
+    @apply fixed bottom-5 left-1/2 -translate-x-1/2 z-50 opacity-100 transition-opacity duration-300;
+  }
+  
+  /* RSVP button - theming with primary colors */
+  .rsvp-button {
+    @apply absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 flex items-center justify-center rounded-full shadow-lg border-4 w-[4.5rem] h-[4.5rem] transition-all duration-500;
+    border-color: var(--color-primary-100);
+    background-color: var(--button-primary-bg);
+    color: var(--button-primary-text);
+    transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  
+  .rsvp-button:hover {
+    @apply -translate-x-1/2 -translate-y-1/2 scale-105;
+    background-color: var(--button-primary-hover);
+  }
+  
+  /* Header fade effect based on scroll position */
+  .header-content {
+    @apply fixed top-0 left-0 w-full p-8 text-center z-5 transition-opacity duration-300 text-neutral-800 dark:text-neutral-200;
   }
 }
 
 @layer utilities {
-  /** Add any utility classes here **/
+  /* Add any utility classes here */
   .text-shadow {
     text-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
   }
   
   .text-shadow-none {
     text-shadow: none;
+  }
+  
+  /* Scrollbar utilities */
+  .no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+  
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+  
+  /* Content optimization */
+  .content-wrapper {
+    contain: content;
+    content-visibility: auto;
+  }
+  
+  /* Scroll behavior */
+  .overscroll-none {
+    overscroll-behavior: none;
+  }
+  
+  /* Hardware acceleration */
+  .hardware-accelerated {
+    transform: translateZ(0);
+    backface-visibility: hidden;
+    perspective: 1000px;
+    will-change: transform, opacity;
+  }
+  
+  @supports (animation-timeline: scroll()) {
+    .header-content {
+      animation: fade-out linear;
+      animation-timeline: scroll();
+      animation-range: 0 150px;
+    }
+    
+    @keyframes fade-out {
+      from { opacity: 1; }
+      to { opacity: 0; }
+    }
   }
 }
