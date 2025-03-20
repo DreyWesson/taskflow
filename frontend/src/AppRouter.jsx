@@ -43,6 +43,7 @@ import ExpenseTrackers from "./components/Dashboard/ExpenseTracker/ExpenseTracke
 import AuthContainer from "./components/Authentication";
 import ResetPasswordPage from "./components/Authentication/ResetPasswordPage";
 import { ThemeProvider } from "./contexts/ThemeContext";
+import WeddingAttireCard from "./components/invitation/WeddingAttireCard";
 
 
 const AppRouter = () => {
@@ -75,7 +76,7 @@ const AppRouter = () => {
 
 
 
-        {/* <Route path="/dump" element={<WeddingAttireCard />} /> */}
+        <Route path="/dump" element={<WeddingAttireCard />} />
         {/* <Route path="/owambe" element={<EventManagementLayout />}>
 
         </Route> */}
