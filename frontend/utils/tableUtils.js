@@ -202,3 +202,19 @@ export function resetTables(tables) {
     
     return true;
   }
+
+  export const getDistanceTagClasses = (distanceText) => {
+    // Extract just the number from strings like "5 min to venue" or "30 min from St. Paul's Cathedral"
+    const minutes = parseInt(distanceText.match(/\d+/)?.[0] || '0');
+    
+    if (minutes <= 10) {
+      // Close: Green - same shade for both themes
+      return "bg-success-light text-success-dark border border-success font-medium";
+    } else if (minutes <= 30) {
+      // Medium: Yellow/Warning - same shade for both themes
+      return "bg-warning-light text-warning-dark border border-warning font-medium";
+    } else {
+      // Far: Red/Error - same shade for both themes
+      return "bg-error-light text-error-dark border border-error font-medium";
+    }
+  };
