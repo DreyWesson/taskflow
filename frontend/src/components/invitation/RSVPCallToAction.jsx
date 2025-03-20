@@ -1,20 +1,24 @@
 import React, { memo } from "react";
 import { useNavigate } from "react-router-dom";
+import { useTheme } from '../../contexts/ThemeContext';
 
 const RSVPCallToAction = memo(({ rsvpButtonRef }) => {
   const navigate = useNavigate();
+  const { theme } = useTheme();
+
   const handleBtnClicked = () => {
     navigate("/rsvp");
   }
+
   return (
     <div className="mb-8" role="region" aria-labelledby="rsvp-heading">
       <h3 id="rsvp-heading" className="sr-only">RSVP Information</h3>
       <button
         ref={rsvpButtonRef}
-        className="w-full bg-red-400 hover:bg-red-500 focus:bg-red-500 text-white font-bold py-4 px-4 rounded-lg transition duration-200 shadow-md hover:shadow-lg focus:shadow-lg focus:outline-none focus:ring-2 focus:ring-red-400 focus:ring-offset-2 transform hover:scale-[1.01] focus:scale-[1.01] active:scale-[0.99]"
+        className={`w-full bg-primary-500 hover:bg-primary-600 focus:bg-primary-600 text-white font-bold py-4 px-4 rounded-lg transition duration-200 shadow-md hover:shadow-lg focus:shadow-lg focus:outline-none focus:ring-2 focus:ring-primary-400 focus:ring-offset-2 transform hover:scale-[1.01] focus:scale-[1.01] active:scale-[0.99]`}
         aria-describedby="rsvp-deadline"
         data-prefers-reduced-motion="no-gentle-pulse"
-        id="rsvp-button" // Add a specific ID to ensure it can be found
+        id="rsvp-button"
         onClick={handleBtnClicked}
       >
         RSVP NOW
@@ -28,5 +32,4 @@ const RSVPCallToAction = memo(({ rsvpButtonRef }) => {
 
 // Add display name for better debugging
 RSVPCallToAction.displayName = 'RSVPCallToAction';
-
 export default RSVPCallToAction;
