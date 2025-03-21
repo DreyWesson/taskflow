@@ -271,7 +271,7 @@ const VenueCard = memo(
 
     if (isMobile) {
       return (
-        <div className="p-3 flex mb-4 border-b border-neutral-100 dark:border-neutral-200 last:mb-0 last:border-b-0 transition-colors duration-300">
+        <div className="dark:bg-neutral-200 p-3 flex mb-4 border-b border-neutral-100 dark:border-neutral-200 last:mb-0 last:border-b-0 transition-colors duration-300">
           <div className="bg-neutral-100 dark:bg-neutral-200 rounded-full p-2 mr-3 flex items-center justify-center flex-shrink-0 transition-colors duration-300">
             {getIcon()}
           </div>
@@ -407,7 +407,7 @@ const EventInformationAccordion = () => {
         {eventData.map((day) => (
           <div
             key={day.id}
-            className="border border-neutral-200 dark:border-neutral-300 rounded-lg overflow-hidden shadow-sm transition-colors duration-300"
+            className="border border-neutral-200 dark:border-neutral-250 rounded-lg overflow-hidden shadow-sm transition-colors duration-300"
           >
             {/* Accordion Header */}
             <div
