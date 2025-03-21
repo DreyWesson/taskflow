@@ -9,13 +9,10 @@ import React, {
 import OurStorySection from "./OurStorySection";
 import RSVPCallToAction from "./RSVPCallToAction";
 import EventInformationAccordion from "./NewEventSection";
-// import GuestSuggestionsCard from "./EventSuggestions";
-// import VenueSuggestionsCard from "./VenueSuggestionsCard";
 // import { eventSeedData } from "../../../utils/seedData";
 import GuestSuggestions from "../GuestSuggestions/index";
 import ContributionCard from "./Contibution";
 import RegistryAndContribution from "./Registry";
-import VenueSuggestionsCard from "./VenueSuggestionsCard";
 import { eventSeedData } from "../../../utils/seedData";
 
 // Components loaded lazily
@@ -278,16 +275,10 @@ const ContentOverlay = memo(
             />
             {/* <ContributionCard/> */}
             <RegistryAndContribution />
-            {/* <GuestSuggestionsCard
-              onViewGiftIdeas={() => navigate("/registry")}
-              onViewHotels={() => navigate("/accommodations")}
-              onViewTransport={() => navigate("/transportation")}
-              onViewLocalAttractions={() => navigate("/attractions")}
-            /> */}
-            <VenueSuggestionsCard
+            {/* <VenueSuggestionsCard
               eventData={eventSeedData}
               onViewMore={handleViewMoreSuggestions}
-            />
+            /> */}
           </div>
         </div>
       </div>
