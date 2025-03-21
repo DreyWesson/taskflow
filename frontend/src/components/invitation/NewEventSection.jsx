@@ -1,7 +1,7 @@
 import React, { useState, memo, useMemo, useEffect } from "react";
 import { ChevronDown, ChevronUp } from "lucide-react";
 import { eventSeedData } from "../../../utils/seedData";
-import { useTheme } from '../../contexts/ThemeContext';
+import { useTheme } from "../../contexts/ThemeContext";
 
 // Icon components updated for theming
 const ChurchIcon = memo(() => {
@@ -158,52 +158,52 @@ BrunchIcon.displayName = "BrunchIcon";
 
 // VenueCard component with directions and calendar functionality
 const VenueCard = memo(
-  ({ 
-    venueName, 
-    venueAddress, 
-    eventType, 
-    eventTime, 
-    iconType, 
+  ({
+    venueName,
+    venueAddress,
+    eventType,
+    eventTime,
+    iconType,
     isMobile,
-    date
+    date,
   }) => {
     const { isDarkMode } = useTheme();
-    
+
     // Function to handle directions
     const handleDirections = () => {
       // Create a complete location string with venue name and address
       const completeLocation = `${venueName}, ${venueAddress}`;
-      
+
       // Encode the complete location for URL
       const encodedLocation = encodeURIComponent(completeLocation);
-      
+
       // Check if geolocation is available in the browser
       if (navigator.geolocation) {
         navigator.geolocation.getCurrentPosition(
           // Success callback
           (position) => {
             const { latitude, longitude } = position.coords;
-            
+
             // Create URL for directions from current location to venue
             const directionsUrl = `https://maps.google.com/maps?saddr=${latitude},${longitude}&daddr=${encodedLocation}`;
-            
+
             // Open the map in a new tab
-            window.open(directionsUrl, '_blank');
+            window.open(directionsUrl, "_blank");
           },
           // Error callback
           (error) => {
             console.error("Error getting current location:", error);
-            
+
             // Fallback to just opening the address in maps without current location
             const mapsUrl = `https://maps.google.com/maps?q=${encodedLocation}`;
-            window.open(mapsUrl, '_blank');
+            window.open(mapsUrl, "_blank");
           },
           { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
         );
       } else {
         // Fallback for browsers that don't support geolocation
         const mapsUrl = `https://maps.google.com/maps?q=${encodedLocation}`;
-        window.open(mapsUrl, '_blank');
+        window.open(mapsUrl, "_blank");
       }
     };
 
@@ -212,37 +212,45 @@ const VenueCard = memo(
       // Parse date and time
       const eventDate = new Date(date);
       const [hours, minutes] = eventTime.match(/(\d+):(\d+)/).slice(1, 3);
-      const isPM = eventTime.toLowerCase().includes('pm');
-      
+      const isPM = eventTime.toLowerCase().includes("pm");
+
       // Set the hours (convert from 12-hour to 24-hour format if PM)
       eventDate.setHours(
-        isPM ? (parseInt(hours) === 12 ? 12 : parseInt(hours) + 12) : (parseInt(hours) === 12 ? 0 : parseInt(hours)),
+        isPM
+          ? parseInt(hours) === 12
+            ? 12
+            : parseInt(hours) + 12
+          : parseInt(hours) === 12
+          ? 0
+          : parseInt(hours),
         parseInt(minutes)
       );
-      
+
       // Create end time (assuming 2 hours duration)
       const endDate = new Date(eventDate);
       endDate.setHours(endDate.getHours() + 2);
-      
+
       // Format dates for calendar URL
       const startDateFormatted = formatDateForCalendar(eventDate);
       const endDateFormatted = formatDateForCalendar(endDate);
-      
+
       // Create a calendar event URL (works with Google Calendar, Apple Calendar, Outlook)
       const eventTitle = encodeURIComponent(`${eventType} - ${venueName}`);
       const eventLocation = encodeURIComponent(`${venueName}, ${venueAddress}`);
-      const eventDetails = encodeURIComponent(`${eventType} at ${venueName}\nAddress: ${venueAddress}\nTime: ${eventTime}`);
-      
+      const eventDetails = encodeURIComponent(
+        `${eventType} at ${venueName}\nAddress: ${venueAddress}\nTime: ${eventTime}`
+      );
+
       // Google Calendar URL format
       const calendarUrl = `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${eventTitle}&dates=${startDateFormatted}/${endDateFormatted}&details=${eventDetails}&location=${eventLocation}&sprop=&sprop=name:`;
-      
+
       // Open the calendar URL in a new tab
-      window.open(calendarUrl, '_blank');
+      window.open(calendarUrl, "_blank");
     };
-    
+
     // Helper function to format date for calendar URL
     const formatDateForCalendar = (date) => {
-      return date.toISOString().replace(/-|:|\.\d+/g, '');
+      return date.toISOString().replace(/-|:|\.\d+/g, "");
     };
 
     // Select the appropriate icon based on iconType
@@ -268,7 +276,9 @@ const VenueCard = memo(
             {getIcon()}
           </div>
           <div className="flex-grow">
-            <h3 className="text-lg sm:text-xl font-bold text-neutral-800 dark:text-neutral-600 transition-colors duration-300">{venueName}</h3>
+            <h3 className="text-lg sm:text-xl font-bold text-neutral-800 dark:text-neutral-600 transition-colors duration-300">
+              {venueName}
+            </h3>
             <p className="text-sm sm:text-base text-neutral-600 dark:text-neutral-500 mb-1 transition-colors duration-300">
               {venueAddress}
             </p>
@@ -278,13 +288,13 @@ const VenueCard = memo(
 
             {/* Buttons for directions and calendar */}
             <div className="flex space-x-2">
-              <button 
+              <button
                 className="border border-neutral-300 dark:border-neutral-500 text-neutral-600 dark:text-neutral-400 hover:bg-neutral-100 dark:hover:bg-neutral-700 px-4 py-1 text-sm rounded-md transition-colors duration-300"
                 onClick={handleDirections}
               >
                 DIRECTIONS
               </button>
-              <button 
+              <button
                 className="border border-neutral-300 dark:border-neutral-500 text-neutral-600 dark:text-neutral-400 hover:bg-neutral-100 dark:hover:bg-neutral-700 px-4 py-1 text-sm rounded-md transition-colors duration-300"
                 onClick={handleAddToCalendar}
               >
@@ -303,7 +313,9 @@ const VenueCard = memo(
             {getIcon()}
           </div>
           <div>
-            <h3 className="text-xl md:text-2xl font-bold text-neutral-800 dark:text-neutral-600 transition-colors duration-300">{venueName}</h3>
+            <h3 className="text-xl md:text-2xl font-bold text-neutral-800 dark:text-neutral-600 transition-colors duration-300">
+              {venueName}
+            </h3>
             <p className="text-sm md:text-base text-neutral-600 dark:text-neutral-500 mb-1 transition-colors duration-300">
               {venueAddress}
             </p>
@@ -315,13 +327,13 @@ const VenueCard = memo(
 
         {/* Buttons positioned at the bottom */}
         <div className="mt-4 ml-16 flex space-x-4">
-          <button 
+          <button
             className="border border-neutral-300 dark:border-neutral-500 text-neutral-600 dark:text-neutral-400 hover:bg-neutral-100 dark:hover:bg-neutral-700 px-5 py-1.5 md:px-6 md:py-2 text-sm md:text-base rounded-md transition-colors duration-300"
             onClick={handleDirections}
           >
             DIRECTIONS
           </button>
-          <button 
+          <button
             className="border border-neutral-300 dark:border-neutral-500 text-neutral-600 dark:text-neutral-400 hover:bg-neutral-100 dark:hover:bg-neutral-700 px-5 py-1.5 md:px-6 md:py-2 text-sm md:text-base rounded-md transition-colors duration-300"
             onClick={handleAddToCalendar}
           >
@@ -338,10 +350,10 @@ VenueCard.displayName = "VenueCard";
 // Enhanced CSS-based collapsible component with slower, smoother transitions
 const Collapsible = ({ isOpen, children }) => {
   return (
-    <div 
+    <div
       className={`overflow-hidden transition-all duration-700 ease-out ${
-        isOpen 
-          ? "max-h-screen opacity-100 transform-none" 
+        isOpen
+          ? "max-h-screen opacity-100 transform-none"
           : "max-h-0 opacity-0 transform translate-y-1"
       }`}
     >
@@ -351,7 +363,6 @@ const Collapsible = ({ isOpen, children }) => {
     </div>
   );
 };
-
 
 const EventInformationAccordion = () => {
   const { isDarkMode } = useTheme();
@@ -383,10 +394,7 @@ const EventInformationAccordion = () => {
   };
 
   // Event data for each day
-  const eventData = useMemo(
-    () => eventSeedData,
-    []
-  );
+  const eventData = useMemo(() => eventSeedData, []);
 
   return (
     <div className="w-full mb-8">
@@ -403,11 +411,16 @@ const EventInformationAccordion = () => {
           >
             {/* Accordion Header */}
             <div
-              className={`flex items-center justify-between p-4 cursor-pointer transition-colors duration-300 ${
-                activeAccordion === day.id 
-                  ? "bg-neutral-100 dark:bg-neutral-700" 
-                  : "bg-white dark:bg-neutral-50 hover:bg-neutral-50 dark:hover:bg-neutral-100"
-              }`}
+              // className={`flex items-center justify-between p-4 cursor-pointer transition-colors duration-300 ${
+              //   activeAccordion === day.id
+              //     ? "bg-neutral-100 dark:bg-neutral-700"
+              //     : "bg-white dark:bg-neutral-50 hover:bg-neutral-50 dark:hover:bg-neutral-100"
+              // }`}
+              className={`flex items-center justify-between p-4 cursor-pointer ${
+                activeAccordion === day.id
+                  ? "bg-white dark:bg-neutral-200"
+                  : "bg-white dark:bg-neutral-900 hover:bg-neutral-50 dark:hover:bg-neutral-800"
+              } transition-colors duration-300`}
               onClick={() => handleToggle(day.id)}
             >
               <div className="flex items-center">
@@ -431,7 +444,16 @@ const EventInformationAccordion = () => {
               </div>
 
               {/* Expand/Collapse Icon with slower rotation */}
-              <div className={`text-neutral-500 dark:text-neutral-400 transform transition-transform duration-700 ease-out ${activeAccordion === day.id ? 'rotate-180' : 'rotate-0'}`}>
+              {/* <div
+                className={`text-primary-600 dark:text-primary-400 transform transition-transform duration-700 ease-out ${
+                  activeAccordion === day.id ? "rotate-180" : "rotate-0"
+                }`}
+              > */}
+              <div
+                className={`text-neutral-500 dark:text-neutral-400 transform transition-transform duration-700 ease-out ${
+                  activeAccordion === day.id ? "rotate-180" : "rotate-0"
+                }`}
+              >
                 <ChevronDown size={24} />
               </div>
             </div>
