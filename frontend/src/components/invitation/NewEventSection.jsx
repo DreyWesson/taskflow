@@ -418,7 +418,7 @@ const EventInformationAccordion = () => {
               // }`}
               className={`flex items-center justify-between p-4 cursor-pointer ${
                 activeAccordion === day.id
-                  ? "bg-neutral-100 "
+                  ? "bg-neutral-100"
                   : "bg-white dark:bg-neutral-900 hover:bg-neutral-50 dark:hover:bg-neutral-800"
               } transition-colors duration-300`}
               onClick={() => handleToggle(day.id)}
