@@ -272,30 +272,30 @@ const VenueCard = memo(
     if (isMobile) {
       return (
         <div className="dark:bg-neutral-200 p-3 flex mb-4 border-b border-neutral-100 dark:border-neutral-200 last:mb-0 last:border-b-0 transition-colors duration-300">
-          <div className="bg-neutral-100 dark:bg-neutral-200 rounded-full p-2 mr-3 flex items-center justify-center flex-shrink-0 transition-colors duration-300">
+          <div className="bg-neutral-100 dark:bg-neutral-300 rounded-full p-2 mr-3 flex items-center justify-center flex-shrink-0 transition-colors duration-300">
             {getIcon()}
           </div>
           <div className="flex-grow">
             <h3 className="text-lg sm:text-xl font-bold text-neutral-800 dark:text-neutral-600 transition-colors duration-300">
               {venueName}
             </h3>
-            <p className="text-sm sm:text-base text-neutral-600 dark:text-neutral-500 mb-1 transition-colors duration-300">
+            <p className="text-sm sm:text-base text-neutral-600 dark:text-neutral-700 mb-1 transition-colors duration-300">
               {venueAddress}
             </p>
-            <p className="text-sm sm:text-base text-neutral-600 dark:text-neutral-500 mb-3 transition-colors duration-300">
+            <p className="text-sm sm:text-base text-neutral-600 dark:text-neutral-700 mb-3 transition-colors duration-300">
               {eventType} • {eventTime}
             </p>
 
             {/* Buttons for directions and calendar */}
             <div className="flex space-x-2">
               <button
-                className="border border-neutral-300 dark:border-neutral-500 text-neutral-600 dark:text-neutral-400 hover:bg-neutral-100 dark:hover:bg-neutral-700 px-4 py-1 text-sm rounded-md transition-colors duration-300"
+                className="border border-neutral-300 dark:border-neutral-500 text-neutral-600 dark:text-neutral-700 hover:bg-neutral-100 dark:hover:bg-neutral-100 px-4 py-1 text-sm rounded-md transition-colors duration-300"
                 onClick={handleDirections}
               >
                 DIRECTIONS
               </button>
               <button
-                className="border border-neutral-300 dark:border-neutral-500 text-neutral-600 dark:text-neutral-400 hover:bg-neutral-100 dark:hover:bg-neutral-700 px-4 py-1 text-sm rounded-md transition-colors duration-300"
+                className="border border-neutral-300 dark:border-neutral-500 text-neutral-600 dark:text-neutral-700 hover:bg-neutral-100 dark:hover:bg-neutral-100 px-4 py-1 text-sm rounded-md transition-colors duration-300"
                 onClick={handleAddToCalendar}
               >
                 ADD TO CALENDAR
@@ -307,19 +307,19 @@ const VenueCard = memo(
     }
 
     return (
-      <div className="p-4 border-b border-neutral-100 dark:border-neutral-200 last:border-b-0 transition-colors duration-300">
+      <div className="dark:bg-neutral-200 p-4 border-b border-neutral-100 dark:border-neutral-200 last:border-b-0 transition-colors duration-300">
         <div className="flex">
-          <div className="bg-neutral-100 dark:bg-neutral-200 rounded-full p-3 mr-4 flex items-center justify-center flex-shrink-0 transition-colors duration-300">
+          <div className="bg-neutral-100 dark:bg-neutral-300 rounded-full p-3 mr-4 flex items-center justify-center flex-shrink-0 transition-colors duration-300">
             {getIcon()}
           </div>
           <div>
             <h3 className="text-xl md:text-2xl font-bold text-neutral-800 dark:text-neutral-600 transition-colors duration-300">
               {venueName}
             </h3>
-            <p className="text-sm md:text-base text-neutral-600 dark:text-neutral-500 mb-1 transition-colors duration-300">
+            <p className="text-sm md:text-base text-neutral-600 dark:text-neutral-600 mb-1 transition-colors duration-300">
               {venueAddress}
             </p>
-            <p className="text-sm md:text-base text-neutral-600 dark:text-neutral-500 transition-colors duration-300">
+            <p className="text-sm md:text-base text-neutral-600 dark:text-neutral-600 transition-colors duration-300">
               {eventType} • {eventTime}
             </p>
           </div>
@@ -328,13 +328,13 @@ const VenueCard = memo(
         {/* Buttons positioned at the bottom */}
         <div className="mt-4 ml-16 flex space-x-4">
           <button
-            className="border border-neutral-300 dark:border-neutral-500 text-neutral-600 dark:text-neutral-400 hover:bg-neutral-100 dark:hover:bg-neutral-700 px-5 py-1.5 md:px-6 md:py-2 text-sm md:text-base rounded-md transition-colors duration-300"
+            className="border border-neutral-300 dark:border-neutral-500 text-neutral-600 dark:text-neutral-700 hover:bg-neutral-100 dark:hover:bg-neutral-100 px-5 py-1.5 md:px-6 md:py-2 text-sm md:text-base rounded-md transition-colors duration-300"
             onClick={handleDirections}
           >
             DIRECTIONS
           </button>
           <button
-            className="border border-neutral-300 dark:border-neutral-500 text-neutral-600 dark:text-neutral-400 hover:bg-neutral-100 dark:hover:bg-neutral-700 px-5 py-1.5 md:px-6 md:py-2 text-sm md:text-base rounded-md transition-colors duration-300"
+            className="border border-neutral-300 dark:border-neutral-500 text-neutral-600 dark:text-neutral-700 hover:bg-neutral-100 dark:hover:bg-neutral-100 px-5 py-1.5 md:px-6 md:py-2 text-sm md:text-base rounded-md transition-colors duration-300"
             onClick={handleAddToCalendar}
           >
             ADD TO CALENDAR
@@ -418,7 +418,7 @@ const EventInformationAccordion = () => {
               // }`}
               className={`flex items-center justify-between p-4 cursor-pointer ${
                 activeAccordion === day.id
-                  ? "bg-white dark:bg-neutral-200"
+                  ? "bg-neutral-100 "
                   : "bg-white dark:bg-neutral-900 hover:bg-neutral-50 dark:hover:bg-neutral-800"
               } transition-colors duration-300`}
               onClick={() => handleToggle(day.id)}
