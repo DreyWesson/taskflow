@@ -1,4 +1,3 @@
-
 import React, { useState } from 'react';
 import { Outlet, NavLink, useLocation } from 'react-router-dom';
 import { 
@@ -52,19 +51,29 @@ const EventManagementLayout = () => {
     setMobileMenuOpen(!mobileMenuOpen);
   };
   
+  // Custom render for navigation links
+  const getNavLinkClass = ({ isActive }) => {
+    if (isActive) {
+      return 'flex items-center py-3 px-4 w-full bg-primary-50 dark:bg-neutral-200 text-primary-700 dark:text-primary-300 border-r-4 border-primary-700 dark:border-primary-500';
+    }
+    
+    // Default non-active style
+    return 'flex items-center py-3 px-4 w-full text-neutral-900 dark:text-white';
+  };
+  
   return (
-    <div className="flex h-screen bg-gray-100">
+    <div className="flex h-screen bg-neutral-100 dark:bg-neutral-900">
       {/* Sidebar - desktop */}
       <div 
-        className={`hidden md:block bg-white shadow-md transition-all duration-300 ${
+        className={`hidden md:block bg-white dark:bg-neutral-50 shadow-md transition-all duration-300 ${
           sidebarCollapsed ? 'w-20' : 'w-64'
         }`}
       >
         <div className="p-4 flex items-center justify-between">
-          {!sidebarCollapsed && <h1 className="text-xl font-bold text-red-600">Owambe Pro</h1>}
+          {!sidebarCollapsed && <h1 className="text-xl font-bold text-primary-700 dark:text-primary-600">Owambe Pro</h1>}
           <button 
             onClick={toggleSidebar}
-            className="p-1 rounded-full hover:bg-gray-100"
+            className="p-1 rounded-full hover:bg-neutral-100 dark:hover:bg-neutral-200 text-neutral-700 dark:text-neutral-800"
           >
             {sidebarCollapsed ? <ChevronsRight size={20} /> : <ChevronsLeft size={20} />}
           </button>
@@ -76,7 +85,7 @@ const EventManagementLayout = () => {
               <NavLink 
                 to="/owambe" 
                 end
-                className={({ isActive }) => `flex items-center py-3 px-4 w-full ${isActive ? 'bg-red-50 text-red-600 border-r-4 border-red-600' : 'text-gray-700'}`}
+                className={(navData) => getNavLinkClass(navData)}
               >
                 <LayoutGrid size={20} className="flex-shrink-0" />
                 {!sidebarCollapsed && <span className="ml-3">Dashboard</span>}
@@ -85,7 +94,7 @@ const EventManagementLayout = () => {
             <li>
               <NavLink 
                 to="/owambe/editor" 
-                className={({ isActive }) => `flex items-center py-3 px-4 w-full ${isActive ? 'bg-red-50 text-red-600 border-r-4 border-red-600' : 'text-gray-700'}`}
+                className={(navData) => getNavLinkClass(navData)}
               >
                 <Pencil size={20} className="flex-shrink-0" />
                 {!sidebarCollapsed && <span className="ml-3">Editor</span>}
@@ -94,7 +103,7 @@ const EventManagementLayout = () => {
             <li>
               <NavLink 
                 to="/owambe/guests" 
-                className={({ isActive }) => `flex items-center py-3 px-4 w-full ${isActive ? 'bg-red-50 text-red-600 border-r-4 border-red-600' : 'text-gray-700'}`}
+                className={(navData) => getNavLinkClass(navData)}
               >
                 <Users size={20} className="flex-shrink-0" />
                 {!sidebarCollapsed && <span className="ml-3">Guests</span>}
@@ -103,7 +112,7 @@ const EventManagementLayout = () => {
             <li>
               <NavLink 
                 to="/owambe/seating" 
-                className={({ isActive }) => `flex items-center py-3 px-4 w-full ${isActive ? 'bg-red-50 text-red-600 border-r-4 border-red-600' : 'text-gray-700'}`}
+                className={(navData) => getNavLinkClass(navData)}
               >
                 <Calendar size={20} className="flex-shrink-0" />
                 {!sidebarCollapsed && <span className="ml-3">Seating</span>}
@@ -112,7 +121,7 @@ const EventManagementLayout = () => {
             <li>
               <NavLink 
                 to="/owambe/attire" 
-                className={({ isActive }) => `flex items-center py-3 px-4 w-full ${isActive ? 'bg-red-50 text-red-600 border-r-4 border-red-600' : 'text-gray-700'}`}
+                className={(navData) => getNavLinkClass(navData)}
               >
                 <Loader size={20} className="flex-shrink-0" />
                 {!sidebarCollapsed && <span className="ml-3">Aso-ebi</span>}
@@ -121,7 +130,7 @@ const EventManagementLayout = () => {
             <li>
               <NavLink 
                 to="/owambe/vips" 
-                className={({ isActive }) => `flex items-center py-3 px-4 w-full ${isActive ? 'bg-red-50 text-red-600 border-r-4 border-red-600' : 'text-gray-700'}`}
+                className={(navData) => getNavLinkClass(navData)}
               >
                 <Star size={20} className="flex-shrink-0" />
                 {!sidebarCollapsed && <span className="ml-3">VIPs</span>}
@@ -130,7 +139,7 @@ const EventManagementLayout = () => {
             <li>
               <NavLink 
                 to="/owambe/analytics" 
-                className={({ isActive }) => `flex items-center py-3 px-4 w-full ${isActive ? 'bg-red-50 text-red-600 border-r-4 border-red-600' : 'text-gray-700'}`}
+                className={(navData) => getNavLinkClass(navData)}
               >
                 <BarChart2 size={20} className="flex-shrink-0" />
                 {!sidebarCollapsed && <span className="ml-3">Analytics</span>}
@@ -139,7 +148,7 @@ const EventManagementLayout = () => {
             <li>
               <NavLink 
                 to="/owambe/settings" 
-                className={({ isActive }) => `flex items-center py-3 px-4 w-full ${isActive ? 'bg-red-50 text-red-600 border-r-4 border-red-600' : 'text-gray-700'}`}
+                className={(navData) => getNavLinkClass(navData)}
               >
                 <Settings size={20} className="flex-shrink-0" />
                 {!sidebarCollapsed && <span className="ml-3">Settings</span>}
@@ -159,12 +168,12 @@ const EventManagementLayout = () => {
           ></div>
           
           {/* Sidebar */}
-          <div className="fixed inset-y-0 left-0 flex flex-col w-64 bg-white">
+          <div className="fixed inset-y-0 left-0 flex flex-col w-64 bg-white dark:bg-neutral-50">
             <div className="p-4 flex items-center justify-between">
-              <h1 className="text-xl font-bold text-red-600">Owambe Pro</h1>
+              <h1 className="text-xl font-bold text-primary-700 dark:text-primary-600">Owambe Pro</h1>
               <button 
                 onClick={toggleMobileMenu}
-                className="p-1 rounded-full hover:bg-gray-100"
+                className="p-1 rounded-full hover:bg-neutral-100 dark:hover:bg-neutral-200 text-neutral-700 dark:text-neutral-800"
               >
                 <ChevronsLeft size={20} />
               </button>
@@ -177,7 +186,7 @@ const EventManagementLayout = () => {
                     to="/owambe" 
                     end
                     onClick={toggleMobileMenu}
-                    className={({ isActive }) => `flex items-center py-3 px-4 w-full ${isActive ? 'bg-red-50 text-red-600 border-r-4 border-red-600' : 'text-gray-700'}`}
+                    className={(navData) => getNavLinkClass(navData, '')}
                   >
                     <LayoutGrid size={20} className="flex-shrink-0" />
                     <span className="ml-3">Dashboard</span>
@@ -187,7 +196,7 @@ const EventManagementLayout = () => {
                   <NavLink 
                     to="/owambe/editor" 
                     onClick={toggleMobileMenu}
-                    className={({ isActive }) => `flex items-center py-3 px-4 w-full ${isActive ? 'bg-red-50 text-red-600 border-r-4 border-red-600' : 'text-gray-700'}`}
+                    className={(navData) => getNavLinkClass(navData, 'editor')}
                   >
                     <Pencil size={20} className="flex-shrink-0" />
                     <span className="ml-3">Editor</span>
@@ -197,7 +206,7 @@ const EventManagementLayout = () => {
                   <NavLink 
                     to="/owambe/guests" 
                     onClick={toggleMobileMenu}
-                    className={({ isActive }) => `flex items-center py-3 px-4 w-full ${isActive ? 'bg-red-50 text-red-600 border-r-4 border-red-600' : 'text-gray-700'}`}
+                    className={(navData) => getNavLinkClass(navData, 'guests')}
                   >
                     <Users size={20} className="flex-shrink-0" />
                     <span className="ml-3">Guests</span>
@@ -207,7 +216,7 @@ const EventManagementLayout = () => {
                   <NavLink 
                     to="/owambe/seating" 
                     onClick={toggleMobileMenu}
-                    className={({ isActive }) => `flex items-center py-3 px-4 w-full ${isActive ? 'bg-red-50 text-red-600 border-r-4 border-red-600' : 'text-gray-700'}`}
+                    className={(navData) => getNavLinkClass(navData, 'seating')}
                   >
                     <Calendar size={20} className="flex-shrink-0" />
                     <span className="ml-3">Seating</span>
@@ -217,7 +226,7 @@ const EventManagementLayout = () => {
                   <NavLink 
                     to="/owambe/attire" 
                     onClick={toggleMobileMenu}
-                    className={({ isActive }) => `flex items-center py-3 px-4 w-full ${isActive ? 'bg-red-50 text-red-600 border-r-4 border-red-600' : 'text-gray-700'}`}
+                    className={(navData) => getNavLinkClass(navData, 'attire')}
                   >
                     <Loader size={20} className="flex-shrink-0" />
                     <span className="ml-3">Aso-ebi</span>
@@ -227,7 +236,7 @@ const EventManagementLayout = () => {
                   <NavLink 
                     to="/owambe/vips" 
                     onClick={toggleMobileMenu}
-                    className={({ isActive }) => `flex items-center py-3 px-4 w-full ${isActive ? 'bg-red-50 text-red-600 border-r-4 border-red-600' : 'text-gray-700'}`}
+                    className={(navData) => getNavLinkClass(navData, 'vips')}
                   >
                     <Star size={20} className="flex-shrink-0" />
                     <span className="ml-3">VIPs</span>
@@ -237,7 +246,7 @@ const EventManagementLayout = () => {
                   <NavLink 
                     to="/owambe/analytics" 
                     onClick={toggleMobileMenu}
-                    className={({ isActive }) => `flex items-center py-3 px-4 w-full ${isActive ? 'bg-red-50 text-red-600 border-r-4 border-red-600' : 'text-gray-700'}`}
+                    className={(navData) => getNavLinkClass(navData, 'analytics')}
                   >
                     <BarChart2 size={20} className="flex-shrink-0" />
                     <span className="ml-3">Analytics</span>
@@ -247,7 +256,7 @@ const EventManagementLayout = () => {
                   <NavLink 
                     to="/owambe/settings" 
                     onClick={toggleMobileMenu}
-                    className={({ isActive }) => `flex items-center py-3 px-4 w-full ${isActive ? 'bg-red-50 text-red-600 border-r-4 border-red-600' : 'text-gray-700'}`}
+                    className={(navData) => getNavLinkClass(navData, 'settings')}
                   >
                     <Settings size={20} className="flex-shrink-0" />
                     <span className="ml-3">Settings</span>
@@ -262,55 +271,55 @@ const EventManagementLayout = () => {
       {/* Main content */}
       <div className="flex-1 overflow-hidden flex flex-col">
         {/* Header */}
-        <header className="bg-white shadow">
+        <header className="bg-white dark:bg-neutral-50 shadow">
           <div className="flex justify-between items-center px-4 md:px-6 py-4">
             <div className="flex items-center">
               <button 
                 onClick={toggleMobileMenu}
-                className="p-2 rounded-full hover:bg-gray-100 mr-2 md:hidden"
+                className="p-2 rounded-full hover:bg-neutral-100 dark:hover:bg-neutral-200 text-neutral-700 dark:text-neutral-800 mr-2 md:hidden"
               >
                 <Menu size={20} />
               </button>
-              <h2 className="text-xl font-bold">{getTitle()}</h2>
+              <h2 className="text-xl font-bold text-neutral-900 dark:text-neutral-900">{getTitle()}</h2>
             </div>
             <div className="flex items-center space-x-4">
-              <button className="p-2 rounded-full hover:bg-gray-100">
+              <button className="p-2 rounded-full hover:bg-neutral-100 dark:hover:bg-neutral-200 text-neutral-700 dark:text-neutral-800">
                 <Search size={20} />
               </button>
-              <div className="w-8 h-8 bg-gray-200 rounded-full"></div>
+              <div className="w-8 h-8 bg-neutral-200 dark:bg-neutral-300 rounded-full"></div>
             </div>
           </div>
         </header>
         
         {/* Page content */}
-        <main className="flex-1 overflow-y-auto">
+        <main className="flex-1 overflow-y-auto bg-neutral-100 dark:bg-neutral-900">
           <div className="p-4 md:p-6 pb-16 md:pb-6">
             <Outlet />
           </div>
         </main>
         
         {/* Mobile bottom navigation */}
-        <nav className="fixed bottom-0 left-0 right-0 bg-white border-t flex justify-around py-2 z-10 md:hidden">
+        <nav className="fixed bottom-0 left-0 right-0 bg-white dark:bg-neutral-50 border-t border-neutral-100 dark:border-neutral-200 flex justify-around py-2 z-10 md:hidden">
           <NavLink to="/owambe" end className={({ isActive }) => 
-            `flex flex-col items-center ${isActive ? 'text-red-500' : 'text-gray-500'}`
+            `flex flex-col items-center ${isActive ? 'text-primary-700 dark:text-primary-300' : 'text-neutral-700 dark:text-neutral-800'}`
           }>
             <LayoutGrid size={20} />
             <span className="text-xs mt-1">Dashboard</span>
           </NavLink>
           <NavLink to="/owambe/guests" className={({ isActive }) => 
-            `flex flex-col items-center ${isActive ? 'text-red-500' : 'text-gray-500'}`
+            `flex flex-col items-center ${isActive ? 'text-primary-700 dark:text-primary-300' : 'text-neutral-700 dark:text-neutral-800'}`
           }>
             <Users size={20} />
             <span className="text-xs mt-1">Guests</span>
           </NavLink>
           <NavLink to="/owambe/vips" className={({ isActive }) => 
-            `flex flex-col items-center ${isActive ? 'text-red-500' : 'text-gray-500'}`
+            `flex flex-col items-center ${isActive ? 'text-primary-700 dark:text-primary-300' : 'text-neutral-700 dark:text-neutral-800'}`
           }>
             <Star size={20} />
             <span className="text-xs mt-1">VIPs</span>
           </NavLink>
           <NavLink to="/owambe/settings" className={({ isActive }) => 
-            `flex flex-col items-center ${isActive ? 'text-red-500' : 'text-gray-500'}`
+            `flex flex-col items-center ${isActive ? 'text-primary-700 dark:text-primary-300' : 'text-neutral-700 dark:text-neutral-800'}`
           }>
             <Settings size={20} />
             <span className="text-xs mt-1">Settings</span>

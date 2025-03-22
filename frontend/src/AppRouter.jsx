@@ -65,6 +65,8 @@ const AppRouter = () => {
         <Route path="/rsvp" element={<RSVPForm />} />
         <Route path="/detailed" element={<DetailedAttirePreview />} />
         <Route path="/scanner" element={<QRCodeScanner />} />
+
+        
         <Route path="/oporify" element={<OporifyLandingPage />} />
         <Route path="/mgr" element={<SeatingManager2 />} />
         <Route path="/flooring" element={<EnhancedWeddingFloorPlan />} />
