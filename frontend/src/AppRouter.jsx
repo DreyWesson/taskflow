@@ -44,6 +44,7 @@ import AuthContainer from "./components/Authentication";
 import ResetPasswordPage from "./components/Authentication/ResetPasswordPage";
 import { ThemeProvider } from "./contexts/ThemeContext";
 import WeddingAttireCard from "./components/invitation/WeddingAttireCard";
+import CheckinSuccess from "./components/Dashboard/Render/CheckinSuccess";
 
 
 const AppRouter = () => {
@@ -80,6 +81,7 @@ const AppRouter = () => {
 
 
         <Route path="/dump" element={<WeddingAttireCard />} />
+
         {/* <Route path="/owambe" element={<EventManagementLayout />}>
 
         </Route> */}
@@ -94,6 +96,7 @@ const AppRouter = () => {
           <Route path="settings" element={<EventSettings />} />
           <Route path="qrcode" element={<QRCodeScanner2 />} />
           <Route path="manual-check" element={<ManualCheckin />} />
+          <Route path="success" element={<CheckinSuccess />} />
         </Route>
 
         <Route path="/preview" element={<WeddingAttirePreview />} />
