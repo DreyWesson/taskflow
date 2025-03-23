@@ -6,7 +6,7 @@ const ManualEntryButton = ({ onManualEntry, size }) => {
   return (
     <div className={`${isMobile ? 'mx-3 mb-4' : 'mx-4 mb-4'} bg-white rounded-lg ${isMobile ? 'shadow-sm' : 'border border-gray-200'} overflow-hidden`}>
       <button 
-        className="w-full p-3 flex items-center hover:bg-gray-50 transition-colors duration-200"
+        className="w-full p-3 flex items-center hover:bg-gray-50 transition-colors duration-200 dark:bg-neutral-100"
         onClick={onManualEntry}
       >
         <div className="w-10 h-10 bg-gray-100 rounded-full flex items-center justify-center mr-3 shadow-sm">
@@ -14,7 +14,7 @@ const ManualEntryButton = ({ onManualEntry, size }) => {
             <path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3Z"></path>
           </svg>
         </div>
-        <span className={`text-gray-800 ${isMobile ? 'text-sm' : ''}`}>Enter Guest Code Manually</span>
+        <span className={`text-gray-800 dark:text-gray-50 ${isMobile ? 'text-sm' : ''}`}>Enter Guest Code Manually</span>
       </button>
     </div>
   );

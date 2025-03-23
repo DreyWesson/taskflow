@@ -1,3 +1,4 @@
+import { Users } from 'lucide-react';
 import React from 'react';
 
 const StatsCard = ({ checkedIn, expected, size }) => {
@@ -9,8 +10,8 @@ const StatsCard = ({ checkedIn, expected, size }) => {
       <div className={`${isMobile ? 'p-3 grid grid-cols-3 gap-2' : 'p-4 flex justify-around'}`}>
         {/* Checked In Stats */}
         <div className="flex flex-col items-center">
-          <p className={`${isMobile ? 'text-xs' : 'text-sm'} text-gray-500`}>Checked In</p>
-          <div className={`${isMobile ? 'w-8 h-8 my-1' : 'w-12 h-12 my-2'} bg-gray-100 rounded-full flex items-center justify-center`}>
+          <p className={`${isMobile ? 'text-xs' : 'text-sm'} text-neutral-500 dark:text-neutral-900`}>Checked In</p>
+          <div className={`${isMobile ? 'w-8 h-8 my-1' : 'w-12 h-12 my-2'} bg-neutral-100 dark:bg-neutral-300 rounded-full flex items-center justify-center`}>
             <span className={`text-gray-700 ${isMobile ? 'text-sm' : ''}`}>✓</span>
           </div>
           <p className={`${isMobile ? 'text-lg' : 'text-2xl'} font-bold`}>{checkedIn}</p>
@@ -18,16 +19,16 @@ const StatsCard = ({ checkedIn, expected, size }) => {
         
         {/* Expected Stats */}
         <div className="flex flex-col items-center">
-          <p className={`${isMobile ? 'text-xs' : 'text-sm'} text-gray-500`}>Expected</p>
-          <div className={`${isMobile ? 'w-8 h-8 my-1' : 'w-12 h-12 my-2'} bg-gray-100 rounded-full flex items-center justify-center`}>
-            <span className={`text-gray-700 ${isMobile ? 'text-sm' : ''}`}>👥</span>
+          <p className={`${isMobile ? 'text-xs' : 'text-sm'} text-neutral-500 dark:text-neutral-900`}>Expected</p>
+          <div className={`${isMobile ? 'w-8 h-8 my-1' : 'w-12 h-12 my-2'} bg-neutral-100 dark:bg-neutral-300 rounded-full flex items-center justify-center`}>
+            <span className={`text-gray-700 ${isMobile ? 'text-sm' : ''}`}><Users/></span>
           </div>
           <p className={`${isMobile ? 'text-lg' : 'text-2xl'} font-bold`}>{expected}</p>
         </div>
         
         {/* Progress Stats */}
         <div className="flex flex-col items-center">
-          <p className={`${isMobile ? 'text-xs' : 'text-sm'} text-gray-500`}>Progress</p>
+          <p className={`${isMobile ? 'text-xs' : 'text-sm'} text-neutral-500 dark:text-neutral-900`}>Progress</p>
           <div className={`${isMobile ? 'w-8 h-8 my-1' : 'w-12 h-12 my-2'} flex items-center justify-center`}>
             <div className={`${isMobile ? 'w-8 h-8' : 'w-12 h-12'} relative`}>
               <svg viewBox="0 0 36 36" className={`${isMobile ? 'w-8 h-8' : 'w-12 h-12'}`}>
