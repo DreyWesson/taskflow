@@ -743,7 +743,8 @@
 // };
 
 // export default EventManagementLayout;
-import React, { useState, useEffect } from "react";
+
+import React, { useState, useEffect, useRef } from "react";
 import { Outlet, NavLink, useLocation } from "react-router-dom";
 import {
   Calendar,
@@ -786,15 +787,30 @@ const EventManagementLayout = () => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [isLoaded, setIsLoaded] = useState(false);
   const [themeMenuOpen, setThemeMenuOpen] = useState(false);
-
+  
   const location = useLocation();
   const currentPath = location.pathname.split("/")[2] || ""; // Get the part after '/owambe/'
+  const themeMenuRef = useRef(null);
 
   // Set loaded state after initial render to prevent initial animation flicker
   useEffect(() => {
     const timer = setTimeout(() => setIsLoaded(true), 50);
     return () => clearTimeout(timer);
   }, []);
+
+  // Close theme menu when clicking outside
+  useEffect(() => {
+    const handleClickOutside = (event) => {
+      if (themeMenuRef.current && !themeMenuRef.current.contains(event.target)) {
+        setThemeMenuOpen(false);
+      }
+    };
+
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+    };
+  }, [themeMenuRef]);
 
   // Function to get the title based on current path
   const getTitle = () => {
@@ -833,21 +849,6 @@ const EventManagementLayout = () => {
     setThemeMenuOpen(!themeMenuOpen);
   };
 
-  // Close theme menu when clicking outside
-  useEffect(() => {
-    const handleClickOutside = (event) => {
-      const themeMenuElement = document.getElementById('theme-menu');
-      if (themeMenuElement && !themeMenuElement.contains(event.target)) {
-        setThemeMenuOpen(false);
-      }
-    };
-
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => {
-      document.removeEventListener('mousedown', handleClickOutside);
-    };
-  }, []);
-
   // Theme options
   const themeOptions = [
     { id: availableThemes.DEFAULT, name: "Default", color: "#6b7280" }, // Default gray
@@ -856,6 +857,16 @@ const EventManagementLayout = () => {
     { id: availableThemes.GREEN, name: "Green", color: "#16a34a" },    // Green
     { id: availableThemes.RED, name: "Red", color: "#dc2626" },        // Red
   ];
+
+  // Function to safely change theme
+  const handleThemeChange = (newTheme) => {
+    console.log("Changing theme to:", newTheme);
+    // Use setTimeout to ensure the state change happens after the current render cycle
+    setTimeout(() => {
+      setColorTheme(newTheme);
+    }, 0);
+    setThemeMenuOpen(false);
+  };
 
   // Custom render for navigation links
   const getNavLinkClass = ({ isActive }) => {
@@ -948,6 +959,122 @@ const EventManagementLayout = () => {
       },
     },
   };
+
+  // Theme controls component to maintain consistency
+  const ThemeControls = ({ isMobile = false, collapsed = false }) => (
+    <div className="mt-auto px-4 mb-6" ref={themeMenuRef}>
+      <div className="relative">
+        {/* Theme selection dropdown - visible only when sidebar is expanded */}
+        {(!collapsed || isMobile) && (
+          <div className="mb-2">
+            <motion.button
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              className={`flex items-center justify-between w-full p-2 rounded-lg text-sm
+                ${
+                  themeMenuOpen
+                    ? "bg-primary-50 dark:bg-neutral-200 text-primary-700 dark:text-primary-300"
+                    : "hover:bg-neutral-100 dark:hover:bg-neutral-200 text-neutral-700 dark:text-neutral-800"
+                }`}
+              onClick={toggleThemeMenu}
+            >
+              <div className="flex items-center">
+                <Palette size={18} className="mr-2" />
+                <span>Theme</span>
+              </div>
+              <ChevronDown
+                size={16}
+                className={`transition-transform ${
+                  themeMenuOpen ? "rotate-180" : ""
+                }`}
+              />
+            </motion.button>
+
+            <AnimatePresence>
+              {themeMenuOpen && (
+                <motion.div
+                  initial={{ opacity: 0, y: -10, height: 0 }}
+                  animate={{ opacity: 1, y: 0, height: "auto" }}
+                  exit={{ opacity: 0, y: -10, height: 0 }}
+                  transition={{ duration: 0.2 }}
+                  className="mt-1 py-1 bg-white dark:bg-neutral-800 rounded-md shadow-md"
+                >
+                  {themeOptions.map((option) => (
+                    <button
+                      key={option.id}
+                      onClick={() => handleThemeChange(option.id)}
+                      className={`
+                        flex items-center w-full px-3 py-2 text-sm
+                        ${theme === option.id ? "bg-neutral-100 dark:bg-neutral-700" : ""}
+                        hover:bg-neutral-100 dark:hover:bg-neutral-200 transition-colors
+                        text-neutral-700 dark:text-neutral-900
+                      `}
+                    >
+                      <span
+                        className="inline-block w-3 h-3 mr-2 rounded-full"
+                        style={{ backgroundColor: option.color }}
+                      />
+                      <span>{option.name}</span>
+                      {theme === option.id && (
+                        <span className="ml-auto text-primary-600 dark:text-primary-400">✓</span>
+                      )}
+                    </button>
+                  ))}
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </div>
+        )}
+
+        {/* Dark mode toggle - always visible */}
+        <motion.button
+          whileTap={{ scale: 0.95 }}
+          onClick={toggleDarkMode}
+          className={`flex items-center py-2 px-3 rounded-lg transition-colors w-full
+            ${
+              collapsed && !isMobile
+                ? "justify-center"
+                : "justify-between"
+            }
+            hover:bg-neutral-100 dark:hover:bg-neutral-200
+            text-neutral-700 dark:text-neutral-800
+          `}
+          aria-label={isDarkMode ? "Switch to light mode" : "Switch to dark mode"}
+        >
+          {isDarkMode ? (
+            <>
+              <Sun size={18} className="flex-shrink-0" />
+              {(!collapsed || isMobile) && (
+                <motion.span
+                  initial={isMobile ? null : { opacity: 0 }}
+                  animate={isMobile ? null : { opacity: 1 }}
+                  exit={isMobile ? null : { opacity: 0 }}
+                  className="text-sm ml-2 flex-grow text-left"
+                >
+                  Light Mode
+                </motion.span>
+              )}
+            </>
+          ) : (
+            <>
+              <Moon size={18} className="flex-shrink-0" />
+              {(!collapsed || isMobile) && (
+                <motion.span
+                  initial={isMobile ? null : { opacity: 0 }}
+                  animate={isMobile ? null : { opacity: 1 }}
+                  exit={isMobile ? null : { opacity: 0 }}
+                  className="text-sm ml-2 flex-grow text-left"
+                >
+                  Dark Mode
+                </motion.span>
+              )}
+            </>
+          )}
+        </motion.button>
+      </div>
+    </div>
+  );
 
   // Common sidebar content to reuse in desktop and mobile
   const SidebarContent = ({ isMobile = false }) => (
@@ -1067,122 +1194,8 @@ const EventManagementLayout = () => {
         ))}
       </ul>
 
-      {/* Theme controls at the bottom of the sidebar */}
-      <div className="mt-auto mb-6 px-4">
-        <div id="theme-menu" className="relative">
-          {/* Theme selection dropdown - visible only when sidebar is expanded */}
-          {(!sidebarCollapsed || isMobile) && (
-            <div className="mb-2">
-              <motion.button
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-                className={`flex items-center justify-between w-full p-2 rounded-lg text-sm
-                  ${
-                    themeMenuOpen
-                      ? "bg-primary-50 dark:bg-neutral-200 text-primary-700 dark:text-primary-300"
-                      : "hover:bg-neutral-100 dark:hover:bg-neutral-200 text-neutral-700 dark:text-neutral-800"
-                  }`}
-                onClick={toggleThemeMenu}
-              >
-                <div className="flex items-center">
-                  <Palette size={18} className="mr-2" />
-                  <span>Theme</span>
-                </div>
-                <ChevronDown
-                  size={16}
-                  className={`transition-transform ${
-                    themeMenuOpen ? "rotate-180" : ""
-                  }`}
-                />
-              </motion.button>
-
-              <AnimatePresence>
-                {themeMenuOpen && (
-                  <motion.div
-                    initial={{ opacity: 0, y: -10, height: 0 }}
-                    animate={{ opacity: 1, y: 0, height: "auto" }}
-                    exit={{ opacity: 0, y: -10, height: 0 }}
-                    transition={{ duration: 0.2 }}
-                    className="mt-1 py-1 bg-white dark:bg-neutral-800 rounded-md shadow-md"
-                  >
-                    {themeOptions.map((option) => (
-                      <button
-                        key={option.id}
-                        onClick={() => {
-                          setColorTheme(option.id);
-                          setThemeMenuOpen(false);
-                        }}
-                        className={`
-                          flex items-center w-full px-3 py-2 text-sm
-                          ${theme === option.id ? "bg-neutral-100 dark:bg-neutral-400" : ""}
-                          hover:bg-neutral-100 dark:hover:bg-neutral-200 transition-colors
-                          text-neutral-700 dark:text-neutral-900
-                        `}
-                      >
-                        <span
-                          className="inline-block w-3 h-3 mr-2 rounded-full"
-                          style={{ backgroundColor: option.color }}
-                        />
-                        <span>{option.name}</span>
-                        {theme === option.id && (
-                          <span className="ml-auto text-primary-600 dark:text-primary-400">✓</span>
-                        )}
-                      </button>
-                    ))}
-                  </motion.div>
-                )}
-              </AnimatePresence>
-            </div>
-          )}
-
-          {/* Dark mode toggle - always visible */}
-          <motion.button
-            whileTap={{ scale: 0.95 }}
-            onClick={toggleDarkMode}
-            className={`flex items-center py-2 px-3 rounded-lg transition-colors w-full
-              ${
-                sidebarCollapsed && !isMobile
-                  ? "justify-center"
-                  : "justify-between"
-              }
-              hover:bg-neutral-100 dark:hover:bg-neutral-200
-              text-neutral-700 dark:text-neutral-800
-            `}
-            aria-label={isDarkMode ? "Switch to light mode" : "Switch to dark mode"}
-          >
-            {isDarkMode ? (
-              <>
-                <Sun size={18} className="flex-shrink-0" />
-                {(!sidebarCollapsed || isMobile) && (
-                  <motion.span
-                    initial={isMobile ? null : { opacity: 0 }}
-                    animate={isMobile ? null : { opacity: 1 }}
-                    exit={isMobile ? null : { opacity: 0 }}
-                    className="text-sm ml-2 flex-grow text-left"
-                  >
-                    Light Mode
-                  </motion.span>
-                )}
-              </>
-            ) : (
-              <>
-                <Moon size={18} className="flex-shrink-0" />
-                {(!sidebarCollapsed || isMobile) && (
-                  <motion.span
-                    initial={isMobile ? null : { opacity: 0 }}
-                    animate={isMobile ? null : { opacity: 1 }}
-                    exit={isMobile ? null : { opacity: 0 }}
-                    className="text-sm ml-2 flex-grow text-left"
-                  >
-                    Dark Mode
-                  </motion.span>
-                )}
-              </>
-            )}
-          </motion.button>
-        </div>
-      </div>
+      {/* Theme controls */}
+      <ThemeControls isMobile={isMobile} collapsed={sidebarCollapsed} />
     </>
   );
 

@@ -835,7 +835,7 @@ const QRCodeScanner = () => {
         )}
       </div>
 
-      <ManualEntryButton onManualEntry={handleManualEntry} size="small" />
+      <ManualEntryButton onManualEntry={handleManualEntry} size="medium" variant="card"  />
       <div className="mx-3 mb-4">
         <GuestList guests={guests} />
       </div>

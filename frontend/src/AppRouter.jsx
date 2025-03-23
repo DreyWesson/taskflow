@@ -93,7 +93,14 @@ const AppRouter = () => {
           {/* <Route path="/owambe" element={<EventManagementLayout />}>
 
         </Route> */}
-          <Route path="/owambe" element={<EventManagementLayout />}>
+          <Route
+            path="/owambe"
+            element={
+              <ManualCheckInProvider>
+                <EventManagementLayout />
+              </ManualCheckInProvider>
+            }
+          >
             <Route index element={<EventDashboard />} />
             <Route path="editor" element={<EventEditor />} />
             <Route path="guests" element={<EventGuests />} />
@@ -102,14 +109,7 @@ const AppRouter = () => {
             <Route path="vips" element={<EventVIPs />} />
             <Route path="analytics" element={<EventAnalytics />} />
             <Route path="settings" element={<EventSettings />} />
-            <Route
-              path="qrcode"
-              element={
-                <ManualCheckInProvider>
-                  <QRCodeScanner2 />
-                </ManualCheckInProvider>
-              }
-            />
+            <Route path="qrcode" element={<QRCodeScanner2 />} />
             <Route path="manual-check" element={<ManualCheckin />} />
             <Route path="success" element={<CheckinSuccess />} />
             <Route path="floor-plan" element={<EnhancedWeddingFloorPlan />} />

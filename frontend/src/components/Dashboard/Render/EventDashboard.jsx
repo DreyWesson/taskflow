@@ -297,6 +297,9 @@ import {
 } from 'lucide-react';
 import useEventDashboard from '../../../hooks/useEventDashboard';
 import { useNavigate } from 'react-router-dom';
+import { useManualCheckIn } from '../../../hooks/useManualCheckIn';
+import ManualEntryButton from '../Scanner/ManualEntryButton';
+import { guestArray } from '../../../../utils/seedData';
 
 const EventDashboard = () => {
   const navigate = useNavigate();
@@ -381,6 +384,14 @@ const EventDashboard = () => {
       }
     ]
   } = useEventDashboard() || {};
+  const { openManualCheckIn } = useManualCheckIn();
+
+  const handleManualEntry = () => {
+    openManualCheckIn(guestArray, (updatedGuests) => {
+      // Handle updated guests...
+      // setGuests(updatedGuests);
+    });
+  };
 
   return (
     <div>
@@ -454,10 +465,11 @@ const EventDashboard = () => {
             <Search size={20} className="mr-2 text-neutral-600 dark:text-neutral-500" />
             <span className="text-neutral-800 dark:text-neutral-700">Scan QR Code</span>
           </button>
-          <button className="flex items-center justify-center bg-neutral-100 dark:bg-neutral-200 p-4 rounded-lg hover:bg-neutral-200 dark:hover:bg-neutral-300 transition" onClick={getManualCheckIn}>
+          {/* <button className="flex items-center justify-center bg-neutral-100 dark:bg-neutral-200 p-4 rounded-lg hover:bg-neutral-200 dark:hover:bg-neutral-300 transition" onClick={getManualCheckIn}>
             <UserCheck size={20} className="mr-2 text-neutral-600 dark:text-neutral-500" />
             <span className="text-neutral-800 dark:text-neutral-700">Manual Check-in</span>
-          </button>
+          </button> */}
+          <ManualEntryButton onManualEntry={handleManualEntry} size="small" variant="simple"/>
         </div>
       </div>
       
