@@ -1,5 +1,64 @@
+// // src/components/core/EditModals/Modal.jsx
+// import React, { useEffect } from 'react';
+
+// export const Modal = ({ isOpen, onClose, title, children }) => {
+//   // Close modal when Escape key is pressed
+//   useEffect(() => {
+//     const handleEscKey = (event) => {
+//       if (event.key === 'Escape' && isOpen) {
+//         onClose();
+//       }
+//     };
+    
+//     document.addEventListener('keydown', handleEscKey);
+    
+//     return () => {
+//       document.removeEventListener('keydown', handleEscKey);
+//     };
+//   }, [isOpen, onClose]);
+  
+//   // Don't render anything if modal is not open
+//   if (!isOpen) return null;
+  
+//   // Prevent clicks in the modal from closing it
+//   const stopPropagation = (e) => {
+//     e.stopPropagation();
+//   };
+  
+//   return (
+//     <div 
+//       className="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4"
+//       onClick={onClose}
+//     >
+//       <div 
+//         className="bg-white rounded-lg w-full max-w-md shadow-xl"
+//         onClick={stopPropagation}
+//       >
+//         <div className="flex justify-between items-center border-b border-gray-200 px-6 py-4">
+//           <h2 className="text-xl font-semibold text-gray-800">{title}</h2>
+//           <button 
+//             onClick={onClose}
+//             className="text-gray-400 hover:text-gray-600 focus:outline-none"
+//           >
+//             <svg className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+//               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+//             </svg>
+//           </button>
+//         </div>
+        
+//         <div className="px-6 py-4">
+//           {children}
+//         </div>
+//       </div>
+//     </div>
+//   );
+// };
+
+// export default Modal;
+
 // src/components/core/EditModals/Modal.jsx
 import React, { useEffect } from 'react';
+import { createPortal } from 'react-dom';
 
 export const Modal = ({ isOpen, onClose, title, children }) => {
   // Close modal when Escape key is pressed
@@ -11,32 +70,32 @@ export const Modal = ({ isOpen, onClose, title, children }) => {
     };
     
     document.addEventListener('keydown', handleEscKey);
-    
     return () => {
       document.removeEventListener('keydown', handleEscKey);
     };
   }, [isOpen, onClose]);
-  
+
   // Don't render anything if modal is not open
   if (!isOpen) return null;
-  
+
   // Prevent clicks in the modal from closing it
   const stopPropagation = (e) => {
     e.stopPropagation();
   };
-  
-  return (
-    <div 
+
+  // Create the modal content
+  const modalContent = (
+    <div
       className="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4"
       onClick={onClose}
     >
-      <div 
+      <div
         className="bg-white rounded-lg w-full max-w-md shadow-xl"
         onClick={stopPropagation}
       >
         <div className="flex justify-between items-center border-b border-gray-200 px-6 py-4">
           <h2 className="text-xl font-semibold text-gray-800">{title}</h2>
-          <button 
+          <button
             onClick={onClose}
             className="text-gray-400 hover:text-gray-600 focus:outline-none"
           >
@@ -45,13 +104,13 @@ export const Modal = ({ isOpen, onClose, title, children }) => {
             </svg>
           </button>
         </div>
-        
-        <div className="px-6 py-4">
-          {children}
-        </div>
+        <div className="px-6 py-4">{children}</div>
       </div>
     </div>
   );
+
+  // Use React Portal to append the modal to the end of the document body
+  return createPortal(modalContent, document.body);
 };
 
 export default Modal;

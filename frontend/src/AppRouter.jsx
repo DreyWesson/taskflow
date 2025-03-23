@@ -47,6 +47,7 @@ import WeddingAttireCard from "./components/invitation/WeddingAttireCard";
 import CheckinSuccess from "./components/Dashboard/Render/CheckinSuccess";
 import EventChecklist from "./components/Dashboard/Render/CheckList";
 import EventAttire from "./components/Dashboard/Render/EventAttire";
+import { ManualCheckInProvider } from "./hooks/useManualCheckIn";
 
 const AppRouter = () => {
   return (
@@ -101,7 +102,14 @@ const AppRouter = () => {
             <Route path="vips" element={<EventVIPs />} />
             <Route path="analytics" element={<EventAnalytics />} />
             <Route path="settings" element={<EventSettings />} />
-            <Route path="qrcode" element={<QRCodeScanner2 />} />
+            <Route
+              path="qrcode"
+              element={
+                <ManualCheckInProvider>
+                  <QRCodeScanner2 />
+                </ManualCheckInProvider>
+              }
+            />
             <Route path="manual-check" element={<ManualCheckin />} />
             <Route path="success" element={<CheckinSuccess />} />
             <Route path="floor-plan" element={<EnhancedWeddingFloorPlan />} />

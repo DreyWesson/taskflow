@@ -61,4 +61,49 @@ const eventSeedData = [
   },
 ];
 
-export { eventSeedData };
+const guestArray = [
+  {
+    id: 1,
+    name: "John & Jane Smith",
+    table: "Table 4",
+    status: "checked-in",
+    code: "GUEST001",
+  },
+  {
+    id: 2,
+    name: "David Johnson",
+    table: "Table 2",
+    status: "checked-in",
+    code: "GUEST002",
+  },
+  {
+    id: 3,
+    name: "Sarah Williams",
+    table: "Table 1",
+    status: "expected",
+    code: "GUEST003",
+  },
+  {
+    id: 4,
+    name: "Michael Brown",
+    table: "Table 3",
+    status: "expected",
+    code: "GUEST004",
+  },
+  {
+    id: 5,
+    name: "Jennifer Davis",
+    table: "Table 5",
+    status: "expected",
+    code: "GUEST005",
+  },
+  {
+    id: 6,
+    name: "Robert Wilson",
+    table: "Table 2",
+    status: "checked-in",
+    code: "GUEST006",
+  },
+]
+
+export { eventSeedData, guestArray };
