@@ -45,6 +45,7 @@ import ResetPasswordPage from "./components/Authentication/ResetPasswordPage";
 import { ThemeProvider } from "./contexts/ThemeContext";
 import WeddingAttireCard from "./components/invitation/WeddingAttireCard";
 import CheckinSuccess from "./components/Dashboard/Render/CheckinSuccess";
+import EventChecklist from "./components/Dashboard/Render/CheckList";
 
 
 const AppRouter = () => {
@@ -70,12 +71,12 @@ const AppRouter = () => {
         
         <Route path="/oporify" element={<OporifyLandingPage />} />
         <Route path="/mgr" element={<SeatingManager2 />} />
-        <Route path="/flooring" element={<EnhancedWeddingFloorPlan />} />
         <Route path="/floor" element={<WeddingFloorPlan />} />
         <Route path="/sm" element={<SM />} />
         <Route path="/test" element={<ExpenseTracker />} />
         <Route path="/test2" element={<ExpenseTrackers />} />
         {/* <Route path="/test3" element={<AuthContainer />} /> */}
+        <Route path="/test4" element={<EventChecklist />} />
         
 
 
@@ -97,6 +98,7 @@ const AppRouter = () => {
           <Route path="qrcode" element={<QRCodeScanner2 />} />
           <Route path="manual-check" element={<ManualCheckin />} />
           <Route path="success" element={<CheckinSuccess />} />
+          <Route path="floor-plan" element={<EnhancedWeddingFloorPlan />} />
         </Route>
 
         <Route path="/preview" element={<WeddingAttirePreview />} />
