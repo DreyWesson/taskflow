@@ -1,6 +1,6 @@
 export { default as EventManagementLayout } from './EventManagementLayout';
 export { default as EventDashboard } from './EventDashboard'; 
-export { default as EventEditor } from './EventEditor';
+export { default as EventEditor } from './Editor/EventEditor';
 export { default as EventGuests } from './EventGuests';
 export { default as EventSeating } from './EventSeating';
 export { default as EventAsoEbi } from './EventAttire';

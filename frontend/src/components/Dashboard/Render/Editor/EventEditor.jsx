@@ -1,9 +1,9 @@
 import React, { useState, useEffect, useRef, createContext } from "react";
-import BackgroundCarousel from "../../invitation/BackgroundCarousel";
-import Header from "../../invitation/Header";
-import DesktopNavigation from "../../invitation/DesktopNavigation";
-import BottomNavBar from "../../invitation/BottomNavBar";
-import ContentOverlay from "../../invitation/ContentOverlay";
+import BackgroundCarousel from "../../../invitation/BackgroundCarousel";
+import Header from "../../../invitation/Header";
+import DesktopNavigation from "../../../invitation/DesktopNavigation";
+import BottomNavBar from "../../../invitation/BottomNavBar";
+import ContentOverlay from "../../../invitation/ContentOverlay";
 import "./editorStyles.css";
 import MobileEventEditor from "./MobileWeddingEditor";
 
@@ -151,9 +151,6 @@ const EventEditorIN = () => {
       default: return "";
     }
   };
-
-  if (true) return <MobileEventEditor/>
-  // if (true) return <MobileEventEditor/>
 
   return (
     <div className={`flex h-screen bg-neutral-100 dark:bg-neutral-50 ${getThemeClass()}`}>

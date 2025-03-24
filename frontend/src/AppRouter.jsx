@@ -48,6 +48,7 @@ import CheckinSuccess from "./components/Dashboard/Render/CheckinSuccess";
 import EventChecklist from "./components/Dashboard/Render/CheckList";
 import EventAttire from "./components/Dashboard/Render/EventAttire";
 import { ManualCheckInProvider } from "./hooks/useManualCheckIn";
+import WeddingEditorContainer from "./components/Dashboard/Render/Editor/WeddingEditorContainer";
 
 const AppRouter = () => {
   return (
@@ -102,7 +103,9 @@ const AppRouter = () => {
             }
           >
             <Route index element={<EventDashboard />} />
-            <Route path="editor" element={<EventEditor />} />
+            {/* <Route path="editor" element={<EventEditor />} /> */}
+            <Route path="editor" element={<WeddingEditorContainer />} />
+
             <Route path="guests" element={<EventGuests />} />
             <Route path="seating" element={<Seating />} />
             <Route path="attire" element={<EventAsoEbi />} />

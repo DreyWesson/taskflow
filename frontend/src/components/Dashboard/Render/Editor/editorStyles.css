@@ -1,0 +1,290 @@
+.device-frame-container {
+   width: 100%;
+   height: 100%;
+   position: relative;
+ }
+
+ .device-frame-container .bottom-nav-wrapper {
+   position: absolute;
+   bottom: 20px;
+   left: 50%;
+   transform: translateX(-50%);
+   width: 90%;
+   z-index: 50;
+ }
+
+ .preview-container {
+    position: relative;
+    width: 100%;
+    height: 100%;
+  }
+  
+  .desktop-nav-container {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    z-index: 10;
+  }
+
+  /* Additional tablet-specific styles */
+
+/* Device frame styling */
+.tablet-frame {
+  position: relative;
+  border-radius: 24px;
+  overflow: hidden;
+  box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.3);
+  border: 8px solid #333;
+  background-color: #000;
+}
+
+/* Animation for preview header fade */
+.preview-header-fade-enter {
+  opacity: 0;
+  transform: translateY(-100%);
+}
+
+.preview-header-fade-enter-active {
+  opacity: 1;
+  transform: translateY(0);
+  transition: opacity 300ms, transform 300ms;
+}
+
+.preview-header-fade-exit {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.preview-header-fade-exit-active {
+  opacity: 0;
+  transform: translateY(-100%);
+  transition: opacity 300ms, transform 300ms;
+}
+
+/* Tablet-specific layout adjustments */
+@media (min-width: 768px) and (max-width: 1199px) {
+  .editor-tabs {
+    display: flex;
+    overflow-x: auto;
+    scrollbar-width: none; /* Firefox */
+  }
+  
+  .editor-tabs::-webkit-scrollbar {
+    display: none; /* Chrome, Safari, Edge */
+  }
+  
+  .tab-button {
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  
+  /* Better touch targets for tablet */
+  .form-control {
+    min-height: 48px;
+  }
+  
+  .color-swatch {
+    width: 40px;
+    height: 40px;
+  }
+  
+  /* Split view enhancements */
+  .split-view-container {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1px;
+    background-color: #e5e7eb;
+  }
+  
+  .split-view-editor {
+    background-color: white;
+    overflow-y: auto;
+  }
+  
+  .split-view-preview {
+    background-color: #f9fafb;
+    display: flex;
+    flex-direction: column;
+  }
+  
+  /* Preview device scaling */
+  .tablet-preview-container {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  
+  .device-scale-control {
+    position: absolute;
+    bottom: 16px;
+    right: 16px;
+    background-color: rgba(0, 0, 0, 0.7);
+    border-radius: 24px;
+    padding: 4px 12px;
+    color: white;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    z-index: 50;
+  }
+}
+
+/* Theme color variants */
+.theme-blue .primary-button {
+  background-color: #3b82f6;
+}
+
+.theme-purple .primary-button {
+  background-color: #8b5cf6;
+}
+
+.theme-green .primary-button {
+  background-color: #10b981;
+}
+
+.theme-red .primary-button {
+  background-color: #ef4444;
+}
+
+/* Animation for section transitions */
+.section-enter {
+  opacity: 0;
+  transform: translateY(10px);
+}
+
+.section-enter-active {
+  opacity: 1;
+  transform: translateY(0);
+  transition: opacity 300ms, transform 300ms;
+}
+
+.section-exit {
+  opacity: 1;
+}
+
+.section-exit-active {
+  opacity: 0;
+  transition: opacity 300ms;
+}
+
+/* Enhanced form controls for tablet */
+.input-group {
+  position: relative;
+  margin-bottom: 16px;
+}
+
+.input-group label {
+  position: absolute;
+  top: -10px;
+  left: 10px;
+  background-color: white;
+  padding: 0 6px;
+  font-size: 12px;
+  color: #6b7280;
+  pointer-events: none;
+  transition: all 0.2s ease;
+}
+
+.input-group input:focus + label,
+.input-group textarea:focus + label {
+  color: #3b82f6;
+}
+
+.input-group input,
+.input-group textarea {
+  width: 100%;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+  padding: 12px;
+  font-size: 16px;
+  transition: border-color 0.2s ease;
+}
+
+.input-group input:focus,
+.input-group textarea:focus {
+  border-color: #3b82f6;
+  outline: none;
+  box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.2);
+}
+
+/* Tooltip styles */
+.tooltip {
+  position: relative;
+  display: inline-block;
+}
+
+.tooltip .tooltip-text {
+  visibility: hidden;
+  width: 120px;
+  background-color: rgba(0, 0, 0, 0.8);
+  color: #fff;
+  text-align: center;
+  border-radius: 6px;
+  padding: 5px;
+  position: absolute;
+  z-index: 1;
+  bottom: 125%;
+  left: 50%;
+  transform: translateX(-50%);
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+
+.tooltip:hover .tooltip-text {
+  visibility: visible;
+  opacity: 1;
+}
+
+/* Floating action button for quick access */
+.floating-action-button {
+  position: fixed;
+  bottom: 24px;
+  right: 24px;
+  width: 56px;
+  height: 56px;
+  border-radius: 28px;
+  background-color: #3b82f6;
+  color: white;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+  cursor: pointer;
+  z-index: 100;
+  transition: all 0.2s ease;
+}
+
+.floating-action-button:hover {
+  transform: scale(1.05);
+  box-shadow: 0 6px 8px rgba(0, 0, 0, 0.15);
+}
+
+/* Device frame enhancements */
+.device-notch {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 150px;
+  height: 25px;
+  background-color: #222;
+  border-bottom-left-radius: 14px;
+  border-bottom-right-radius: 14px;
+  z-index: 60;
+}
+
+.device-home-button {
+  position: absolute;
+  bottom: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.2);
+  z-index: 60;
+}
