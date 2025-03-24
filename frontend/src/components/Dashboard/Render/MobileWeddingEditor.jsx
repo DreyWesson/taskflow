@@ -1242,13 +1242,28 @@ const MobileEventEditor = () => {
   };
 
   // Switch to preview tab
+  //   const showPreview = () => {
+  //     setActiveTab("preview");
+  //   };
+
+  //   // Switch back to edit tab
+  //   const backToEdit = () => {
+  //     setActiveTab("edit");
+  //   };
+  // Switch to preview tab
   const showPreview = () => {
     setActiveTab("preview");
+    // Initialize header visibility when entering preview mode
+    setIsPreviewHeaderVisible(true);
   };
 
   // Switch back to edit tab
   const backToEdit = () => {
     setActiveTab("edit");
+    // Clean up any timeouts when leaving preview mode
+    if (previewScrollTimeoutRef.current) {
+      clearTimeout(previewScrollTimeoutRef.current);
+    }
   };
 
   // Generate theme class based on selected theme
@@ -1267,64 +1282,125 @@ const MobileEventEditor = () => {
     }
   };
 
+  // State to control preview header visibility
+  const [isPreviewHeaderVisible, setIsPreviewHeaderVisible] = useState(true);
+  const previewScrollTimeoutRef = useRef(null);
+  const lastScrollTimeRef = useRef(0);
+  const previewContentRef = useRef(null);
+
+  // Handle preview scrolling to show/hide header
+  const handlePreviewScroll = () => {
+    // Always show header initially when user scrolls
+    setIsPreviewHeaderVisible(true);
+    lastScrollTimeRef.current = Date.now();
+
+    // Clear any existing timeout
+    if (previewScrollTimeoutRef.current) {
+      clearTimeout(previewScrollTimeoutRef.current);
+    }
+
+    // Set timeout to hide header after scrolling stops
+    previewScrollTimeoutRef.current = setTimeout(() => {
+      // Only hide the header if it's been at least 1.5 seconds since last scroll
+      if (Date.now() - lastScrollTimeRef.current >= 1500) {
+        setIsPreviewHeaderVisible(false);
+      }
+    }, 1500);
+  };
+
+  // Set up and clean up scroll listener for preview mode
+  useEffect(() => {
+    if (activeTab === "preview" && previewContentRef.current) {
+      previewContentRef.current.addEventListener(
+        "scroll",
+        handlePreviewScroll,
+        { passive: true }
+      );
+
+      // Show header by default when entering preview mode
+      setIsPreviewHeaderVisible(true);
+
+      return () => {
+        if (previewContentRef.current) {
+          previewContentRef.current.removeEventListener(
+            "scroll",
+            handlePreviewScroll
+          );
+        }
+        if (previewScrollTimeoutRef.current) {
+          clearTimeout(previewScrollTimeoutRef.current);
+        }
+      };
+    }
+  }, [activeTab]);
+
   return (
     <div
       className={`flex flex-col h-screen bg-neutral-100 dark:bg-neutral-50 ${getThemeClass()}`}
     >
       {/* Header - always visible, changes based on active tab */}
-      <div className="bg-white dark:bg-neutral-50 border-b border-neutral-200 dark:border-neutral-200 p-3 flex items-center justify-between">
-        {activeTab === "preview" ? (
-          <>
-            <button
-              onClick={backToEdit}
-              className="flex items-center text-neutral-600 dark:text-neutral-500"
-            >
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                className="h-5 w-5 mr-1"
-                viewBox="0 0 20 20"
-                fill="currentColor"
+      {/* <div className="bg-white dark:bg-neutral-50 border-b border-neutral-200 dark:border-neutral-200 p-3 flex items-center justify-between"> */}
+      {activeTab === "edit" || isPreviewHeaderVisible ? (
+        <div
+          className={`bg-white dark:bg-neutral-50 border-b border-neutral-200 dark:border-neutral-200 p-3 flex items-center justify-between ${
+            activeTab === "preview"
+              ? "fixed top-0 left-0 right-0 z-50 transition-transform duration-300"
+              : ""
+          }`}
+        >
+          {activeTab === "preview" ? (
+            <>
+              <button
+                onClick={backToEdit}
+                className="flex items-center text-neutral-600 dark:text-neutral-500"
               >
-                <path
-                  fillRule="evenodd"
-                  d="M9.707 14.707a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414l4-4a1 1 0 011.414 1.414L7.414 9H15a1 1 0 110 2H7.414l2.293 2.293a1 1 0 010 1.414z"
-                  clipRule="evenodd"
-                />
-              </svg>
-              <span>Edit</span>
-            </button>
-            <h2 className="text-lg font-semibold text-neutral-800 dark:text-neutral-700">
-              Preview
-            </h2>
-            <div></div> {/* Empty div for flex spacing */}
-          </>
-        ) : (
-          <>
-            <h2 className="text-lg font-semibold text-neutral-800 dark:text-neutral-700">
-              Wedding Invitation Editor
-            </h2>
-            <button
-              onClick={showPreview}
-              className="text-primary-600 dark:text-primary-500 flex items-center"
-            >
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                className="h-5 w-5 mr-1"
-                viewBox="0 0 20 20"
-                fill="currentColor"
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  className="h-5 w-5 mr-1"
+                  viewBox="0 0 20 20"
+                  fill="currentColor"
+                >
+                  <path
+                    fillRule="evenodd"
+                    d="M9.707 14.707a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414l4-4a1 1 0 011.414 1.414L7.414 9H15a1 1 0 110 2H7.414l2.293 2.293a1 1 0 010 1.414z"
+                    clipRule="evenodd"
+                  />
+                </svg>
+                <span>Edit</span>
+              </button>
+              <h2 className="text-lg font-semibold text-neutral-800 dark:text-neutral-700">
+                Preview
+              </h2>
+              <div></div> {/* Empty div for flex spacing */}
+            </>
+          ) : (
+            <>
+              <h2 className="text-lg font-semibold text-neutral-800 dark:text-neutral-700">
+                Wedding Invitation Editor
+              </h2>
+              <button
+                onClick={showPreview}
+                className="text-primary-600 dark:text-primary-500 flex items-center"
               >
-                <path d="M10 12a2 2 0 100-4 2 2 0 000 4z" />
-                <path
-                  fillRule="evenodd"
-                  d="M.458 10C1.732 5.943 5.522 3 10 3s8.268 2.943 9.542 7c-1.274 4.057-5.064 7-9.542 7S1.732 14.057.458 10zM14 10a4 4 0 11-8 0 4 4 0 018 0z"
-                  clipRule="evenodd"
-                />
-              </svg>
-              <span>Preview</span>
-            </button>
-          </>
-        )}
-      </div>
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  className="h-5 w-5 mr-1"
+                  viewBox="0 0 20 20"
+                  fill="currentColor"
+                >
+                  <path d="M10 12a2 2 0 100-4 2 2 0 000 4z" />
+                  <path
+                    fillRule="evenodd"
+                    d="M.458 10C1.732 5.943 5.522 3 10 3s8.268 2.943 9.542 7c-1.274 4.057-5.064 7-9.542 7S1.732 14.057.458 10zM14 10a4 4 0 11-8 0 4 4 0 018 0z"
+                    clipRule="evenodd"
+                  />
+                </svg>
+                <span>Preview</span>
+              </button>
+            </>
+          )}
+        </div>
+      ) : null}
 
       {/* Main content area */}
       <div className="flex-1 overflow-hidden">

@@ -152,8 +152,8 @@ const EventEditorIN = () => {
     }
   };
 
-  // if (true) return <MobileEventEditor/>
   if (true) return <MobileEventEditor/>
+  // if (true) return <MobileEventEditor/>
 
   return (
     <div className={`flex h-screen bg-neutral-100 dark:bg-neutral-50 ${getThemeClass()}`}>
