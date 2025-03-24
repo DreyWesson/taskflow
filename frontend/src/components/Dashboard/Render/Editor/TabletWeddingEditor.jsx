@@ -20,19 +20,19 @@
 // // //     storyParagraph1: "Deborah and 'Damilare's journey began three years ago...",
 // // //     storyParagraph2: "After two wonderful years together..."
 // // //   });
-  
+
 // // //   const [previewMode, setPreviewMode] = useState("tablet");
 // // //   const [orientation, setOrientation] = useState("portrait");
 // // //   const [expandedPreview, setExpandedPreview] = useState(false);
 // // //   const [activeSection, setActiveSection] = useState("theme");
-  
+
 // // //   // Track sections that have been modified
 // // //   const [modifiedSections, setModifiedSections] = useState({
 // // //     theme: false,
 // // //     overlay: false,
 // // //     content: false
 // // //   });
-  
+
 // // //   // Main layout configuration based on orientation and preview state
 // // //   const getLayoutConfig = () => {
 // // //     if (expandedPreview) {
@@ -43,7 +43,7 @@
 // // //         editorHeight: "0%"
 // // //       };
 // // //     }
-    
+
 // // //     if (orientation === "landscape") {
 // // //       return {
 // // //         editorWidth: "40%",
@@ -60,34 +60,34 @@
 // // //       };
 // // //     }
 // // //   };
-  
+
 // // //   const layoutConfig = getLayoutConfig();
-  
+
 // // //   // Update orientation based on window size
 // // //   useEffect(() => {
 // // //     const handleResize = () => {
 // // //       setOrientation(window.innerWidth > window.innerHeight ? "landscape" : "portrait");
 // // //     };
-    
+
 // // //     // Set initial orientation
 // // //     handleResize();
-    
+
 // // //     // Add event listener
 // // //     window.addEventListener('resize', handleResize);
-    
+
 // // //     // Cleanup
 // // //     return () => window.removeEventListener('resize', handleResize);
 // // //   }, []);
-  
+
 // // //   const handleChange = (e) => {
 // // //     const { name, value, type, checked } = e.target;
-    
+
 // // //     // Update form values
 // // //     setFormValues(prev => ({
 // // //       ...prev,
 // // //       [name]: type === "checkbox" ? checked : type === "number" ? parseFloat(value) : value,
 // // //     }));
-    
+
 // // //     // Mark section as modified
 // // //     const section = getSectionForField(name);
 // // //     if (section) {
@@ -97,35 +97,35 @@
 // // //       }));
 // // //     }
 // // //   };
-  
+
 // // //   // Helper function to determine which section a field belongs to
 // // //   const getSectionForField = (fieldName) => {
 // // //     const themeFields = ["themeColor"];
 // // //     const overlayFields = ["overlayStartPosition", "overlayMinPosition", "maxScrollHeight", "transitionDuration", "useEasing"];
 // // //     const contentFields = ["brideName", "groomName", "ceremonyDate", "ceremonyTime", "venueName", "venueAddress", "storyParagraph1", "storyParagraph2"];
-    
+
 // // //     if (themeFields.includes(fieldName)) return "theme";
 // // //     if (overlayFields.includes(fieldName)) return "overlay";
 // // //     if (contentFields.includes(fieldName)) return "content";
 // // //     return null;
 // // //   };
-  
+
 // // //   const togglePreviewExpand = () => {
 // // //     setExpandedPreview(!expandedPreview);
 // // //   };
-  
+
 // // //   const handleSave = () => {
 // // //     // Save implementation
 // // //     alert("Changes saved!");
 // // //   };
-  
+
 // // //   const handleReset = () => {
 // // //     // Reset implementation
 // // //     if (confirm("Reset all changes?")) {
 // // //       // Reset logic here
 // // //     }
 // // //   };
-  
+
 // // //   // Render navigation tabs
 // // //   const renderTabs = () => {
 // // //     const tabs = [
@@ -133,15 +133,15 @@
 // // //       { id: "overlay", label: "Overlay" },
 // // //       { id: "content", label: "Content" }
 // // //     ];
-    
+
 // // //     return (
 // // //       <div className="flex border-b border-neutral-200 bg-white">
 // // //         {tabs.map(tab => (
 // // //           <button
 // // //             key={tab.id}
 // // //             className={`px-4 py-3 text-sm font-medium relative ${
-// // //               activeSection === tab.id 
-// // //                 ? "text-primary-600 border-b-2 border-primary-600" 
+// // //               activeSection === tab.id
+// // //                 ? "text-primary-600 border-b-2 border-primary-600"
 // // //                 : "text-neutral-600 hover:text-neutral-800"
 // // //             }`}
 // // //             onClick={() => setActiveSection(tab.id)}
@@ -157,11 +157,11 @@
 // // //       </div>
 // // //     );
 // // //   };
-  
+
 // // //   // Render theme settings form
 // // //   const renderThemeSettings = () => {
 // // //     if (activeSection !== "theme") return null;
-    
+
 // // //     return (
 // // //       <div className="p-4">
 // // //         <div className="mb-4">
@@ -194,11 +194,11 @@
 // // //       </div>
 // // //     );
 // // //   };
-  
+
 // // //   // Render overlay settings form
 // // //   const renderOverlaySettings = () => {
 // // //     if (activeSection !== "overlay") return null;
-    
+
 // // //     return (
 // // //       <div className="p-4">
 // // //         <div className="grid grid-cols-2 gap-4 mb-4">
@@ -285,11 +285,11 @@
 // // //       </div>
 // // //     );
 // // //   };
-  
+
 // // //   // Render content settings form
 // // //   const renderContentSettings = () => {
 // // //     if (activeSection !== "content") return null;
-    
+
 // // //     return (
 // // //       <div className="p-4">
 // // //         <div className="mb-4">
@@ -345,7 +345,7 @@
 // // //             />
 // // //           </div>
 // // //         </div>
-        
+
 // // //         <div className="mb-4">
 // // //           <label className="block text-sm font-medium text-neutral-700 dark:text-neutral-600 mb-1">
 // // //             Venue Name
@@ -374,7 +374,7 @@
 // // //       </div>
 // // //     );
 // // //   };
-  
+
 // // //   const renderPreview = () => {
 // // //     return (
 // // //       <div className="flex flex-col h-full">
@@ -403,14 +403,14 @@
 // // //             </button>
 // // //           </div>
 // // //         </div>
-        
+
 // // //         {/* Preview Content */}
 // // //         <div className="flex-1 bg-neutral-800 flex items-center justify-center p-2">
 // // //           <div className="bg-neutral-900 rounded-2xl overflow-hidden shadow-xl border-8 border-neutral-700 max-h-full w-auto">
 // // //             <div className="absolute top-0 z-30 w-full flex justify-center">
 // // //               <div className="w-24 h-4 bg-neutral-700 rounded-b-xl"></div>
 // // //             </div>
-            
+
 // // //             {/* This would be your actual preview component */}
 // // //             <div className="h-full w-full min-h-64 flex items-center justify-center text-white text-center">
 // // //               <div className="p-8">
@@ -427,13 +427,13 @@
 // // //       </div>
 // // //     );
 // // //   };
-  
+
 // // //   return (
 // // //     <div className="flex flex-col h-screen bg-neutral-100">
 // // //       {/* Main header with app title and action buttons */}
 // // //       <div className="bg-white border-b border-neutral-200 px-4 py-2 flex items-center justify-between">
 // // //         <h1 className="text-lg font-semibold text-neutral-800">Wedding Invitation Editor</h1>
-        
+
 // // //         <div className="flex space-x-3">
 // // //           <button
 // // //             onClick={handleReset}
@@ -451,14 +451,14 @@
 // // //           </button>
 // // //         </div>
 // // //       </div>
-      
+
 // // //       {/* Adaptive Layout Container */}
-// // //       <div 
+// // //       <div
 // // //         className={`flex flex-1 ${orientation === 'portrait' ? 'flex-col' : 'flex-row'} overflow-hidden`}
 // // //       >
 // // //         {/* Editor Section */}
 // // //         {!expandedPreview && (
-// // //           <div 
+// // //           <div
 // // //             className={`bg-white border-r border-neutral-200 overflow-hidden flex flex-col`}
 // // //             style={{
 // // //               width: layoutConfig.editorWidth,
@@ -467,7 +467,7 @@
 // // //           >
 // // //             {/* Tabs Navigation */}
 // // //             {renderTabs()}
-            
+
 // // //             {/* Active Section Content - Scrollable Area */}
 // // //             <div className="flex-1 overflow-y-auto">
 // // //               {renderThemeSettings()}
@@ -476,9 +476,9 @@
 // // //             </div>
 // // //           </div>
 // // //         )}
-        
+
 // // //         {/* Preview Section */}
-// // //         <div 
+// // //         <div
 // // //           className="overflow-hidden"
 // // //           style={{
 // // //             width: layoutConfig.previewWidth,
@@ -504,6 +504,7 @@ import "./editorStyles.css";
 // Use the WeddingSettingsContext from the parent component
 import { WeddingSettingsContext } from "./EventEditor";
 import { WeddingInvitationWrapper } from "./MobileWeddingEditor";
+import { EnhancedTabletPreview } from "./TabletPreviewSizeControls";
 
 // // const TabletWeddingEditor = () => {
 // //   // Default values
@@ -653,14 +654,14 @@ import { WeddingInvitationWrapper } from "./MobileWeddingEditor";
 // //         <h2 className="text-lg font-semibold text-neutral-800 dark:text-neutral-700">
 // //           Wedding Invitation Editor
 // //         </h2>
-        
+
 // //         {/* Split View Toggle */}
 // //         <div className="flex items-center">
 // //           <button
 // //             onClick={toggleSplitView}
 // //             className={`flex items-center mr-4 ${
-// //               splitView 
-// //                 ? "text-primary-600 dark:text-primary-500" 
+// //               splitView
+// //                 ? "text-primary-600 dark:text-primary-500"
 // //                 : "text-neutral-500 dark:text-neutral-400"
 // //             }`}
 // //           >
@@ -683,7 +684,7 @@ import { WeddingInvitationWrapper } from "./MobileWeddingEditor";
 // //             </svg>
 // //             <span className="hidden sm:inline">Split View</span>
 // //           </button>
-          
+
 // //           <button
 // //             onClick={handleSaveChanges}
 // //             className="bg-primary-800 dark:bg-primary-600 text-white px-4 py-2 rounded hover:bg-primary-900 dark:hover:bg-primary-500 transition-colors text-sm"
@@ -718,7 +719,7 @@ import { WeddingInvitationWrapper } from "./MobileWeddingEditor";
 // //                 )}
 // //               </span>
 // //             </button>
-            
+
 // //             <button
 // //               onClick={() => setActiveSection("overlay")}
 // //               className={`flex items-center py-3 px-4 ${
@@ -734,7 +735,7 @@ import { WeddingInvitationWrapper } from "./MobileWeddingEditor";
 // //                 )}
 // //               </span>
 // //             </button>
-            
+
 // //             <button
 // //               onClick={() => setActiveSection("content")}
 // //               className={`flex items-center py-3 px-4 ${
@@ -760,7 +761,7 @@ import { WeddingInvitationWrapper } from "./MobileWeddingEditor";
 // //                 <h3 className="text-lg font-semibold mb-4 text-neutral-700 dark:text-neutral-700">
 // //                   Theme Settings
 // //                 </h3>
-                
+
 // //                 <div className="mb-4">
 // //                   <label className="block text-sm font-medium text-neutral-700 dark:text-neutral-600 mb-1">
 // //                     Color Theme
@@ -1054,7 +1055,7 @@ import { WeddingInvitationWrapper } from "./MobileWeddingEditor";
 // //               >
 // //                 Reset to Default
 // //               </button>
-              
+
 // //               <div className="flex space-x-3">
 // //                 <button
 // //                   onClick={toggleSplitView}
@@ -1303,14 +1304,14 @@ import { WeddingInvitationWrapper } from "./MobileWeddingEditor";
 //         <h2 className="text-lg font-semibold text-neutral-800 dark:text-neutral-700">
 //           Wedding Invitation Editor
 //         </h2>
-        
+
 //         {/* Split View Toggle */}
 //         <div className="flex items-center">
 //           <button
 //             onClick={toggleSplitView}
 //             className={`flex items-center mr-4 ${
-//               splitView 
-//                 ? "text-primary-600 dark:text-primary-500" 
+//               splitView
+//                 ? "text-primary-600 dark:text-primary-500"
 //                 : "text-neutral-500 dark:text-neutral-400"
 //             }`}
 //           >
@@ -1333,7 +1334,7 @@ import { WeddingInvitationWrapper } from "./MobileWeddingEditor";
 //             </svg>
 //             <span className="hidden sm:inline">Split View</span>
 //           </button>
-          
+
 //           <button
 //             onClick={handleSaveChanges}
 //             className="bg-primary-800 dark:bg-primary-600 text-white px-4 py-2 rounded hover:bg-primary-900 dark:hover:bg-primary-500 transition-colors text-sm"
@@ -1368,7 +1369,7 @@ import { WeddingInvitationWrapper } from "./MobileWeddingEditor";
 //                 )}
 //               </span>
 //             </button>
-            
+
 //             <button
 //               onClick={() => setActiveSection("overlay")}
 //               className={`flex items-center py-3 px-4 ${
@@ -1384,7 +1385,7 @@ import { WeddingInvitationWrapper } from "./MobileWeddingEditor";
 //                 )}
 //               </span>
 //             </button>
-            
+
 //             <button
 //               onClick={() => setActiveSection("content")}
 //               className={`flex items-center py-3 px-4 ${
@@ -1410,7 +1411,7 @@ import { WeddingInvitationWrapper } from "./MobileWeddingEditor";
 //                 <h3 className="text-lg font-semibold mb-4 text-neutral-700 dark:text-neutral-700">
 //                   Theme Settings
 //                 </h3>
-                
+
 //                 <div className="mb-4">
 //                   <label className="block text-sm font-medium text-neutral-700 dark:text-neutral-600 mb-1">
 //                     Color Theme
@@ -1704,7 +1705,7 @@ import { WeddingInvitationWrapper } from "./MobileWeddingEditor";
 //               >
 //                 Reset to Default
 //               </button>
-              
+
 //               <div className="flex space-x-3">
 //                 <button
 //                   onClick={toggleSplitView}
@@ -1804,39 +1805,39 @@ import { WeddingInvitationWrapper } from "./MobileWeddingEditor";
 //   const [scrollPosition, setScrollPosition] = useState(0);
 //   const [headerOpacity, setHeaderOpacity] = useState(1);
 //   const [overlayPosition, setOverlayPosition] = useState(settings.overlay.startPosition);
-  
+
 //   // Update mobile state when settings change
 //   useEffect(() => {
 //     setIsMobile(settings.display.isMobile);
 //   }, [settings.display.isMobile]);
-  
+
 //   // Update overlay position when settings change
 //   useEffect(() => {
 //     setOverlayPosition(settings.overlay.startPosition);
 //   }, [settings.overlay.startPosition]);
-  
+
 //   // Refs
 //   const contentRef = useRef(null);
 //   const rsvpButtonRef = useRef(null);
 //   const eventInfoRef = useRef(null);
-  
+
 //   // Handle scrolling and calculate overlay position
 //   const handleScroll = () => {
 //     if (!contentRef.current) return;
-    
+
 //     const newScrollPosition = contentRef.current.scrollTop;
 //     setScrollPosition(newScrollPosition);
-    
+
 //     // Update header opacity based on scroll
 //     const opacity = Math.max(0, 1 - newScrollPosition / 150);
 //     setHeaderOpacity(opacity);
-    
+
 //     // Calculate new overlay position based on scroll
 //     const scrollRatio = Math.min(
 //       1,
 //       newScrollPosition / settings.overlay.maxScrollHeight
 //     );
-    
+
 //     // Apply easing if enabled
 //     let positionRatio = scrollRatio;
 //     if (settings.overlay.useEasing) {
@@ -1845,53 +1846,53 @@ import { WeddingInvitationWrapper } from "./MobileWeddingEditor";
 //           ? 4 * scrollRatio * scrollRatio * scrollRatio
 //           : 1 - Math.pow(-2 * scrollRatio + 2, 3) / 2;
 //     }
-    
+
 //     // Calculate new position
 //     const newPosition =
 //       settings.overlay.startPosition -
 //       positionRatio * (settings.overlay.startPosition - settings.overlay.minPosition);
-    
+
 //     setOverlayPosition(newPosition);
 //   };
-  
+
 //   // Scroll to RSVP section function
 //   const scrollToRSVP = () => {
 //     if (rsvpButtonRef.current && contentRef.current) {
 //       const offset = isMobile ? 100 : 120;
 //       const rsvpPosition = rsvpButtonRef.current.offsetTop - offset;
-      
+
 //       contentRef.current.scrollTo({
 //         top: rsvpPosition,
 //         behavior: 'smooth'
 //       });
 //     }
 //   };
-  
+
 //   // Set up scroll listener
 //   useEffect(() => {
 //     if (!contentRef.current) return;
-    
+
 //     const currentRef = contentRef.current;
 //     currentRef.addEventListener('scroll', handleScroll, { passive: true });
-    
+
 //     return () => {
 //       currentRef.removeEventListener('scroll', handleScroll);
 //     };
 //   }, [settings]); // Added settings to dependency array
-  
+
 //   // Navigation handler function (simplified version)
 //   const scrollToSection = (ref) => {
 //     if (ref && ref.current && contentRef.current) {
 //       const offset = 80;
 //       const elementPosition = ref.current.offsetTop - offset;
-      
+
 //       contentRef.current.scrollTo({
 //         top: elementPosition,
 //         behavior: 'smooth'
 //       });
 //     }
 //   };
-  
+
 //   const handleViewOptions = () => {
 //     // This would typically show options menu - simplified for demo
 //     console.log("View options clicked");
@@ -1932,15 +1933,15 @@ import { WeddingInvitationWrapper } from "./MobileWeddingEditor";
 //     <TabletWeddingSettingsContext.Provider value={weddingSettings}>
 //       <div className={`flex flex-col h-full w-full overflow-hidden relative mx-auto ${settings.display.themeColor !== 'default' ? `theme-${settings.display.themeColor}` : ''}`}>
 //         {/* Background with image carousel */}
-//         <BackgroundCarousel 
-//           images={settings.display.backgroundImages} 
-//           displayTime={6000} 
-//           transitionTime={1500} 
+//         <BackgroundCarousel
+//           images={settings.display.backgroundImages}
+//           displayTime={6000}
+//           transitionTime={1500}
 //         />
 
 //         {/* Header with couple names and date */}
-//         <Header 
-//           isMobile={isMobile} 
+//         <Header
+//           isMobile={isMobile}
 //           headerOpacity={headerOpacity}
 //           brideName={settings.couple.bride}
 //           groomName={settings.couple.groom}
@@ -1955,17 +1956,17 @@ import { WeddingInvitationWrapper } from "./MobileWeddingEditor";
 //             scrollToRSVP={scrollToRSVP}
 //           />
 //         )}
-        
+
 //         {/* Use the custom wrapper for BottomNavBar in preview mode */}
 //         {isMobile && settings.display.isPreview ? (
-//           <CenteredBottomNavBar 
-//             scrollToRSVP={scrollToRSVP} 
-//             rsvpButtonRef={rsvpButtonRef} 
+//           <CenteredBottomNavBar
+//             scrollToRSVP={scrollToRSVP}
+//             rsvpButtonRef={rsvpButtonRef}
 //           />
 //         ) : isMobile ? (
-//           <BottomNavBar 
-//             scrollToRSVP={scrollToRSVP} 
-//             rsvpButtonRef={rsvpButtonRef} 
+//           <BottomNavBar
+//             scrollToRSVP={scrollToRSVP}
+//             rsvpButtonRef={rsvpButtonRef}
 //           />
 //         ) : null}
 
@@ -2143,14 +2144,14 @@ const TabletWeddingEditor = () => {
         <h2 className="text-lg font-semibold text-neutral-800 dark:text-neutral-700">
           Wedding Invitation Editor
         </h2>
-        
+
         {/* Split View Toggle */}
         <div className="flex items-center">
           <button
             onClick={toggleSplitView}
             className={`flex items-center mr-4 ${
-              splitView 
-                ? "text-primary-600 dark:text-primary-500" 
+              splitView
+                ? "text-primary-600 dark:text-primary-500"
                 : "text-neutral-500 dark:text-neutral-400"
             }`}
           >
@@ -2173,7 +2174,7 @@ const TabletWeddingEditor = () => {
             </svg>
             <span className="hidden sm:inline">Split View</span>
           </button>
-          
+
           <button
             onClick={handleSaveChanges}
             className="bg-primary-800 dark:bg-primary-600 text-white px-4 py-2 rounded hover:bg-primary-900 dark:hover:bg-primary-500 transition-colors text-sm"
@@ -2188,7 +2189,9 @@ const TabletWeddingEditor = () => {
         {/* Editor Panel - Takes full width in full editor mode, or left half in split view */}
         <div
           className={`${
-            splitView ? "w-1/2 border-r border-neutral-200 dark:border-neutral-200" : "w-full"
+            splitView
+              ? "w-1/2 border-r border-neutral-200 dark:border-neutral-200"
+              : "w-full"
           } flex flex-col overflow-hidden`}
         >
           {/* Tab Navigation */}
@@ -2208,7 +2211,7 @@ const TabletWeddingEditor = () => {
                 )}
               </span>
             </button>
-            
+
             <button
               onClick={() => setActiveSection("overlay")}
               className={`flex items-center py-3 px-4 ${
@@ -2224,7 +2227,7 @@ const TabletWeddingEditor = () => {
                 )}
               </span>
             </button>
-            
+
             <button
               onClick={() => setActiveSection("content")}
               className={`flex items-center py-3 px-4 ${
@@ -2250,7 +2253,7 @@ const TabletWeddingEditor = () => {
                 <h3 className="text-lg font-semibold mb-4 text-neutral-700 dark:text-neutral-700">
                   Theme Settings
                 </h3>
-                
+
                 <div className="mb-4">
                   <label className="block text-sm font-medium text-neutral-700 dark:text-neutral-600 mb-1">
                     Color Theme
@@ -2544,7 +2547,7 @@ const TabletWeddingEditor = () => {
               >
                 Reset to Default
               </button>
-              
+
               <div className="flex space-x-3">
                 <button
                   onClick={toggleSplitView}
@@ -2577,57 +2580,39 @@ const TabletWeddingEditor = () => {
             </div>
 
             {/* Centered Preview Container with Device Frame */}
-            <div className="flex-1 flex items-center justify-center p-4 bg-neutral-900 dark:bg-neutral-100">
-              <div
-                className="relative rounded-3xl overflow-hidden shadow-2xl border-8 border-neutral-700 dark:border-neutral-300"
-                style={{
-                  width: "85%", // Use percentage of container instead of fixed width
-                  height: "90%", // Use percentage of container instead of fixed height
-                  maxWidth: "650px", // Still set a max width to maintain aspect ratio
-                  maxHeight: "95vh" // Ensure it fits within viewport
+            <EnhancedTabletPreview themeColor={formValues.themeColor}>
+              <TabletWeddingInvitationWrapper
+                settings={{
+                  couple: {
+                    bride: formValues.brideName,
+                    groom: formValues.groomName,
+                  },
+                  ceremony: {
+                    date: formValues.ceremonyDate,
+                    time: formValues.ceremonyTime,
+                    venue: formValues.venueName,
+                    address: formValues.venueAddress,
+                  },
+                  overlay: {
+                    startPosition: formValues.overlayStartPosition,
+                    minPosition: formValues.overlayMinPosition,
+                    maxScrollHeight: formValues.maxScrollHeight,
+                    transitionDuration: formValues.transitionDuration,
+                    useEasing: formValues.useEasing,
+                  },
+                  content: {
+                    storyParagraph1: formValues.storyParagraph1,
+                    storyParagraph2: formValues.storyParagraph2,
+                  },
+                  display: {
+                    backgroundImages: formValues.backgroundImages,
+                    isMobile: true,
+                    isPreview: true,
+                    themeColor: formValues.themeColor,
+                  },
                 }}
-              >
-                {/* Device Frame Elements */}
-                <div className="absolute top-0 z-30 w-full flex justify-center">
-                  <div className="w-32 h-6 bg-neutral-700 dark:bg-neutral-300 rounded-b-xl"></div>
-                </div>
-
-                {/* Wedding Invitation Container */}
-                <div className="absolute inset-0 overflow-hidden">
-                  <TabletWeddingInvitationWrapper
-                    settings={{
-                      couple: {
-                        bride: formValues.brideName,
-                        groom: formValues.groomName,
-                      },
-                      ceremony: {
-                        date: formValues.ceremonyDate,
-                        time: formValues.ceremonyTime,
-                        venue: formValues.venueName,
-                        address: formValues.venueAddress,
-                      },
-                      overlay: {
-                        startPosition: formValues.overlayStartPosition,
-                        minPosition: formValues.overlayMinPosition,
-                        maxScrollHeight: formValues.maxScrollHeight,
-                        transitionDuration: formValues.transitionDuration,
-                        useEasing: formValues.useEasing,
-                      },
-                      content: {
-                        storyParagraph1: formValues.storyParagraph1,
-                        storyParagraph2: formValues.storyParagraph2,
-                      },
-                      display: {
-                        backgroundImages: formValues.backgroundImages,
-                        isMobile: true, // Use mobile layout for tablets
-                        isPreview: true,
-                        themeColor: formValues.themeColor,
-                      },
-                    }}
-                  />
-                </div>
-              </div>
-            </div>
+              />
+            </EnhancedTabletPreview>
           </div>
         )}
       </div>
@@ -2642,40 +2627,42 @@ const TabletWeddingInvitationWrapper = ({ settings }) => {
   const [isDragging, setIsDragging] = useState(false);
   const [scrollPosition, setScrollPosition] = useState(0);
   const [headerOpacity, setHeaderOpacity] = useState(1);
-  const [overlayPosition, setOverlayPosition] = useState(settings.overlay.startPosition);
-  
+  const [overlayPosition, setOverlayPosition] = useState(
+    settings.overlay.startPosition
+  );
+
   // Update mobile state when settings change
   useEffect(() => {
     setIsMobile(settings.display.isMobile);
   }, [settings.display.isMobile]);
-  
+
   // Update overlay position when settings change
   useEffect(() => {
     setOverlayPosition(settings.overlay.startPosition);
   }, [settings.overlay.startPosition]);
-  
+
   // Refs
   const contentRef = useRef(null);
   const rsvpButtonRef = useRef(null);
   const eventInfoRef = useRef(null);
-  
+
   // Handle scrolling and calculate overlay position
   const handleScroll = () => {
     if (!contentRef.current) return;
-    
+
     const newScrollPosition = contentRef.current.scrollTop;
     setScrollPosition(newScrollPosition);
-    
+
     // Update header opacity based on scroll
     const opacity = Math.max(0, 1 - newScrollPosition / 150);
     setHeaderOpacity(opacity);
-    
+
     // Calculate new overlay position based on scroll
     const scrollRatio = Math.min(
       1,
       newScrollPosition / settings.overlay.maxScrollHeight
     );
-    
+
     // Apply easing if enabled
     let positionRatio = scrollRatio;
     if (settings.overlay.useEasing) {
@@ -2684,53 +2671,54 @@ const TabletWeddingInvitationWrapper = ({ settings }) => {
           ? 4 * scrollRatio * scrollRatio * scrollRatio
           : 1 - Math.pow(-2 * scrollRatio + 2, 3) / 2;
     }
-    
+
     // Calculate new position
     const newPosition =
       settings.overlay.startPosition -
-      positionRatio * (settings.overlay.startPosition - settings.overlay.minPosition);
-    
+      positionRatio *
+        (settings.overlay.startPosition - settings.overlay.minPosition);
+
     setOverlayPosition(newPosition);
   };
-  
+
   // Scroll to RSVP section function
   const scrollToRSVP = () => {
     if (rsvpButtonRef.current && contentRef.current) {
       const offset = isMobile ? 100 : 120;
       const rsvpPosition = rsvpButtonRef.current.offsetTop - offset;
-      
+
       contentRef.current.scrollTo({
         top: rsvpPosition,
-        behavior: 'smooth'
+        behavior: "smooth",
       });
     }
   };
-  
+
   // Set up scroll listener
   useEffect(() => {
     if (!contentRef.current) return;
-    
+
     const currentRef = contentRef.current;
-    currentRef.addEventListener('scroll', handleScroll, { passive: true });
-    
+    currentRef.addEventListener("scroll", handleScroll, { passive: true });
+
     return () => {
-      currentRef.removeEventListener('scroll', handleScroll);
+      currentRef.removeEventListener("scroll", handleScroll);
     };
   }, [settings]); // Added settings to dependency array
-  
+
   // Navigation handler function (simplified version)
   const scrollToSection = (ref) => {
     if (ref && ref.current && contentRef.current) {
       const offset = 80;
       const elementPosition = ref.current.offsetTop - offset;
-      
+
       contentRef.current.scrollTo({
         top: elementPosition,
-        behavior: 'smooth'
+        behavior: "smooth",
       });
     }
   };
-  
+
   const handleViewOptions = () => {
     // This would typically show options menu - simplified for demo
     console.log("View options clicked");
@@ -2749,13 +2737,13 @@ const TabletWeddingInvitationWrapper = ({ settings }) => {
     refs: {
       contentRef,
       rsvpButtonRef,
-      eventInfoRef
+      eventInfoRef,
     },
     functions: {
       scrollToRSVP,
       scrollToSection,
-      handleViewOptions
-    }
+      handleViewOptions,
+    },
   };
 
   // Custom styled BottomNavBar with proper centering
@@ -2769,17 +2757,23 @@ const TabletWeddingInvitationWrapper = ({ settings }) => {
 
   return (
     <TabletWeddingSettingsContext.Provider value={weddingSettings}>
-      <div className={`flex flex-col h-full w-full overflow-hidden relative mx-auto ${settings.display.themeColor !== 'default' ? `theme-${settings.display.themeColor}` : ''}`}>
+      <div
+        className={`flex flex-col h-full w-full overflow-hidden relative mx-auto ${
+          settings.display.themeColor !== "default"
+            ? `theme-${settings.display.themeColor}`
+            : ""
+        }`}
+      >
         {/* Background with image carousel */}
-        <BackgroundCarousel 
-          images={settings.display.backgroundImages} 
-          displayTime={6000} 
-          transitionTime={1500} 
+        <BackgroundCarousel
+          images={settings.display.backgroundImages}
+          displayTime={6000}
+          transitionTime={1500}
         />
 
         {/* Header with couple names and date */}
-        <Header 
-          isMobile={isMobile} 
+        <Header
+          isMobile={isMobile}
           headerOpacity={headerOpacity}
           brideName={settings.couple.bride}
           groomName={settings.couple.groom}
@@ -2794,17 +2788,17 @@ const TabletWeddingInvitationWrapper = ({ settings }) => {
             scrollToRSVP={scrollToRSVP}
           />
         )}
-        
+
         {/* Use the custom wrapper for BottomNavBar in preview mode */}
         {isMobile && settings.display.isPreview ? (
-          <CenteredBottomNavBar 
-            scrollToRSVP={scrollToRSVP} 
-            rsvpButtonRef={rsvpButtonRef} 
+          <CenteredBottomNavBar
+            scrollToRSVP={scrollToRSVP}
+            rsvpButtonRef={rsvpButtonRef}
           />
         ) : isMobile ? (
-          <BottomNavBar 
-            scrollToRSVP={scrollToRSVP} 
-            rsvpButtonRef={rsvpButtonRef} 
+          <BottomNavBar
+            scrollToRSVP={scrollToRSVP}
+            rsvpButtonRef={rsvpButtonRef}
           />
         ) : null}
 
