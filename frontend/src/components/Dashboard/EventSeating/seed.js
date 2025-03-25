@@ -407,66 +407,80 @@ const sampleGuests = [
       guests: []
     }
   };
-const presets = {
-  balanced: {
-    keepFamiliesTogether: false,
-    priorityWeights: {
-      familyGroup: 10,
-      hierarchy: 10,
-      disability: 10,
-      prioritySeating: 8,
-      side: 7,
-      foodChoice: 5,
-      attire: 3,
-      rsvpStatus: 8,
-      tablePreference: 6
-    }
-  },
-  familyFocused: {
-    keepFamiliesTogether: true,
-    priorityWeights: {
-      familyGroup: 15,
-      hierarchy: 8,
-      disability: 10,
-      prioritySeating: 6,
-      side: 5,
-      foodChoice: 4,
-      attire: 2,
-      rsvpStatus: 7,
-      tablePreference: 4
-    }
-  },
-  hierarchyFocused: {
-    keepFamiliesTogether: false,
-    priorityWeights: {
-      familyGroup: 5,
-      hierarchy: 15,
-      disability: 10,
-      prioritySeating: 8,
-      side: 7,
-      foodChoice: 3,
-      attire: 4,
-      rsvpStatus: 8,
-      tablePreference: 5
+  const presets = {
+    balanced: {
+      keepFamiliesTogether: false,
+      balanceTables: true,           // Add this
+      allowSplitFamilies: true,      // Add this
+      strictHierarchySeparation: false, // Add this
+      priorityWeights: {
+        // Keep existing weights
+        familyGroup: 10,
+        hierarchy: 10,
+        disability: 10,
+        prioritySeating: 8,
+        side: 7,
+        foodChoice: 5,
+        attire: 3,
+        rsvpStatus: 8,
+        tablePreference: 6
+      }
     },
-    strictHierarchySeparation: true
-  },
-  accessibilityFocused: {
-    keepFamiliesTogether: true,
-    priorityWeights: {
-      familyGroup: 10,
-      hierarchy: 7,
-      disability: 15,
-      prioritySeating: 12,
-      side: 5,
-      foodChoice: 4,
-      attire: 2,
-      rsvpStatus: 6,
-      tablePreference: 8
+    family: {  // I assume this is familyFocused in your code
+      keepFamiliesTogether: true,
+      balanceTables: true,           // Add this
+      allowSplitFamilies: false,     // Add this - differs for family focus
+      strictHierarchySeparation: false, // Add this
+      priorityWeights: {
+        // Keep existing weights
+        familyGroup: 15,
+        hierarchy: 8,
+        disability: 10,
+        prioritySeating: 6,
+        side: 5,
+        foodChoice: 4,
+        attire: 2,
+        rsvpStatus: 7,
+        tablePreference: 4
+      }
+    },
+    hierarchy: {  // I assume this is hierarchyFocused in your code
+      keepFamiliesTogether: false,
+      balanceTables: true,           // Add this
+      allowSplitFamilies: true,      // Add this
+      strictHierarchySeparation: true, // Already defined
+      priorityWeights: {
+        // Keep existing weights
+        familyGroup: 5,
+        hierarchy: 15,
+        disability: 10,
+        prioritySeating: 8,
+        side: 7,
+        foodChoice: 3,
+        attire: 4,
+        rsvpStatus: 8,
+        tablePreference: 5
+      }
+    },
+    accessibility: {  // I assume this is accessibilityFocused in your code
+      keepFamiliesTogether: true,
+      balanceTables: true,           // Add this
+      allowSplitFamilies: true,      // Add this
+      strictHierarchySeparation: false, // Add this
+      priorityWeights: {
+        // Keep existing weights
+        familyGroup: 10,
+        hierarchy: 7,
+        disability: 15,
+        prioritySeating: 12,
+        side: 5,
+        foodChoice: 4,
+        attire: 2,
+        rsvpStatus: 6,
+        tablePreference: 8
+      }
     }
-  }
-};
-
+  };
 const initialFilledTables = {
   // Table data with guest assignments and positions
   tables: {

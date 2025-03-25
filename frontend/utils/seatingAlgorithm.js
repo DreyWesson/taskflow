@@ -55,7 +55,7 @@ import {
           table.availableSeats--;
           assigned = true;
           
-          console.log(`Assigned guest with special needs ${guest.name} to ${tableName}`);
+          // console.log(`Assigned guest with special needs ${guest.name} to ${tableName}`);
           break;
         }
       }
@@ -128,7 +128,7 @@ import {
           table.availableSeats--;
           assigned = true;
           
-          console.log(`Assigned VIP guest ${guest.name} to ${tableName}`);
+          // console.log(`Assigned VIP guest ${guest.name} to ${tableName}`);
           break;
         }
       }
@@ -144,7 +144,7 @@ import {
    * Assign family groups to tables
    */
   export function assignFamilyGroups(groups, tables, assignedGuests, settings, assignmentInfo) {
-    console.log(`Assigning ${groups.length} family groups with family priority weight: ${settings.priorityWeights.familyGroup}`);
+    // console.log(`Assigning ${groups.length} family groups with family priority weight: ${settings.priorityWeights.familyGroup}`);
     
     // Sort groups by priority, considering multiple factors
     const sortedGroups = [...groups].sort((a, b) => {
@@ -194,7 +194,7 @@ import {
       );
       
       if (alreadyAssignedMembers.length > 0) {
-        console.log(`${alreadyAssignedMembers.length} members of family ${group.mainGuest.name} already assigned`);
+        // console.log(`${alreadyAssignedMembers.length} members of family ${group.mainGuest.name} already assigned`);
       }
       
       // Try to keep as much of the family together as possible
@@ -202,7 +202,7 @@ import {
       
       // If we found a distribution
       if (tableDistribution.length > 0) {
-        console.log(`Family ${group.mainGuest.name} will be distributed across ${tableDistribution.length} tables`);
+        // console.log(`Family ${group.mainGuest.name} will be distributed across ${tableDistribution.length} tables`);
         
         if (tableDistribution.length > 1 && settings.keepFamiliesTogether && settings.priorityWeights.familyGroup > 0) {
           // Record that this family was split
@@ -225,7 +225,7 @@ import {
               guestToAssign.mainGuestName = group.mainGuest.name;
             }
             
-            console.log(`Assigning ${member.name} to ${tableInfo.name}`);
+            // console.log(`Assigning ${member.name} to ${tableInfo.name}`);
             table.guests.push({...guestToAssign, assigned: true});
             assignedGuests.add(member.name);
             table.availableSeats--;
@@ -245,7 +245,7 @@ import {
   export function assignRemainingGuests(guests, tables, assignedGuests, settings, assignmentInfo) {
     if (guests.length === 0) return;
     
-    console.log(`Assigning ${guests.length} remaining individual guests`);
+    // console.log(`Assigning ${guests.length} remaining individual guests`);
     
     // Sort guests by priority
     const sortedGuests = [...guests].sort((a, b) => {
@@ -296,7 +296,7 @@ import {
           assignmentInfo.vipsNotInVipTables.push(guest.name);
         }
         
-        console.log(`Assigned guest ${guest.name} to ${bestTable.name} (score: ${bestTable.score.toFixed(2)})`);
+        // console.log(`Assigned guest ${guest.name} to ${bestTable.name} (score: ${bestTable.score.toFixed(2)})`);
       } else {
         console.warn(`No available tables for guest ${guest.name}`);
         assignmentInfo.unassignedGuests.push(guest);
@@ -310,14 +310,14 @@ import {
   export function balanceTables(tables, assignedGuests, settings, assignmentInfo) {
     if (!settings.balanceTables) return;
     
-    console.log("Balancing tables...");
+    // console.log("Balancing tables...");
     
     // Calculate average number of guests per table
     const tableCount = Object.keys(tables).length;
     const totalAssigned = Array.from(assignedGuests).length;
     const targetAverage = totalAssigned / tableCount;
     
-    console.log(`Target average: ${targetAverage.toFixed(1)} guests per table`);
+    // console.log(`Target average: ${targetAverage.toFixed(1)} guests per table`);
     
     // Find overloaded and underloaded tables
     const overloadedTables = Object.entries(tables)
@@ -328,7 +328,7 @@ import {
       .filter(([_, table]) => table.guests.length < targetAverage - 1 && table.availableSeats > 0)
       .sort((a, b) => a[1].guests.length - b[1].guests.length);
     
-    console.log(`Found ${overloadedTables.length} overloaded tables and ${underloadedTables.length} underloaded tables`);
+    // console.log(`Found ${overloadedTables.length} overloaded tables and ${underloadedTables.length} underloaded tables`);
     
     // Don't attempt balancing if no tables need it
     if (overloadedTables.length === 0 || underloadedTables.length === 0) {
@@ -362,7 +362,7 @@ import {
           underTable.availableSeats--;
           
           balancingCount++;
-          console.log(`Balanced tables by moving ${guestToMove.name} from ${overTableName} to ${underTableName}`);
+          // console.log(`Balanced tables by moving ${guestToMove.name} from ${overTableName} to ${underTableName}`);
           
           // Check if this table is now balanced
           if (overTable.guests.length <= targetAverage + 1 || underTable.availableSeats === 0) {
@@ -372,7 +372,7 @@ import {
       }
     }
     
-    console.log(`Made ${balancingCount} moves to balance tables`);
+    // console.log(`Made ${balancingCount} moves to balance tables`);
   }
   
   /**
