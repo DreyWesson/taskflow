@@ -26,7 +26,7 @@ export function generateOptimalTables(guests, options = {}) {
     // Generate tables based on guest needs
     const tables = createTableConfiguration(guestAnalysis, tableOptions);
     console.log(`🪑 Created ${Object.keys(tables).length} tables`);
-    
+    console.log(tables)
     return tables;
   }
   
@@ -299,3 +299,123 @@ function createTableConfiguration(guestAnalysis, options) {
     return tables;
   }
   
+
+//   These table were generated:
+
+// {
+
+//     "VIP Table 1": {
+
+//         "name": "VIP Table 1",
+
+//         "type": "VIP",
+
+//         "capacity": 6,
+
+//         "availableSeats": 6,
+
+//         "guests": []
+
+//     },
+
+//     "VIP Table 2": {
+
+//         "name": "VIP Table 2",
+
+//         "type": "VIP",
+
+//         "capacity": 6,
+
+//         "availableSeats": 6,
+
+//         "guests": []
+
+//     },
+
+//     "Accessibility Table 1": {
+
+//         "name": "Accessibility Table 1",
+
+//         "type": "Accessibility",
+
+//         "capacity": 6,
+
+//         "availableSeats": 6,
+
+//         "guests": []
+
+//     },
+
+//     "Accessibility Table 2": {
+
+//         "name": "Accessibility Table 2",
+
+//         "type": "Accessibility",
+
+//         "capacity": 6,
+
+//         "availableSeats": 6,
+
+//         "guests": []
+
+//     },
+
+//     "Standard Table 1": {
+
+//         "name": "Standard Table 1",
+
+//         "type": "Standard",
+
+//         "capacity": 8,
+
+//         "availableSeats": 8,
+
+//         "guests": []
+
+//     },
+
+//     "Standard Table 2": {
+
+//         "name": "Standard Table 2",
+
+//         "type": "Standard",
+
+//         "capacity": 8,
+
+//         "availableSeats": 8,
+
+//         "guests": []
+
+//     },
+
+//     "Standard Table 3": {
+
+//         "name": "Standard Table 3",
+
+//         "type": "Standard",
+
+//         "capacity": 8,
+
+//         "availableSeats": 8,
+
+//         "guests": []
+
+//     },
+
+//     "Standard Table 4": {
+
+//         "name": "Standard Table 4",
+
+//         "type": "Standard",
+
+//         "capacity": 8,
+
+//         "availableSeats": 8,
+
+//         "guests": []
+
+//     }
+
+// }
+
+// By using the default settings

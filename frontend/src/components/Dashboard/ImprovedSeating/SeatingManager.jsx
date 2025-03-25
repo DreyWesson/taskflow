@@ -218,10 +218,11 @@ function Seating({ initialGuests = [], initialTables = {} }) {
                 </p>
                 <div className="mb-6">
                 <TableGenerator
-                  guests={guests}
-                  onTablesGenerated={(generatedTables) =>
-                    seatingContext.setTablesDirectly(generatedTables)
-                  }
+                seatingContext={seatingContext}
+                  // guests={guests}
+                  // onTablesGenerated={(generatedTables) =>
+                  //   seatingContext.setTablesDirectly(generatedTables)
+                  // }
                 />
                 </div>
 
