@@ -143,10 +143,111 @@ import {
   /**
    * Assign family groups to tables
    */
-  export function assignFamilyGroups(groups, tables, assignedGuests, settings, assignmentInfo) {
-    // console.log(`Assigning ${groups.length} family groups with family priority weight: ${settings.priorityWeights.familyGroup}`);
+  // export function assignFamilyGroups(groups, tables, assignedGuests, settings, assignmentInfo) {
+  //   // console.log(`Assigning ${groups.length} family groups with family priority weight: ${settings.priorityWeights.familyGroup}`);
     
-    // Sort groups by priority, considering multiple factors
+  //   // Sort groups by priority, considering multiple factors
+  //   const sortedGroups = [...groups].sort((a, b) => {
+  //     let aScore = 0;
+  //     let bScore = 0;
+      
+  //     // Size is important for family grouping
+  //     if (settings.priorityWeights.familyGroup > 0) {
+  //       // Larger families get higher priority to ensure they find tables
+  //       // But we use a log scale to avoid giving too much advantage to large families
+  //       aScore += Math.log2(a.size) * settings.priorityWeights.familyGroup / 5;
+  //       bScore += Math.log2(b.size) * settings.priorityWeights.familyGroup / 5;
+  //     }
+      
+  //     // VIPs get priority if hierarchy matters
+  //     if (settings.priorityWeights.hierarchy > 0) {
+  //       if (a.isVIP) aScore += settings.priorityWeights.hierarchy;
+  //       if (b.isVIP) bScore += settings.priorityWeights.hierarchy;
+  //     }
+      
+  //     // Disability needs if disability matters
+  //     if (settings.priorityWeights.disability > 0) {
+  //       if (a.hasDisability) aScore += settings.priorityWeights.disability;
+  //       if (b.hasDisability) bScore += settings.priorityWeights.disability;
+  //     }
+      
+  //     // Priority seating if it matters
+  //     if (settings.priorityWeights.prioritySeating > 0) {
+  //       if (a.needsPrioritySeating) aScore += settings.priorityWeights.prioritySeating;
+  //       if (b.needsPrioritySeating) bScore += settings.priorityWeights.prioritySeating;
+  //     }
+      
+  //     return bScore - aScore;
+  //   });
+    
+  //   // Process each family group
+  //   for (const group of sortedGroups) {
+  //     // Skip if main guest already assigned
+  //     if (assignedGuests.has(group.mainGuest.name)) {
+  //       group.assigned = true;
+  //       continue;
+  //     }
+      
+  //     // Check if any family members are already assigned
+  //     const alreadyAssignedMembers = group.subGuests.filter(sg => 
+  //       assignedGuests.has(sg.name)
+  //     );
+      
+  //     if (alreadyAssignedMembers.length > 0) {
+  //       // console.log(`${alreadyAssignedMembers.length} members of family ${group.mainGuest.name} already assigned`);
+  //     }
+      
+  //     // Try to keep as much of the family together as possible
+  //     const tableDistribution = findOptimalDistribution(group, tables, settings);
+      
+  //     // If we found a distribution
+  //     if (tableDistribution.length > 0) {
+  //       // console.log(`Family ${group.mainGuest.name} will be distributed across ${tableDistribution.length} tables`);
+        
+  //       if (tableDistribution.length > 1 && settings.keepFamiliesTogether && settings.priorityWeights.familyGroup > 0) {
+  //         // Record that this family was split
+  //         assignmentInfo.splitFamilies.add(group.mainGuest.name);
+  //       }
+        
+  //       // Assign members according to the distribution
+  //       tableDistribution.forEach(distribution => {
+  //         const tableInfo = distribution.tableInfo;
+  //         const table = tableInfo.table;
+          
+  //         distribution.members.forEach(member => {
+  //           if (assignedGuests.has(member.name)) return;
+            
+  //           // Add relationship info for validation
+  //           const guestToAssign = {...member};
+            
+  //           // Set family relationship for subguests
+  //           if (member !== group.mainGuest) {
+  //             guestToAssign.mainGuestName = group.mainGuest.name;
+  //           }
+            
+  //           // console.log(`Assigning ${member.name} to ${tableInfo.name}`);
+  //           table.guests.push({...guestToAssign, assigned: true});
+  //           assignedGuests.add(member.name);
+  //           table.availableSeats--;
+  //         });
+  //       });
+        
+  //       group.assigned = true;
+  //     } else {
+  //       console.warn(`Could not find table distribution for family of ${group.mainGuest.name}`);
+  //     }
+  //   }
+  // }
+
+  export function assignFamilyGroups(groups, tables, assignedGuests, settings, assignmentInfo) {
+    // Enhanced logging
+    console.log(`Assigning ${groups.length} family groups with settings:`, {
+      familyPriority: settings.priorityWeights.familyGroup,
+      keepFamiliesTogether: settings.keepFamiliesTogether,
+      allowSplitFamilies: settings.allowSplitFamilies
+    });
+    
+    // Sort groups by priority (existing code unchanged)
     const sortedGroups = [...groups].sort((a, b) => {
       let aScore = 0;
       let bScore = 0;
@@ -194,7 +295,7 @@ import {
       );
       
       if (alreadyAssignedMembers.length > 0) {
-        // console.log(`${alreadyAssignedMembers.length} members of family ${group.mainGuest.name} already assigned`);
+        console.log(`${alreadyAssignedMembers.length} members of family ${group.mainGuest.name} already assigned`);
       }
       
       // Try to keep as much of the family together as possible
@@ -202,11 +303,24 @@ import {
       
       // If we found a distribution
       if (tableDistribution.length > 0) {
-        // console.log(`Family ${group.mainGuest.name} will be distributed across ${tableDistribution.length} tables`);
+        console.log(`Family ${group.mainGuest.name} will be distributed across ${tableDistribution.length} tables`);
         
-        if (tableDistribution.length > 1 && settings.keepFamiliesTogether && settings.priorityWeights.familyGroup > 0) {
-          // Record that this family was split
-          assignmentInfo.splitFamilies.add(group.mainGuest.name);
+        // Handle split families
+        if (tableDistribution.length > 1) {
+          // Family will be split
+          if (settings.keepFamiliesTogether) {
+            // Record that this family was split
+            assignmentInfo.splitFamilies.add(group.mainGuest.name);
+            
+            console.log(`Family of ${group.mainGuest.name} will be split across tables`);
+            
+            // NEW CODE: Check if family splitting is allowed
+            if (!settings.allowSplitFamilies) {
+              console.warn(`Family of ${group.mainGuest.name} would need to be split, which is not allowed with current settings`);
+              // Skip this family - they'll be handled individually later
+              continue;
+            }
+          }
         }
         
         // Assign members according to the distribution
@@ -225,7 +339,7 @@ import {
               guestToAssign.mainGuestName = group.mainGuest.name;
             }
             
-            // console.log(`Assigning ${member.name} to ${tableInfo.name}`);
+            console.log(`Assigning ${member.name} to ${tableInfo.name}`);
             table.guests.push({...guestToAssign, assigned: true});
             assignedGuests.add(member.name);
             table.availableSeats--;
