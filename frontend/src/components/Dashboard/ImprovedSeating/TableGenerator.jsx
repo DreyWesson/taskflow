@@ -465,7 +465,18 @@ const TableGenerator = ({ seatingContext }) => {
   // Handle generating tables
   const handleGenerateTables = () => {
     if (!guests || guests.length === 0) return;
-
+    console.log("🔄 FLOW: TableGenerator - Generating tables with configuration:", {
+      tableTypes,
+      vipCapacity: tableCapacities.vipTableCapacity,
+      accessibilityCapacity: tableCapacities.accessibilityTableCapacity,
+      standardCapacity: tableCapacities.standardTableCapacity,
+      minCapacity: tableCapacities.minCapacity,
+      maxCapacity: tableCapacities.maxCapacity,
+      buffer: tableCapacities.extraCapacityBuffer
+    });
+    
+    console.log("🔄 FLOW: TableGenerator - Guest analysis:", guestAnalysis);
+  
     // Reset error state
     setError(null);
 
@@ -478,17 +489,30 @@ const TableGenerator = ({ seatingContext }) => {
       // Generate the tables using the context function
       const generatedTables = generateTables(options);
 
-      if (generatedTables) {
-        // Show success message
-        setSuccess(true);
-        setTimeout(() => setSuccess(false), 2000);
-      } else {
-        setError("Failed to generate tables. Please try again.");
-      }
-    } catch (error) {
-      console.error("Error generating tables:", error);
-      setError(`Failed to generate tables: ${error.message}`);
+    //   if (generatedTables) {
+    //     // Show success message
+    //     setSuccess(true);
+    //     setTimeout(() => setSuccess(false), 2000);
+    //   } else {
+    //     setError("Failed to generate tables. Please try again.");
+    //   }
+    // } catch (error) {
+    //   console.error("Error generating tables:", error);
+    //   setError(`Failed to generate tables: ${error.message}`);
+    // }
+    if (generatedTables) {
+      console.log("🔄 FLOW: TableGenerator - Tables generated successfully");
+      // Show success message
+      setSuccess(true);
+      setTimeout(() => setSuccess(false), 2000);
+    } else {
+      console.error("🔄 FLOW: TableGenerator - Failed to generate tables");
+      setError("Failed to generate tables. Please try again.");
     }
+  } catch (error) {
+    console.error("🔄 FLOW: TableGenerator - Error:", error.message);
+    setError(`Failed to generate tables: ${error.message}`);
+  }
   };
 
   // Handle toggling table types

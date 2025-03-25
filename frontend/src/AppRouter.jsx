@@ -32,11 +32,11 @@ import QRCodeScanner from "./components/Dashboard/Render/QRCodeScanner";
 import QRCodeScanner2 from "./components/Dashboard/Scanner/QRCodeScanner";
 import ManualCheckin from "./components/Dashboard/Render/ManualCheckIn";
 import OporifyLandingPage from "./components/Landing-Page/Index";
-import SeatingManager from "./components/Dashboard/EventSeating/SeatingManager";
+// import SeatingManager from "./components/Dashboard/EventSeating/SeatingManager";
 import SeatingManager2 from "./components/Dashboard/EventSeating/Utils";
 import WeddingFloorPlan from "./components/Dashboard/EventSeating/FloorPlan";
 import EnhancedWeddingFloorPlan from "./components/Dashboard/FloorPlan/EnhancedWeddingFloorPlan";
-import SM from "./components/Dashboard/EventSeating/St";
+// import SM from "./components/Dashboard/EventSeating/St";
 import Seating from "./components/Dashboard/ImprovedSeating/SeatingManager";
 import ExpenseTracker from "./components/cacheUI/ExpenseTracker";
 import ExpenseTrackers from "./components/Dashboard/ExpenseTracker/ExpenseTracker";
@@ -81,7 +81,7 @@ const AppRouter = () => {
           <Route path="/oporify" element={<OporifyLandingPage />} />
           <Route path="/mgr" element={<SeatingManager2 />} />
           <Route path="/floor" element={<WeddingFloorPlan />} />
-          <Route path="/sm" element={<SM />} />
+          {/* <Route path="/sm" element={<SM />} /> */}
           <Route path="/test" element={<ExpenseTracker />} />
           <Route path="/test2" element={<ExpenseTrackers />} />
           {/* <Route path="/test3" element={<AuthContainer />} /> */}

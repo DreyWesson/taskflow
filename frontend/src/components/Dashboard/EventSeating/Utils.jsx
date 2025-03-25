@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { assignSeating } from "./AssignmentTracker";
-import { sampleGuests, sampleTables } from "./seed";
+import { sampleGuests,  } from "./seed";
 
 // TableViewPanel Component
 const TableViewPanel = ({ table, tableName, getGuestSideColor, onClose }) => {

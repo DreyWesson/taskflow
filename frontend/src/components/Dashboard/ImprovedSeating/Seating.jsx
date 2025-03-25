@@ -234,12 +234,17 @@ function Seating({ initialGuests = [], initialTables = {} }) {
 
   // Handler to change seating strategy
   const handleStrategyChange = (strategy) => {
+    console.log("🔄 FLOW: Seating - Changing strategy from", selectedStrategy, "to", strategy);
+  
     setSelectedStrategy(strategy);
     applyPreset(strategy);
   };
 
   // Handler to auto-assign and switch tabs
   const handleAssignAndSwitchTab = () => {
+    console.log("🔄 FLOW: Seating - Starting assignment process with strategy:", selectedStrategy);
+  console.log("🔄 FLOW: Seating - Current tables:", Object.keys(tables).length);
+  
     // Ensure the selected strategy is applied before running auto-assignment
     applyPreset(selectedStrategy);
     handleAutoAssign();
@@ -255,6 +260,8 @@ function Seating({ initialGuests = [], initialTables = {} }) {
 
   // Handler for custom settings changes
   const handleCustomSettingChange = (category, name, value) => {
+    console.log(`🔄 FLOW: Seating - Custom setting changed: ${category ? category + '.' : ''}${name} = ${value}`);
+  
     updateSetting(category, name, value);
   };
 

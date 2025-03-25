@@ -2,7 +2,6 @@
 // This dataset includes various edge cases and complex scenarios to test the algorithm
 
 const sampleGuests = [
-  // Case 1: VIP family with mixed hierarchy (demonstrates family grouping vs. hierarchy separation)
   {
     name: "Chief Adebayo",
     side: "Bride",
@@ -369,44 +368,45 @@ const sampleGuests = [
 ];
 
 // Table configuration
-const sampleTables = {
-  "VIP Table 1": {
-    name: "VIP Table 1",
-    capacity: 4,
-    availableSeats: 4,
-    guests: [],
-  },
-  "VIP Table 2": {
-    name: "VIP Table 2",
-    capacity: 4,
-    availableSeats: 4,
-    guests: [],
-  },
-  "Accessibility Table": {
-    name: "Accessibility Table",
-    capacity: 4,
-    availableSeats: 4,
-    guests: [],
-  },
-  "Standard Table 1": {
-    name: "Standard Table 1",
-    capacity: 6,
-    availableSeats: 6,
-    guests: [],
-  },
-  "Standard Table 2": {
-    name: "Standard Table 2",
-    capacity: 6,
-    availableSeats: 6,
-    guests: [],
-  },
-  "Standard Table 3": {
-    name: "Standard Table 3",
-    capacity: 6,
-    availableSeats: 6,
-    guests: [],
-  },
-};
+// const sampleTables = {
+//   "VIP Table 1": {
+//     name: "VIP Table 1",
+//     capacity: 4,
+//     availableSeats: 4,
+//     guests: [],
+//   },
+//   "VIP Table 2": {
+//     name: "VIP Table 2",
+//     capacity: 4,
+//     availableSeats: 4,
+//     guests: [],
+//   },
+//   "Accessibility Table": {
+//     name: "Accessibility Table",
+//     capacity: 4,
+//     availableSeats: 4,
+//     guests: [],
+//   },
+//   "Standard Table 1": {
+//     name: "Standard Table 1",
+//     capacity: 6,
+//     availableSeats: 6,
+//     guests: [],
+//   },
+//   "Standard Table 2": {
+//     name: "Standard Table 2",
+//     capacity: 6,
+//     availableSeats: 6,
+//     guests: [],
+//   },
+//   "Standard Table 3": {
+//     name: "Standard Table 3",
+//     capacity: 6,
+//     availableSeats: 6,
+//     guests: [],
+//   },
+// };
+
 const presets = {
   balanced: {
     keepFamiliesTogether: false,
@@ -996,4 +996,4 @@ const initialFilledTables = {
   },
 };
 
-export { sampleGuests, sampleTables, initialFilledTables, presets };
+export { sampleGuests, initialFilledTables, presets };
