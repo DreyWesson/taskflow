@@ -1,10 +1,22 @@
 import React, { useState, useEffect } from "react";
-import { PlusCircle, Settings, Users, LayoutGrid, AlertTriangle, Edit, Search, X, ChevronDown, ChevronUp } from 'lucide-react';
+import {
+  PlusCircle,
+  Settings,
+  Users,
+  LayoutGrid,
+  AlertTriangle,
+  Edit,
+  Search,
+  X,
+  ChevronDown,
+  ChevronUp,
+} from "lucide-react";
 import useSeating from "../../../hooks/useSeating";
 import TablesView from "./TablesView";
 import GuestListView from "./GuestComponent/GuestListView";
 import ValidationView from "./ValidationView";
 import StatisticsPanel from "./StatisticsPanel";
+import TableGenerator from "./TableGenerator";
 
 function Seating({ initialGuests = [], initialTables = {} }) {
   // UI state
@@ -17,17 +29,17 @@ function Seating({ initialGuests = [], initialTables = {} }) {
 
   // Use our custom hook for business logic
   const seatingContext = useSeating(initialGuests, initialTables);
-  const { 
-    validation, 
-    loading, 
-    assignmentComplete, 
+  const {
+    validation,
+    loading,
+    assignmentComplete,
     handleResetAssignments,
     handleAutoAssign,
     guests,
     tables,
     applyPreset,
     updateSetting,
-    settings
+    settings,
   } = seatingContext;
 
   // Initialize with the default strategy
@@ -79,8 +91,12 @@ function Seating({ initialGuests = [], initialTables = {} }) {
           <Users size={20} />
         </div>
         <div>
-          <h2 className="text-2xl font-bold text-neutral-800 dark:text-white">Wedding Seating Manager</h2>
-          <p className="text-neutral-500 dark:text-neutral-400 text-sm">Create the perfect seating arrangement for your special day</p>
+          <h2 className="text-2xl font-bold text-neutral-800 dark:text-white">
+            Wedding Seating Manager
+          </h2>
+          <p className="text-neutral-500 dark:text-neutral-400 text-sm">
+            Create the perfect seating arrangement for your special day
+          </p>
         </div>
       </div>
 
@@ -90,7 +106,9 @@ function Seating({ initialGuests = [], initialTables = {} }) {
           <div className="relative w-full sm:w-64">
             <input
               type="text"
-              placeholder={`Search ${activeTab === "tables" ? "tables" : "guests"}...`}
+              placeholder={`Search ${
+                activeTab === "tables" ? "tables" : "guests"
+              }...`}
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               className="w-full pl-10 pr-4 py-2 border rounded-lg border-neutral-300 dark:border-neutral-700 focus:border-primary-600 dark:focus:border-primary-500 focus:outline-none bg-white dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 placeholder-neutral-400 dark:placeholder-neutral-500 transition-colors"
@@ -99,8 +117,8 @@ function Seating({ initialGuests = [], initialTables = {} }) {
               <Search size={16} />
             </div>
             {searchTerm && (
-              <button 
-                onClick={() => setSearchTerm('')}
+              <button
+                onClick={() => setSearchTerm("")}
                 className="absolute right-3 top-1/2 transform -translate-y-1/2 text-neutral-400 hover:text-neutral-600 dark:text-neutral-500 dark:hover:text-neutral-300"
               >
                 <X size={16} />
@@ -112,7 +130,11 @@ function Seating({ initialGuests = [], initialTables = {} }) {
 
       {/* Assignment complete message */}
       {assignmentComplete && (
-        <div className={`mb-6 p-4 bg-green-50 border border-green-200 text-green-800 rounded-lg flex items-center ${animateSuccess ? 'animate-pulse' : ''}`}>
+        <div
+          className={`mb-6 p-4 bg-green-50 border border-green-200 text-green-800 rounded-lg flex items-center ${
+            animateSuccess ? "animate-pulse" : ""
+          }`}
+        >
           <div className="p-1.5 bg-green-500 text-white rounded-full mr-3">
             <svg className="h-4 w-4" fill="currentColor" viewBox="0 0 20 20">
               <path
@@ -125,7 +147,8 @@ function Seating({ initialGuests = [], initialTables = {} }) {
           <div>
             <p className="font-medium">Assignment Complete!</p>
             <p className="text-sm">
-              All guests have been successfully assigned to tables based on your settings.
+              All guests have been successfully assigned to tables based on your
+              settings.
             </p>
           </div>
         </div>
@@ -134,15 +157,15 @@ function Seating({ initialGuests = [], initialTables = {} }) {
       {/* Tabs navigation */}
       <div className="mb-6">
         <div className="flex space-x-2 border-b border-neutral-200 dark:border-neutral-700">
-          <TabButton 
+          <TabButton
             label="Configuration"
             icon={<Settings size={16} />}
             tabId="config"
             activeTab={activeTab}
             onClick={() => setActiveTab("config")}
           />
-          
-          <TabButton 
+
+          <TabButton
             label="Tables"
             icon={<LayoutGrid size={16} />}
             tabId="tables"
@@ -150,8 +173,8 @@ function Seating({ initialGuests = [], initialTables = {} }) {
             onClick={() => setActiveTab("tables")}
             badge={assignmentComplete ? Object.keys(tables).length : null}
           />
-          
-          <TabButton 
+
+          <TabButton
             label="Guest List"
             icon={<Users size={16} />}
             tabId="guests"
@@ -159,14 +182,18 @@ function Seating({ initialGuests = [], initialTables = {} }) {
             onClick={() => setActiveTab("guests")}
             badge={guests ? guests.length : null}
           />
-          
-          <TabButton 
+
+          <TabButton
             label="Validation"
             icon={<AlertTriangle size={16} />}
             tabId="warnings"
             activeTab={activeTab}
             onClick={() => setActiveTab("warnings")}
-            badge={validation && validation.warnings ? validation.warnings.length : null}
+            badge={
+              validation && validation.warnings
+                ? validation.warnings.length
+                : null
+            }
           />
         </div>
       </div>
@@ -178,15 +205,29 @@ function Seating({ initialGuests = [], initialTables = {} }) {
             <div className="animate-spin rounded-full h-12 w-12 border-4 border-primary-500 border-t-transparent"></div>
           </div>
         )}
-        
+
         <div className="p-6">
           {activeTab === "config" && !showCustomSettings && (
             <div>
               <div className="mb-6">
-                <h3 className="text-lg font-semibold mb-3 text-neutral-800 dark:text-white">Seating Configuration</h3>
-                <p className="text-neutral-500 dark:text-neutral-400 mb-6">Configure settings before auto-assigning guests to tables</p>
-                
-                <h4 className="text-md font-medium mb-3 text-neutral-600 dark:text-neutral-300">Choose a Seating Strategy:</h4>
+                <h3 className="text-lg font-semibold mb-3 text-neutral-800 dark:text-white">
+                  Seating Configuration
+                </h3>
+                <p className="text-neutral-500 dark:text-neutral-400 mb-6">
+                  Configure settings before auto-assigning guests to tables
+                </p>
+                <div className="mb-6">
+                <TableGenerator
+                  guests={guests}
+                  onTablesGenerated={(generatedTables) =>
+                    seatingContext.setTablesDirectly(generatedTables)
+                  }
+                />
+                </div>
+
+                <h4 className="text-md font-medium mb-3 text-neutral-600 dark:text-neutral-300">
+                  Choose a Seating Strategy:
+                </h4>
                 <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
                   <StrategyCard
                     title="Balanced"
@@ -214,15 +255,21 @@ function Seating({ initialGuests = [], initialTables = {} }) {
                   />
                 </div>
               </div>
-              
+
               <div className="flex items-center mb-4">
                 <CustomSettingToggle
                   label="Prioritize keeping families together"
                   checked={settings.keepFamiliesTogether}
-                  onChange={(value) => handleCustomSettingChange(null, 'keepFamiliesTogether', value)}
+                  onChange={(value) =>
+                    handleCustomSettingChange(
+                      null,
+                      "keepFamiliesTogether",
+                      value
+                    )
+                  }
                 />
               </div>
-              
+
               {/* Bottom action buttons for Config tab */}
               <div className="flex justify-between mt-6">
                 <button
@@ -232,7 +279,7 @@ function Seating({ initialGuests = [], initialTables = {} }) {
                   <Edit size={16} className="mr-2" />
                   Custom Settings
                 </button>
-                
+
                 <button
                   onClick={handleAssignAndSwitchTab}
                   className="px-6 py-2.5 bg-primary-600 hover:bg-primary-700 text-white font-medium rounded-lg transition-colors flex items-center"
@@ -243,157 +290,245 @@ function Seating({ initialGuests = [], initialTables = {} }) {
               </div>
             </div>
           )}
-          
+
           {activeTab === "config" && showCustomSettings && (
             <div>
               <div className="mb-6">
-                <h3 className="text-lg font-semibold mb-3 text-neutral-800 dark:text-white">Custom Configuration Settings</h3>
-                <p className="text-neutral-500 dark:text-neutral-400 mb-6">Fine-tune your seating arrangement preferences</p>
-                
+                <h3 className="text-lg font-semibold mb-3 text-neutral-800 dark:text-white">
+                  Custom Configuration Settings
+                </h3>
+                <p className="text-neutral-500 dark:text-neutral-400 mb-6">
+                  Fine-tune your seating arrangement preferences
+                </p>
+
                 <div className="space-y-6">
                   {/* Seating Priorities Section */}
                   <div>
-                    <h4 className="font-medium text-neutral-700 dark:text-neutral-300 mb-4">Seating Priorities</h4>
+                    <h4 className="font-medium text-neutral-700 dark:text-neutral-300 mb-4">
+                      Seating Priorities
+                    </h4>
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                       {/* Left Column - Main Priority Weights */}
                       <div className="space-y-3">
-                        <CustomSettingSlider 
+                        <CustomSettingSlider
                           label="Family Group"
                           value={settings.priorityWeights.familyGroup || 0}
                           min={0}
                           max={10}
                           labelLeft="Not Important"
                           labelRight="Very Important"
-                          onChange={(value) => handleCustomSettingChange('priorityWeights', 'familyGroup', value)}
+                          onChange={(value) =>
+                            handleCustomSettingChange(
+                              "priorityWeights",
+                              "familyGroup",
+                              value
+                            )
+                          }
                         />
-                        
-                        <CustomSettingSlider 
+
+                        <CustomSettingSlider
                           label="Hierarchy (VIP Status)"
                           value={settings.priorityWeights.hierarchy || 0}
                           min={0}
                           max={10}
                           labelLeft="Not Important"
                           labelRight="Very Important"
-                          onChange={(value) => handleCustomSettingChange('priorityWeights', 'hierarchy', value)}
+                          onChange={(value) =>
+                            handleCustomSettingChange(
+                              "priorityWeights",
+                              "hierarchy",
+                              value
+                            )
+                          }
                         />
-                        
-                        <CustomSettingSlider 
+
+                        <CustomSettingSlider
                           label="Side (Bride/Groom)"
                           value={settings.priorityWeights.side || 0}
                           min={0}
                           max={10}
                           labelLeft="Mix Freely"
                           labelRight="Keep Separate"
-                          onChange={(value) => handleCustomSettingChange('priorityWeights', 'side', value)}
+                          onChange={(value) =>
+                            handleCustomSettingChange(
+                              "priorityWeights",
+                              "side",
+                              value
+                            )
+                          }
                         />
                       </div>
-                      
+
                       {/* Right Column - Special Needs & Preferences */}
                       <div className="space-y-3">
-                        <CustomSettingSlider 
+                        <CustomSettingSlider
                           label="Disability Accommodation"
                           value={settings.priorityWeights.disability || 0}
                           min={0}
                           max={10}
                           labelLeft="Optional"
                           labelRight="Mandatory"
-                          onChange={(value) => handleCustomSettingChange('priorityWeights', 'disability', value)}
+                          onChange={(value) =>
+                            handleCustomSettingChange(
+                              "priorityWeights",
+                              "disability",
+                              value
+                            )
+                          }
                         />
-                        
-                        <CustomSettingSlider 
+
+                        <CustomSettingSlider
                           label="Priority Seating"
                           value={settings.priorityWeights.prioritySeating || 0}
                           min={0}
                           max={10}
                           labelLeft="Ignore"
                           labelRight="Respect"
-                          onChange={(value) => handleCustomSettingChange('priorityWeights', 'prioritySeating', value)}
+                          onChange={(value) =>
+                            handleCustomSettingChange(
+                              "priorityWeights",
+                              "prioritySeating",
+                              value
+                            )
+                          }
                         />
-                        
-                        <CustomSettingSlider 
+
+                        <CustomSettingSlider
                           label="RSVP Status"
                           value={settings.priorityWeights.rsvpStatus || 0}
                           min={0}
                           max={10}
                           labelLeft="Equal"
                           labelRight="Confirmed First"
-                          onChange={(value) => handleCustomSettingChange('priorityWeights', 'rsvpStatus', value)}
+                          onChange={(value) =>
+                            handleCustomSettingChange(
+                              "priorityWeights",
+                              "rsvpStatus",
+                              value
+                            )
+                          }
                         />
                       </div>
                     </div>
                   </div>
-                  
+
                   {/* Preference Matching Section */}
                   <div>
-                    <h4 className="font-medium text-neutral-700 dark:text-neutral-300 mb-4">Preference Matching</h4>
+                    <h4 className="font-medium text-neutral-700 dark:text-neutral-300 mb-4">
+                      Preference Matching
+                    </h4>
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                      <CustomSettingSlider 
+                      <CustomSettingSlider
                         label="Food Choice"
                         value={settings.priorityWeights.foodChoice || 0}
                         min={0}
                         max={10}
                         labelLeft="Ignore"
                         labelRight="Group"
-                        onChange={(value) => handleCustomSettingChange('priorityWeights', 'foodChoice', value)}
+                        onChange={(value) =>
+                          handleCustomSettingChange(
+                            "priorityWeights",
+                            "foodChoice",
+                            value
+                          )
+                        }
                       />
-                      
-                      <CustomSettingSlider 
+
+                      <CustomSettingSlider
                         label="Attire"
                         value={settings.priorityWeights.attire || 0}
                         min={0}
                         max={10}
                         labelLeft="Ignore"
                         labelRight="Match"
-                        onChange={(value) => handleCustomSettingChange('priorityWeights', 'attire', value)}
+                        onChange={(value) =>
+                          handleCustomSettingChange(
+                            "priorityWeights",
+                            "attire",
+                            value
+                          )
+                        }
                       />
-                      
-                      <CustomSettingSlider 
-                        label="Table Preference" 
+
+                      <CustomSettingSlider
+                        label="Table Preference"
                         value={settings.priorityWeights.tablePreference || 0}
                         min={0}
                         max={10}
                         labelLeft="Ignore"
                         labelRight="Honor"
-                        onChange={(value) => handleCustomSettingChange('priorityWeights', 'tablePreference', value)}
+                        onChange={(value) =>
+                          handleCustomSettingChange(
+                            "priorityWeights",
+                            "tablePreference",
+                            value
+                          )
+                        }
                       />
                     </div>
                   </div>
-                  
+
                   {/* Advanced Options Section */}
                   <div>
-                    <div 
+                    <div
                       className="flex items-center justify-between cursor-pointer hover:bg-neutral-50 dark:hover:bg-neutral-800 p-2 rounded-lg transition-colors mb-2"
-                      onClick={() => setShowAdvancedOptions(!showAdvancedOptions)}
+                      onClick={() =>
+                        setShowAdvancedOptions(!showAdvancedOptions)
+                      }
                     >
-                      <h4 className="font-medium text-neutral-700 dark:text-neutral-300">Advanced Options</h4>
-                      {showAdvancedOptions ? <ChevronUp size={18} /> : <ChevronDown size={18} />}
+                      <h4 className="font-medium text-neutral-700 dark:text-neutral-300">
+                        Advanced Options
+                      </h4>
+                      {showAdvancedOptions ? (
+                        <ChevronUp size={18} />
+                      ) : (
+                        <ChevronDown size={18} />
+                      )}
                     </div>
-                    
+
                     {showAdvancedOptions && (
                       <div className="space-y-3 mt-3 pl-2">
                         <CustomSettingToggle
                           label="Strict hierarchy separation (don't mix VIPs with general guests)"
                           checked={settings.strictHierarchySeparation}
-                          onChange={(value) => handleCustomSettingChange(null, 'strictHierarchySeparation', value)}
+                          onChange={(value) =>
+                            handleCustomSettingChange(
+                              null,
+                              "strictHierarchySeparation",
+                              value
+                            )
+                          }
                         />
-                        
+
                         <CustomSettingToggle
                           label="Allow splitting families when necessary"
                           checked={settings.allowSplitFamilies}
-                          onChange={(value) => handleCustomSettingChange(null, 'allowSplitFamilies', value)}
+                          onChange={(value) =>
+                            handleCustomSettingChange(
+                              null,
+                              "allowSplitFamilies",
+                              value
+                            )
+                          }
                         />
-                        
+
                         <CustomSettingToggle
                           label="Balance table sizes (distribute guests evenly)"
                           checked={settings.balanceTables}
-                          onChange={(value) => handleCustomSettingChange(null, 'balanceTables', value)}
+                          onChange={(value) =>
+                            handleCustomSettingChange(
+                              null,
+                              "balanceTables",
+                              value
+                            )
+                          }
                         />
                       </div>
                     )}
                   </div>
                 </div>
               </div>
-              
+
               {/* Bottom action buttons for Custom Config */}
               <div className="flex justify-between mt-6">
                 <button
@@ -402,7 +537,7 @@ function Seating({ initialGuests = [], initialTables = {} }) {
                 >
                   Back to Strategies
                 </button>
-                
+
                 <button
                   onClick={handleAssignAndSwitchTab}
                   className="px-6 py-2.5 bg-primary-600 hover:bg-primary-700 text-white font-medium rounded-lg transition-colors flex items-center"
@@ -413,26 +548,24 @@ function Seating({ initialGuests = [], initialTables = {} }) {
               </div>
             </div>
           )}
-          
+
           {activeTab === "tables" && (
-            <TablesView 
+            <TablesView
               seatingContext={seatingContext}
               searchTerm={searchTerm}
               setSearchTerm={setSearchTerm}
             />
           )}
-          
+
           {activeTab === "guests" && (
-            <GuestListView 
+            <GuestListView
               seatingContext={seatingContext}
               searchTerm={searchTerm}
             />
           )}
-          
+
           {activeTab === "warnings" && (
-            <ValidationView 
-              validation={validation}
-            />
+            <ValidationView validation={validation} />
           )}
         </div>
       </div>
@@ -441,8 +574,16 @@ function Seating({ initialGuests = [], initialTables = {} }) {
       {assignmentComplete && (
         <div className="bg-neutral-50 dark:bg-neutral-800 rounded-lg p-6 border border-neutral-200 dark:border-neutral-700">
           <h3 className="text-lg font-semibold mb-4 text-neutral-800 dark:text-white flex items-center">
-            <svg className="w-5 h-5 mr-2 text-primary-600 dark:text-primary-400" fill="currentColor" viewBox="0 0 20 20">
-              <path fillRule="evenodd" d="M3 3a1 1 0 000 2h10a1 1 0 100-2H3zm0 4a1 1 0 000 2h6a1 1 0 100-2H3zm0 4a1 1 0 100 2h4a1 1 0 100-2H3z" clipRule="evenodd" />
+            <svg
+              className="w-5 h-5 mr-2 text-primary-600 dark:text-primary-400"
+              fill="currentColor"
+              viewBox="0 0 20 20"
+            >
+              <path
+                fillRule="evenodd"
+                d="M3 3a1 1 0 000 2h10a1 1 0 100-2H3zm0 4a1 1 0 000 2h6a1 1 0 100-2H3zm0 4a1 1 0 100 2h4a1 1 0 100-2H3z"
+                clipRule="evenodd"
+              />
             </svg>
             Seating Statistics
           </h3>
@@ -457,8 +598,18 @@ function Seating({ initialGuests = [], initialTables = {} }) {
             onClick={handleResetAndSwitchTab}
             className="px-4 py-2 bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 font-medium rounded-lg border border-neutral-200 dark:border-neutral-700 hover:bg-neutral-200 dark:hover:bg-neutral-700 transition-colors flex items-center"
           >
-            <svg className="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+            <svg
+              className="w-4 h-4 mr-2"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth={2}
+                d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"
+              />
             </svg>
             Reset Assignments
           </button>
@@ -468,20 +619,29 @@ function Seating({ initialGuests = [], initialTables = {} }) {
   );
 }
 
-function TabButton({ label, tabId, activeTab, onClick, badge = null, icon = null }) {
+function TabButton({
+  label,
+  tabId,
+  activeTab,
+  onClick,
+  badge = null,
+  icon = null,
+}) {
   return (
     <button
       onClick={onClick}
       className={`py-2.5 px-4 rounded-t-lg text-sm font-medium flex items-center transition-colors ${
-        activeTab === tabId 
-          ? 'bg-primary-600 text-white border-b-2 border-primary-600' 
-          : 'text-neutral-600 dark:text-neutral-400 hover:text-neutral-800 dark:hover:text-neutral-200 border-b-2 border-transparent'
+        activeTab === tabId
+          ? "bg-primary-600 text-white border-b-2 border-primary-600"
+          : "text-neutral-600 dark:text-neutral-400 hover:text-neutral-800 dark:hover:text-neutral-200 border-b-2 border-transparent"
       }`}
     >
       {icon && <span className="mr-2">{icon}</span>}
       {label}
       {badge !== null && (
-        <span className={`ml-2 bg-neutral-100 dark:bg-neutral-700 text-neutral-600 dark:text-neutral-300 px-2 py-0.5 rounded-full text-xs`}>
+        <span
+          className={`ml-2 bg-neutral-100 dark:bg-neutral-700 text-neutral-600 dark:text-neutral-300 px-2 py-0.5 rounded-full text-xs`}
+        >
           {badge}
         </span>
       )}
@@ -495,36 +655,58 @@ function StrategyCard({ title, description, isSelected, onClick }) {
       onClick={onClick}
       className={`text-left p-4 rounded-lg transition-colors border ${
         isSelected
-          ? 'bg-primary-50 dark:bg-primary-900/30 border-primary-200 dark:border-primary-600'
-          : 'bg-white dark:bg-neutral-800 border-neutral-200 dark:border-neutral-700 hover:bg-neutral-50 dark:hover:bg-neutral-700'
+          ? "bg-primary-50 dark:bg-primary-900/30 border-primary-200 dark:border-primary-600"
+          : "bg-white dark:bg-neutral-800 border-neutral-200 dark:border-neutral-700 hover:bg-neutral-50 dark:hover:bg-neutral-700"
       }`}
     >
-      <h4 className={`font-medium mb-1 ${isSelected ? 'text-primary-600 dark:text-primary-400' : 'text-neutral-700 dark:text-neutral-200'}`}>{title}</h4>
-      <p className="text-sm text-neutral-500 dark:text-neutral-400">{description}</p>
+      <h4
+        className={`font-medium mb-1 ${
+          isSelected
+            ? "text-primary-600 dark:text-primary-400"
+            : "text-neutral-700 dark:text-neutral-200"
+        }`}
+      >
+        {title}
+      </h4>
+      <p className="text-sm text-neutral-500 dark:text-neutral-400">
+        {description}
+      </p>
     </button>
   );
 }
 
-function CustomSettingSlider({ label, value, onChange, min = 0, max = 100, labelLeft = null, labelRight = null }) {
+function CustomSettingSlider({
+  label,
+  value,
+  onChange,
+  min = 0,
+  max = 100,
+  labelLeft = null,
+  labelRight = null,
+}) {
   return (
     <div>
       <div className="flex justify-between mb-1">
-        <label className="text-sm text-neutral-600 dark:text-neutral-400">{label}</label>
-        <span className="text-sm font-medium text-primary-600 dark:text-primary-400">{value}</span>
+        <label className="text-sm text-neutral-600 dark:text-neutral-400">
+          {label}
+        </label>
+        <span className="text-sm font-medium text-primary-600 dark:text-primary-400">
+          {value}
+        </span>
       </div>
-      
+
       {(labelLeft || labelRight) && (
         <div className="flex justify-between text-xs text-neutral-500 dark:text-neutral-500 mb-1">
           <span>{labelLeft}</span>
           <span>{labelRight}</span>
         </div>
       )}
-      
-      <input 
-        type="range" 
-        min={min} 
-        max={max} 
-        value={value || 0} 
+
+      <input
+        type="range"
+        min={min}
+        max={max}
+        value={value || 0}
         onChange={(e) => onChange(parseInt(e.target.value))}
         className="w-full h-2 bg-neutral-200 dark:bg-neutral-700 rounded-full accent-primary-600"
       />
@@ -535,13 +717,21 @@ function CustomSettingSlider({ label, value, onChange, min = 0, max = 100, label
 function CustomSettingToggle({ label, checked, onChange }) {
   return (
     <div className="flex items-center">
-      <button 
+      <button
         onClick={() => onChange(!checked)}
-        className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${checked ? 'bg-primary-600' : 'bg-neutral-300 dark:bg-neutral-600'}`}
+        className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
+          checked ? "bg-primary-600" : "bg-neutral-300 dark:bg-neutral-600"
+        }`}
       >
-        <span className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${checked ? 'translate-x-6' : 'translate-x-1'}`} />
+        <span
+          className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
+            checked ? "translate-x-6" : "translate-x-1"
+          }`}
+        />
       </button>
-      <label className="ml-3 text-sm text-neutral-600 dark:text-neutral-400">{label}</label>
+      <label className="ml-3 text-sm text-neutral-600 dark:text-neutral-400">
+        {label}
+      </label>
     </div>
   );
 }

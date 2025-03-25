@@ -863,29 +863,29 @@
 /**
  * Convert nested guest structure to flat list of all guests
  */
-export function flattenGuestList(guests) {
-  const flatList = [];
+// export function flattenGuestList(guests) {
+//   const flatList = [];
   
-  guests.forEach(guest => {
-    // Add main guest
-    const mainGuest = { ...guest, isMainGuest: true };
-    delete mainGuest.subGuests;
-    flatList.push(mainGuest);
+//   guests.forEach(guest => {
+//     // Add main guest
+//     const mainGuest = { ...guest, isMainGuest: true };
+//     delete mainGuest.subGuests;
+//     flatList.push(mainGuest);
     
-    // Add all subguests if they exist
-    if (guest.subGuests && guest.subGuests.length > 0) {
-      guest.subGuests.forEach(subGuest => {
-        flatList.push({
-          ...subGuest,
-          isMainGuest: false,
-          mainGuestName: guest.name
-        });
-      });
-    }
-  });
+//     // Add all subguests if they exist
+//     if (guest.subGuests && guest.subGuests.length > 0) {
+//       guest.subGuests.forEach(subGuest => {
+//         flatList.push({
+//           ...subGuest,
+//           isMainGuest: false,
+//           mainGuestName: guest.name
+//         });
+//       });
+//     }
+//   });
   
-  return flatList;
-}
+//   return flatList;
+// }
 
 /**
  * Calculate a comprehensive priority score for a guest
@@ -1349,4 +1349,221 @@ export function findBestGuestToMove(guests, fromTable, toTable, settings) {
   }
   
   return scoredGuests[0].guest;
+}
+
+export function generateOptimalTables(guests, options = {}) {
+  console.log('🏁 Generating optimal table configuration');
+  
+  // Default options
+  const tableOptions = {
+    defaultCapacity: options.defaultCapacity || 8,
+    maxCapacity: options.maxCapacity || 12,
+    minCapacity: options.minCapacity || 4,
+    vipTableCapacity: options.vipTableCapacity || 6,
+    accessibilityTableCapacity: options.accessibilityTableCapacity || 6,
+    standardTableCapacity: options.standardTableCapacity || 8,
+    extraCapacityBuffer: options.extraCapacityBuffer || 10, // Percentage of extra capacity
+    tableTypes: options.tableTypes || ['VIP', 'Accessibility', 'Standard'],
+    ...options
+  };
+  
+  console.log('⚙️ Table configuration options:', tableOptions);
+  
+  // Flatten the guest list to count all guests including subguests
+  const flattenedGuests = flattenGuestList(guests);
+  
+  // Analyze guest needs
+  const guestAnalysis = analyzeGuestNeeds(flattenedGuests);
+  console.log('📊 Guest analysis results:', guestAnalysis);
+  
+  // Generate tables based on guest needs
+  const tables = createTableConfiguration(guestAnalysis, tableOptions);
+  console.log(`🪑 Created ${Object.keys(tables).length} tables`);
+  
+  return tables;
+}
+
+/**
+ * Analyze guest list to determine needs for different table types
+ */
+function analyzeGuestNeeds(guests) {
+  // Count total guests
+  const totalGuests = guests.length;
+  
+  // Count VIPs
+  const vipGuests = guests.filter(g => 
+    g.hierarchy && (g.hierarchy.includes('VIP') || g.hierarchy === 'VIP')
+  ).length;
+  
+  // Count guests with disabilities
+  const guestsWithDisabilities = guests.filter(g => g.hasDisability).length;
+  
+  // Count guests by family groups
+  const familyGroups = new Map();
+  guests.forEach(guest => {
+    // Extract family name (last name)
+    const familyName = guest.name.split(' ').pop();
+    
+    // Track direct family relationships
+    let relationId = guest.mainGuestName || guest.name;
+    
+    // Group by relation ID to handle subguests properly
+    if (!familyGroups.has(relationId)) {
+      familyGroups.set(relationId, []);
+    }
+    familyGroups.get(relationId).push(guest);
+  });
+  
+  // Calculate family size statistics
+  const familySizes = Array.from(familyGroups.values()).map(group => group.length);
+  const largestFamilySize = Math.max(...familySizes, 0);
+  const averageFamilySize = familySizes.reduce((sum, size) => sum + size, 0) / 
+                           (familySizes.length || 1);
+  
+  return {
+    totalGuests,
+    vipGuests,
+    guestsWithDisabilities,
+    familyGroups: familyGroups.size,
+    largestFamilySize,
+    averageFamilySize,
+    familySizes
+  };
+}
+
+/**
+ * Create table configuration based on guest analysis
+ */
+function createTableConfiguration(guestAnalysis, options) {
+  const tables = {};
+  
+  // Calculate total capacity needed with buffer
+  const totalCapacityNeeded = Math.ceil(
+    guestAnalysis.totalGuests * (1 + options.extraCapacityBuffer / 100)
+  );
+  
+  // Track how much capacity we've allocated
+  let allocatedCapacity = 0;
+  
+  // Step 1: Create VIP tables if needed
+  if (options.tableTypes.includes('VIP') && guestAnalysis.vipGuests > 0) {
+    // Calculate how many VIP tables we need
+    const vipCapacityNeeded = Math.max(
+      guestAnalysis.vipGuests,
+      Math.ceil(guestAnalysis.totalGuests * 0.1) // At least 10% of capacity for VIPs
+    );
+    
+    const vipTablesNeeded = Math.ceil(vipCapacityNeeded / options.vipTableCapacity);
+    
+    // Create VIP tables
+    for (let i = 1; i <= vipTablesNeeded; i++) {
+      const tableName = `VIP Table ${i}`;
+      tables[tableName] = {
+        name: tableName,
+        type: 'VIP',
+        capacity: options.vipTableCapacity,
+        availableSeats: options.vipTableCapacity,
+        guests: []
+      };
+      allocatedCapacity += options.vipTableCapacity;
+    }
+  }
+  
+  // Step 2: Create Accessibility tables if needed
+  if (options.tableTypes.includes('Accessibility') && guestAnalysis.guestsWithDisabilities > 0) {
+    // Calculate how many accessibility tables we need
+    const accessibilityCapacityNeeded = Math.max(
+      guestAnalysis.guestsWithDisabilities * 2, // Account for companions
+      Math.ceil(guestAnalysis.totalGuests * 0.1) // At least 10% of capacity for accessibility
+    );
+    
+    const accessibilityTablesNeeded = Math.ceil(
+      accessibilityCapacityNeeded / options.accessibilityTableCapacity
+    );
+    
+    // Create Accessibility tables
+    for (let i = 1; i <= accessibilityTablesNeeded; i++) {
+      const tableName = `Accessibility Table ${i}`;
+      tables[tableName] = {
+        name: tableName,
+        type: 'Accessibility',
+        capacity: options.accessibilityTableCapacity,
+        availableSeats: options.accessibilityTableCapacity,
+        guests: []
+      };
+      allocatedCapacity += options.accessibilityTableCapacity;
+    }
+  }
+  
+  // Step 3: Create standard tables to accommodate remaining capacity
+  if (options.tableTypes.includes('Standard')) {
+    // Calculate remaining capacity needed
+    const remainingCapacityNeeded = Math.max(0, totalCapacityNeeded - allocatedCapacity);
+    
+    // Determine optimal standard table capacity based on family sizes
+    let optimalStandardCapacity = options.standardTableCapacity;
+    
+    // If we have family size data, try to accommodate the largest common family size
+    if (guestAnalysis.familySizes && guestAnalysis.familySizes.length > 0) {
+      // Get the 75th percentile family size as a reference
+      const sortedSizes = [...guestAnalysis.familySizes].sort((a, b) => a - b);
+      const percentileIndex = Math.floor(sortedSizes.length * 0.75);
+      const percentileSize = sortedSizes[percentileIndex] || optimalStandardCapacity;
+      
+      // Choose a capacity that can accommodate most families
+      optimalStandardCapacity = Math.min(
+        options.maxCapacity,
+        Math.max(options.minCapacity, Math.ceil(percentileSize * 1.2)) // 20% buffer
+      );
+    }
+    
+    // Round to even number for better table arrangements
+    optimalStandardCapacity = Math.ceil(optimalStandardCapacity / 2) * 2;
+    
+    // Calculate how many standard tables we need
+    const standardTablesNeeded = Math.ceil(remainingCapacityNeeded / optimalStandardCapacity);
+    
+    // Create Standard tables
+    for (let i = 1; i <= standardTablesNeeded; i++) {
+      const tableName = `Standard Table ${i}`;
+      tables[tableName] = {
+        name: tableName,
+        type: 'Standard',
+        capacity: optimalStandardCapacity,
+        availableSeats: optimalStandardCapacity,
+        guests: []
+      };
+      allocatedCapacity += optimalStandardCapacity;
+    }
+  }
+  
+  console.log(`📊 Created tables with total capacity: ${allocatedCapacity} for ${guestAnalysis.totalGuests} guests`);
+  return tables;
+}
+
+/**
+ * Convert nested guest structure to flat list of all guests
+ */
+export function flattenGuestList(guests) {
+  const flatList = [];
+  
+  guests.forEach(guest => {
+    // Add main guest
+    const mainGuest = { ...guest, isMainGuest: true };
+    delete mainGuest.subGuests;
+    flatList.push(mainGuest);
+    
+    // Add all subguests if they exist
+    if (guest.subGuests && guest.subGuests.length > 0) {
+      guest.subGuests.forEach(subGuest => {
+        flatList.push({
+          ...subGuest,
+          isMainGuest: false,
+          mainGuestName: guest.name
+        });
+      });
+    }
+  });
+  
+  return flatList;
 }

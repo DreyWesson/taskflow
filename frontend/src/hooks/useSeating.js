@@ -228,10 +228,10 @@ import useSeatingValidation from './useSeatingValidation';
 import { getTableColor, getGuestSideColor } from '../../utils/uiUtils';
 
 const useSeating = (initialGuests = [], initialTables = {}) => {
-  console.log('🏁 useSeating hook initialized', { 
-    initialGuests: initialGuests.length, 
-    initialTables: Object.keys(initialTables).length 
-  });
+  // console.log('🏁 useSeating hook initialized', { 
+  //   initialGuests: initialGuests.length, 
+  //   initialTables: Object.keys(initialTables).length 
+  // });
   
   const initialized = useRef(false);
   
@@ -242,14 +242,14 @@ const useSeating = (initialGuests = [], initialTables = {}) => {
   const [currentPreset, setCurrentPreset] = useState('balanced');
   const [settings, setSettings] = useState(presets.balanced); // Start with balanced preset
   
-  console.log('⚙️ Initial settings', { 
-    currentPreset, 
-    familyPriority: settings.priorityWeights?.familyGroup,
-    hierarchyPriority: settings.priorityWeights?.hierarchy,
-    disabilityPriority: settings.priorityWeights?.disability,
-    keepFamiliesTogether: settings.keepFamiliesTogether,
-    balanceTables: settings.balanceTables
-  });
+  // console.log('⚙️ Initial settings', { 
+  //   currentPreset, 
+  //   familyPriority: settings.priorityWeights?.familyGroup,
+  //   hierarchyPriority: settings.priorityWeights?.hierarchy,
+  //   disabilityPriority: settings.priorityWeights?.disability,
+  //   keepFamiliesTogether: settings.keepFamiliesTogether,
+  //   balanceTables: settings.balanceTables
+  // });
 
   // Initialize with specialized hooks
   const { 
@@ -272,20 +272,20 @@ const useSeating = (initialGuests = [], initialTables = {}) => {
   useEffect(() => {
     if (initialized.current) return;
     
-    console.log('🔄 Initializing data in useSeating');
+    // console.log('🔄 Initializing data in useSeating');
     
     if (initialGuests.length > 0) {
-      console.log(`📋 Setting ${initialGuests.length} initial guests`);
+      // console.log(`📋 Setting ${initialGuests.length} initial guests`);
       setGuests(initialGuests);
     } else {
-      console.log('📋 Using sample guests data');
+      // console.log('📋 Using sample guests data');
     }
     
     if (Object.keys(initialTables).length > 0) {
-      console.log(`🪑 Setting ${Object.keys(initialTables).length} initial tables`);
+      // console.log(`🪑 Setting ${Object.keys(initialTables).length} initial tables`);
       setTables(initialTables);
     } else {
-      console.log('🪑 Using sample tables data');
+      // console.log('🪑 Using sample tables data');
     }
     
     initialized.current = true;
@@ -293,42 +293,42 @@ const useSeating = (initialGuests = [], initialTables = {}) => {
 
   // Handle auto assignment with improved algorithm
   const handleAutoAssign = () => {
-    console.log('🚀 Starting auto-assignment with settings:', {
-      currentPreset,
-      settings: {
-        priorityWeights: {
-          familyGroup: settings.priorityWeights.familyGroup,
-          hierarchy: settings.priorityWeights.hierarchy,
-          disability: settings.priorityWeights.disability,
-          prioritySeating: settings.priorityWeights.prioritySeating,
-          side: settings.priorityWeights.side,
-          rsvpStatus: settings.priorityWeights.rsvpStatus,
-          foodChoice: settings.priorityWeights.foodChoice,
-          attire: settings.priorityWeights.attire,
-          tablePreference: settings.priorityWeights.tablePreference
-        },
-        keepFamiliesTogether: settings.keepFamiliesTogether,
-        balanceTables: settings.balanceTables,
-        strictHierarchySeparation: settings.strictHierarchySeparation,
-        allowSplitFamilies: settings.allowSplitFamilies
-      }
-    });
+    // console.log('🚀 Starting auto-assignment with settings:', {
+    //   currentPreset,
+    //   settings: {
+    //     priorityWeights: {
+    //       familyGroup: settings.priorityWeights.familyGroup,
+    //       hierarchy: settings.priorityWeights.hierarchy,
+    //       disability: settings.priorityWeights.disability,
+    //       prioritySeating: settings.priorityWeights.prioritySeating,
+    //       side: settings.priorityWeights.side,
+    //       rsvpStatus: settings.priorityWeights.rsvpStatus,
+    //       foodChoice: settings.priorityWeights.foodChoice,
+    //       attire: settings.priorityWeights.attire,
+    //       tablePreference: settings.priorityWeights.tablePreference
+    //     },
+    //     keepFamiliesTogether: settings.keepFamiliesTogether,
+    //     balanceTables: settings.balanceTables,
+    //     strictHierarchySeparation: settings.strictHierarchySeparation,
+    //     allowSplitFamilies: settings.allowSplitFamilies
+    //   }
+    // });
     
     setLoading(true);
     
     // Using setTimeout to prevent UI from freezing
     setTimeout(() => {
       try {
-        console.time('⏱️ Seating Assignment');
+        // console.time('⏱️ Seating Assignment');
         
         // Run the seating algorithm
         const result = assignSeating(guests, tables, settings);
         
-        console.timeEnd('⏱️ Seating Assignment');
-        console.log('✅ Assignment complete!', { 
-          tablesCount: Object.keys(result.tables).length,
-          validationWarnings: result.validation?.warnings?.length || 0
-        });
+        // console.timeEnd('⏱️ Seating Assignment');
+        // console.log('✅ Assignment complete!', { 
+        //   tablesCount: Object.keys(result.tables).length,
+        //   validationWarnings: result.validation?.warnings?.length || 0
+        // });
         
         // Update state with results
         setTables(result.tables);
@@ -344,7 +344,7 @@ const useSeating = (initialGuests = [], initialTables = {}) => {
 
   // Calculate seating statistics
   const calculateStatistics = () => {
-    console.log('📊 Calculating seating statistics');
+    // console.log('📊 Calculating seating statistics');
     
     const stats = {
       totalGuests: 0,
@@ -373,14 +373,14 @@ const useSeating = (initialGuests = [], initialTables = {}) => {
     stats.totalAssigned = stats.totalGuests;
     stats.utilization = Math.round((stats.totalAssigned / stats.totalCapacity) * 100);
     
-    console.log('📊 Statistics calculated:', stats);
+    // console.log('📊 Statistics calculated:', stats);
     
     return stats;
   };
 
   // Reset all table assignments
   const handleResetAssignments = () => {
-    console.log('🔄 Resetting all table assignments');
+    // console.log('🔄 Resetting all table assignments');
     
     // Important: Create a new object, don't modify the existing one
     const resetTables = {};
@@ -399,17 +399,17 @@ const useSeating = (initialGuests = [], initialTables = {}) => {
     setAssignmentComplete(false);
     setValidation(null);
     
-    console.log('✅ Assignments reset successfully');
+    // console.log('✅ Assignments reset successfully');
   };
 
   // Handle manual guest reassignment between tables
   const handleMoveGuest = (guestName, fromTable, toTable) => {
-    console.log(`🔄 Moving guest "${guestName}" from "${fromTable}" to "${toTable}"`);
+    // console.log(`🔄 Moving guest "${guestName}" from "${fromTable}" to "${toTable}"`);
     
     const updatedTables = moveGuest(guestName, fromTable, toTable);
     
     if (updatedTables) {
-      console.log('✅ Guest moved successfully');
+      // console.log('✅ Guest moved successfully');
       
       // Re-validate after manual move
       const assignmentInfo = {
@@ -423,26 +423,31 @@ const useSeating = (initialGuests = [], initialTables = {}) => {
       
       // Check if this move affects validation
       if (guest.hasDisability && !toTable.includes('Accessibility') && settings.priorityWeights.disability > 0) {
-        console.log('⚠️ Guest with disability moved to non-accessibility table');
+        // console.log('⚠️ Guest with disability moved to non-accessibility table');
         assignmentInfo.disabledGuestsNotInAccessibility.push(guest.name);
       }
       
       if (guest.hierarchy && guest.hierarchy.includes('VIP') && !toTable.includes('VIP') && settings.priorityWeights.hierarchy > 0) {
-        console.log('⚠️ VIP guest moved to non-VIP table');
+        // console.log('⚠️ VIP guest moved to non-VIP table');
         assignmentInfo.vipsNotInVipTables.push(guest.name);
       }
       
-      console.log('🔍 Re-validating assignments after manual move');
+      // console.log('🔍 Re-validating assignments after manual move');
       const updatedValidation = validateAssignments(updatedTables, guests, settings, assignmentInfo);
       setValidation(updatedValidation);
     } else {
-      console.warn('❌ Failed to move guest');
+      // console.warn('❌ Failed to move guest');
     }
   };
-
+  const setTablesDirectly = (newTables) => {
+    setTables(newTables);
+    // Reset other state related to assignments
+    setAssignmentComplete(false);
+    setValidation(null);
+  };
   // Update settings value
   const updateSetting = (category, name, value) => {
-    console.log(`⚙️ Updating setting: ${category ? `${category}.${name}` : name} = ${value}`);
+    // console.log(`⚙️ Updating setting: ${category ? `${category}.${name}` : name} = ${value}`);
     
     setSettings(prev => {
       let newSettings;
@@ -485,7 +490,7 @@ const useSeating = (initialGuests = [], initialTables = {}) => {
 
   // Reset to default settings
   const resetSettings = () => {
-    console.log('🔄 Resetting to default settings');
+    // console.log('🔄 Resetting to default settings');
     
     const defaultSettings = {
       ...presets.balanced,
@@ -497,20 +502,20 @@ const useSeating = (initialGuests = [], initialTables = {}) => {
     setSettings(defaultSettings);
     setCurrentPreset('');
     
-    console.log('✅ Settings reset to defaults');
+    // console.log('✅ Settings reset to defaults');
   };
 
   // Log settings changes
   useEffect(() => {
     if (initialized.current) {
-      console.log('⚙️ Settings updated:', { 
-        currentPreset, 
-        familyPriority: settings.priorityWeights?.familyGroup,
-        hierarchyPriority: settings.priorityWeights?.hierarchy,
-        disabilityPriority: settings.priorityWeights?.disability,
-        keepFamiliesTogether: settings.keepFamiliesTogether,
-        balanceTables: settings.balanceTables
-      });
+      // console.log('⚙️ Settings updated:', { 
+      //   currentPreset, 
+      //   familyPriority: settings.priorityWeights?.familyGroup,
+      //   hierarchyPriority: settings.priorityWeights?.hierarchy,
+      //   disabilityPriority: settings.priorityWeights?.disability,
+      //   keepFamiliesTogether: settings.keepFamiliesTogether,
+      //   balanceTables: settings.balanceTables
+      // });
     }
   }, [settings, currentPreset]);
 
@@ -523,6 +528,7 @@ const useSeating = (initialGuests = [], initialTables = {}) => {
     assignmentComplete,
     settings,
     currentPreset,
+    setTablesDirectly,
     
     // Actions
     handleAutoAssign,
