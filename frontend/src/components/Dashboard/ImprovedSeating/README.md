@@ -1,3 +1,24 @@
+Head Table – Reserved for the couple, often with the wedding party.
+
+VIP Table – For immediate family, close friends, or special guests.
+
+Family Tables – For parents, siblings, and close relatives.
+
+General Guest Tables – For friends, colleagues, and extended family.
+
+Bridal Party Table – For bridesmaids and groomsmen if not seated at the head table.
+
+Children’s Table – For younger guests with kid-friendly settings.
+
+Vendor Table – For photographers, coordinators, and other event staff.
+
+Sweetheart Table – A table just for the couple if they prefer sitting alone.
+
+Reserved Tables – For specific groups like elderly guests or sponsors.
+
+Cocktail Tables – High-top tables for mingling during the cocktail hour.
+
+
 I've implemented a significantly improved version of the useSeating hook that addresses all the issues you identified. Here are the key enhancements:
 1. Better Handling of Large Families
 I've completely redesigned how families are assigned to tables with a sophisticated approach that:
