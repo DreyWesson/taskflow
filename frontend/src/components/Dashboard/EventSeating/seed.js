@@ -156,8 +156,6 @@ const sampleGuests = [
       },
     ],
   },
-
-  // Case 4: Family with disability and dietary restrictions (tests multiple special requirements)
   {
     name: "Mr. Ibrahim",
     side: "Bride",
@@ -184,8 +182,6 @@ const sampleGuests = [
       },
     ],
   },
-
-  // Case 5: RSVP pending but VIP (tests RSVP status handling)
   {
     name: "Senator Okafor",
     side: "Groom",
@@ -199,8 +195,6 @@ const sampleGuests = [
     prioritySeating: true,
     subGuests: [],
   },
-
-  // Case 6: Special Guest with priority seating (tests priority seating flag)
   {
     name: "Chief Eze",
     side: "Bride",
@@ -214,8 +208,6 @@ const sampleGuests = [
     prioritySeating: true,
     subGuests: [],
   },
-
-  // Case 7: Mixed bride/groom family (tests side balancing)
   {
     name: "Mr. Johnson",
     side: "Bride",
@@ -270,8 +262,6 @@ const sampleGuests = [
     prioritySeating: false,
     subGuests: [],
   },
-
-  // Case 9: Guest with specific table preference (tests preference handling)
   {
     name: "Ms. Adeyemi",
     side: "Groom",
@@ -285,8 +275,6 @@ const sampleGuests = [
     prioritySeating: false,
     subGuests: [],
   },
-
-  // Case 10: Multiple guests with disabilities (tests limited accessibility seating)
   {
     name: "Mr. Chukwu",
     side: "Groom",
@@ -313,8 +301,6 @@ const sampleGuests = [
     prioritySeating: true,
     subGuests: [],
   },
-
-  // Case 11: VIP with multiple subguests of different hierarchies (complex family structure)
   {
     name: "Governor Sanusi",
     side: "Groom",
@@ -485,7 +471,6 @@ const presets = {
   },
 };
 const initialFilledTables = {
-  // Table data with guest assignments and positions
   tables: {
     "VIP Table 1": {
       id: "vip-table-1",

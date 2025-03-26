@@ -37,7 +37,7 @@ function Seating({ initialGuests = [], initialTables = {} }) {
     handleAutoAssign,
     guests,
     tables,
-    applyPreset,
+    // applyPreset,
     updateSetting,
     settings,
   } = seatingContext;
@@ -45,7 +45,7 @@ function Seating({ initialGuests = [], initialTables = {} }) {
   // Initialize with the default strategy
   useEffect(() => {
     // Apply the initial strategy when component mounts
-    applyPreset(selectedStrategy);
+    // applyPreset(selectedStrategy);
   }, []);
 
   // Show animation when assignment completes
@@ -66,7 +66,7 @@ function Seating({ initialGuests = [], initialTables = {} }) {
   // Handler to auto-assign and switch tabs
   const handleAssignAndSwitchTab = () => {
     // Ensure the selected strategy is applied before running auto-assignment
-    applyPreset(selectedStrategy);
+    // applyPreset(selectedStrategy);
     handleAutoAssign();
     setActiveTab("tables"); // Switch to tables view after assignment
   };
@@ -219,10 +219,6 @@ function Seating({ initialGuests = [], initialTables = {} }) {
                 <div className="mb-6">
                 <TableGenerator
                 seatingContext={seatingContext}
-                  // guests={guests}
-                  // onTablesGenerated={(generatedTables) =>
-                  //   seatingContext.setTablesDirectly(generatedTables)
-                  // }
                 />
                 </div>
 

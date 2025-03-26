@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 
-export const useRSVPButtonVisibility = (rsvpButtonRef, scrollToRSVP) => {
+export const useRSVPButtonVisibility = (rsvpButtonRef, scrollToRSVP, setShowRSVPForm) => {
   const [showColoredRSVP, setShowColoredRSVP] = useState(true);
   const lastVisibilityState = useRef(false);
   const scrollTimeoutRef = useRef(null);
@@ -110,7 +110,8 @@ export const useRSVPButtonVisibility = (rsvpButtonRef, scrollToRSVP) => {
   const navigate = useNavigate();
 
   const handleRSVPClick = useCallback(() => {
-      navigate("/rsvp")
+      // navigate("/rsvp")
+      setShowRSVPForm(() => true);
   }, []);
 
   // Memoize style objects

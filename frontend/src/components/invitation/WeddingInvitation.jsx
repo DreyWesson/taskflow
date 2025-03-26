@@ -7,9 +7,12 @@ import BottomNavBar from "./BottomNavBar";
 import BackgroundCarousel from "./BackgroundCarousel";
 import { useNavigationHandler } from "../../hooks/useNavigationHandler";
 
+import {RSVPForm} from "./rsvp/index";
+
 // Import the CSS styles
 import "./weddingInvitation.css";
 import "./overlay.css";
+import Modal from "../core/EditModals/Modal";
 
 const WeddingInvitation = () => {
   // State
@@ -17,7 +20,8 @@ const WeddingInvitation = () => {
   const [isDragging, setIsDragging] = useState(false);
   const [scrollPosition, setScrollPosition] = useState(0);
   const [headerOpacity, setHeaderOpacity] = useState(1);
-  
+  const [showRSVPForm, setShowRSVPForm] = useState(false);
+
   // Refs
   const contentRef = useRef(null);
   const rsvpButtonRef = useRef(null);
@@ -111,7 +115,8 @@ const WeddingInvitation = () => {
     return (
       <BottomNavBar 
         scrollToRSVP={scrollToRSVP} 
-        rsvpButtonRef={rsvpButtonRef} 
+        rsvpButtonRef={rsvpButtonRef}
+        setShowRSVPForm={setShowRSVPForm}
       />
     );
   }, [isMobile, scrollToRSVP, rsvpButtonRef]);
@@ -151,6 +156,13 @@ const WeddingInvitation = () => {
         handleViewOptions={handleViewOptions}
         className="bg-white dark:bg-neutral-50 text-neutral-800 dark:text-neutral-200"
       />
+      <Modal 
+        isOpen={showRSVPForm} 
+        onClose={() => setShowRSVPForm(false)}
+        title="RSVP - Deborah & Damilare"
+      >
+        <RSVPForm onClose={() => setShowRSVPForm(false)} />
+      </Modal>
     </div>
   );
 };

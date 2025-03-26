@@ -9,9 +9,17 @@
 //   Users,
 //   RefreshCw,
 // } from "lucide-react";
-// import { flattenGuestList, generateOptimalTables } from "../../../../utils/tableGenerator";
 
-// const TableGenerator = ({ guests, onTablesGenerated }) => {
+// // Enhanced TableGenerator component that works directly with useSeating hook
+// const TableGenerator = ({ seatingContext }) => {
+//   // Extract relevant functions and data from seating context
+//   const { 
+//     guests, 
+//     generateTables, 
+//     loading, 
+//     analyzeGuests 
+//   } = seatingContext;
+
 //   // State for table configuration options
 //   const [tableTypes, setTableTypes] = useState([
 //     "VIP",
@@ -28,87 +36,71 @@
 //     extraCapacityBuffer: 10,
 //   });
 //   const [showAdvanced, setShowAdvanced] = useState(false);
-//   const [guestAnalysis, setGuestAnalysis] = useState(null);
-//   const [loading, setLoading] = useState(false);
 //   const [success, setSuccess] = useState(false);
 //   const [error, setError] = useState(null);
+//   const [guestAnalysis, setGuestAnalysis] = useState(null);
 
-//   // Calculate guest stats when component mounts
+//   // Get guest analysis from the seating context
 //   useEffect(() => {
 //     if (guests && guests.length > 0) {
-//       // Flatten guests to get total count including subguests
-//       const flattenedGuests = flattenGuestList(guests);
-
-//       // Count VIPs and guests with disabilities
-//       const vipCount = flattenedGuests.filter(
-//         (g) =>
-//           g.hierarchy && g.hierarchy.toString().toLowerCase().includes("vip")
-//       ).length;
-
-//       const disabilityCount = flattenedGuests.filter(
-//         (g) => g.hasDisability
-//       ).length;
-
-//       setGuestAnalysis({
-//         totalGuests: flattenedGuests.length,
-//         vipCount,
-//         disabilityCount,
-//         mainGuestCount: guests.length,
-//       });
+//       const analysis = analyzeGuests();
+//       if (analysis) {
+//         setGuestAnalysis(analysis);
+//       }
 //     }
-//   }, [guests]);
+//   }, [guests, analyzeGuests]);
 
 //   // Handle generating tables
 //   const handleGenerateTables = () => {
 //     if (!guests || guests.length === 0) return;
-
-//     // Show loading indicator
-//     const loadingStart = performance.now();
-//     setLoading(true);
+//     console.log("🔄 FLOW: TableGenerator - Generating tables with configuration:", {
+//       tableTypes,
+//       vipCapacity: tableCapacities.vipTableCapacity,
+//       accessibilityCapacity: tableCapacities.accessibilityTableCapacity,
+//       standardCapacity: tableCapacities.standardTableCapacity,
+//       minCapacity: tableCapacities.minCapacity,
+//       maxCapacity: tableCapacities.maxCapacity,
+//       buffer: tableCapacities.extraCapacityBuffer
+//     });
+    
+//     console.log("🔄 FLOW: TableGenerator - Guest analysis:", guestAnalysis);
+  
+//     // Reset error state
 //     setError(null);
 
-//     // Use setTimeout to avoid UI freeze
-//     setTimeout(() => {
-//       try {
-//         console.log("🚀 Generating tables with options:", {
-//           tableTypes,
-//           ...tableCapacities,
-//         });
+//     try {
+//       const options = {
+//         tableTypes,
+//         ...tableCapacities,
+//       };
 
-//         const options = {
-//           tableTypes,
-//           ...tableCapacities,
-//         };
+//       // Generate the tables using the context function
+//       const generatedTables = generateTables(options);
 
-//         // Generate the tables
-//         const generatedTables = generateOptimalTables(guests, options);
-
-//         // Log success
-//         console.log(
-//           `✅ Generated ${
-//             Object.keys(generatedTables).length
-//           } tables with total capacity: ${Object.values(generatedTables).reduce(
-//             (sum, table) => sum + table.capacity,
-//             0
-//           )}`
-//         );
-//         console.log(generatedTables)
-
-//         // Call the callback
-//         onTablesGenerated(generatedTables);
-
-//         // Show a brief success message or notification
-//         setSuccess(true);
-//         setTimeout(() => setSuccess(false), 2000);
-//       } catch (error) {
-//         console.error("❌ Error generating tables:", error);
-//         setError(`Failed to generate tables: ${error.message}`);
-//       } finally {
-//         // Ensure we show loading for at least 500ms for UX
-//         const elapsed = performance.now() - loadingStart;
-//         setTimeout(() => setLoading(false), Math.max(0, 500 - elapsed));
-//       }
-//     }, 50);
+//     //   if (generatedTables) {
+//     //     // Show success message
+//     //     setSuccess(true);
+//     //     setTimeout(() => setSuccess(false), 2000);
+//     //   } else {
+//     //     setError("Failed to generate tables. Please try again.");
+//     //   }
+//     // } catch (error) {
+//     //   console.error("Error generating tables:", error);
+//     //   setError(`Failed to generate tables: ${error.message}`);
+//     // }
+//     if (generatedTables) {
+//       console.log("🔄 FLOW: TableGenerator - Tables generated successfully");
+//       // Show success message
+//       setSuccess(true);
+//       setTimeout(() => setSuccess(false), 2000);
+//     } else {
+//       console.error("🔄 FLOW: TableGenerator - Failed to generate tables");
+//       setError("Failed to generate tables. Please try again.");
+//     }
+//   } catch (error) {
+//     console.error("🔄 FLOW: TableGenerator - Error:", error.message);
+//     setError(`Failed to generate tables: ${error.message}`);
+//   }
 //   };
 
 //   // Handle toggling table types
@@ -422,15 +414,10 @@ import {
   RefreshCw,
 } from "lucide-react";
 
-// Enhanced TableGenerator component that works directly with useSeating hook
+// Simplified TableGenerator component - only maintains UI state with no business logic
 const TableGenerator = ({ seatingContext }) => {
-  // Extract relevant functions and data from seating context
-  const { 
-    guests, 
-    generateTables, 
-    loading, 
-    analyzeGuests 
-  } = seatingContext;
+  // Extract state from context
+  const { guests, setTablesDirectly } = seatingContext;
 
   // State for table configuration options
   const [tableTypes, setTableTypes] = useState([
@@ -450,73 +437,176 @@ const TableGenerator = ({ seatingContext }) => {
   const [showAdvanced, setShowAdvanced] = useState(false);
   const [success, setSuccess] = useState(false);
   const [error, setError] = useState(null);
+  const [loading, setLoading] = useState(false);
   const [guestAnalysis, setGuestAnalysis] = useState(null);
 
-  // Get guest analysis from the seating context
+  // Initialize guest analysis on component mount
   useEffect(() => {
     if (guests && guests.length > 0) {
-      const analysis = analyzeGuests();
-      if (analysis) {
-        setGuestAnalysis(analysis);
-      }
-    }
-  }, [guests, analyzeGuests]);
-
-  // Handle generating tables
-  const handleGenerateTables = () => {
-    if (!guests || guests.length === 0) return;
-    console.log("🔄 FLOW: TableGenerator - Generating tables with configuration:", {
-      tableTypes,
-      vipCapacity: tableCapacities.vipTableCapacity,
-      accessibilityCapacity: tableCapacities.accessibilityTableCapacity,
-      standardCapacity: tableCapacities.standardTableCapacity,
-      minCapacity: tableCapacities.minCapacity,
-      maxCapacity: tableCapacities.maxCapacity,
-      buffer: tableCapacities.extraCapacityBuffer
-    });
-    
-    console.log("🔄 FLOW: TableGenerator - Guest analysis:", guestAnalysis);
-  
-    // Reset error state
-    setError(null);
-
-    try {
-      const options = {
-        tableTypes,
-        ...tableCapacities,
+      // Simple analysis based on guest data
+      const analysis = {
+        totalGuests: countTotalGuests(guests),
+        mainGuestCount: guests.length,
+        vipCount: countGuestsByType(guests, 'vip'),
+        disabilityCount: countGuestsByDisability(guests)
       };
-
-      // Generate the tables using the context function
-      const generatedTables = generateTables(options);
-
-    //   if (generatedTables) {
-    //     // Show success message
-    //     setSuccess(true);
-    //     setTimeout(() => setSuccess(false), 2000);
-    //   } else {
-    //     setError("Failed to generate tables. Please try again.");
-    //   }
-    // } catch (error) {
-    //   console.error("Error generating tables:", error);
-    //   setError(`Failed to generate tables: ${error.message}`);
-    // }
-    if (generatedTables) {
-      console.log("🔄 FLOW: TableGenerator - Tables generated successfully");
-      // Show success message
-      setSuccess(true);
-      setTimeout(() => setSuccess(false), 2000);
-    } else {
-      console.error("🔄 FLOW: TableGenerator - Failed to generate tables");
-      setError("Failed to generate tables. Please try again.");
+      setGuestAnalysis(analysis);
     }
-  } catch (error) {
-    console.error("🔄 FLOW: TableGenerator - Error:", error.message);
-    setError(`Failed to generate tables: ${error.message}`);
-  }
+  }, [guests]);
+
+  // Simple guest counting functions
+  const countTotalGuests = (guestList) => {
+    let count = 0;
+    guestList.forEach(guest => {
+      count++; // Count main guest
+      if (guest.plusOne) count++; // Count plus one
+      if (guest.subGuests) count += guest.subGuests.length; // Count sub guests
+    });
+    return count;
   };
 
-  // Handle toggling table types
+  const countGuestsByType = (guestList, type) => {
+    let count = 0;
+    guestList.forEach(guest => {
+      if (guest.hierarchy && guest.hierarchy.toString().toLowerCase().includes(type)) count++;
+      if (guest.plusOne && guest.plusOne.hierarchy && guest.plusOne.hierarchy.toString().toLowerCase().includes(type)) count++;
+      if (guest.subGuests) {
+        guest.subGuests.forEach(subGuest => {
+          if (subGuest.hierarchy && subGuest.hierarchy.toString().toLowerCase().includes(type)) count++;
+        });
+      }
+    });
+    return count;
+  };
+
+  const countGuestsByDisability = (guestList) => {
+    let count = 0;
+    guestList.forEach(guest => {
+      if (guest.hasDisability) count++;
+      if (guest.plusOne && guest.plusOne.hasDisability) count++;
+      if (guest.subGuests) {
+        guest.subGuests.forEach(subGuest => {
+          if (subGuest.hasDisability) count++;
+        });
+      }
+    });
+    return count;
+  };
+
+  // Handle generating tables - just logs configuration and creates simple tables
+  const handleGenerateTables = () => {
+    if (!guests || guests.length === 0) return;
+    
+    console.log("🔄 TableGenerator - Generate tables called with configuration:", {
+      tableTypes,
+      capacities: tableCapacities,
+      guestCount: guestAnalysis?.totalGuests || 0
+    });
+    
+    setLoading(true);
+    
+    // Simulate API delay
+    setTimeout(() => {
+      try {
+        // Generate simple tables based on configuration
+        const generatedTables = generateSimpleTables(tableTypes, tableCapacities, guests);
+        
+        // Set tables in the context
+        setTablesDirectly(generatedTables);
+        
+        console.log("🔄 TableGenerator - Tables generated:", 
+          Object.keys(generatedTables).map(key => ({
+            name: key, 
+            type: generatedTables[key].type,
+            capacity: generatedTables[key].capacity
+          }))
+        );
+        
+        // Show success
+        setSuccess(true);
+        setTimeout(() => setSuccess(false), 2000);
+        setError(null);
+      } catch (err) {
+        console.error("🔄 TableGenerator - Error generating tables:", err);
+        setError("Failed to generate tables: " + (err.message || "Unknown error"));
+      } finally {
+        setLoading(false);
+      }
+    }, 500);
+  };
+
+  // Simple table generation function that just creates empty tables
+  const generateSimpleTables = (types, capacities, guests) => {
+    const tables = {};
+    let tableCount = 0;
+    
+    // Calculate rough number of each table type needed
+    const totalGuests = guestAnalysis?.totalGuests || guests.length;
+    const vipCount = guestAnalysis?.vipCount || 0;
+    const disabilityCount = guestAnalysis?.disabilityCount || 0;
+    const regularCount = totalGuests - vipCount - disabilityCount;
+    
+    // Generate VIP tables
+    if (types.includes("VIP") && vipCount > 0) {
+      const vipTablesNeeded = Math.ceil(vipCount / capacities.vipTableCapacity);
+      for (let i = 0; i < vipTablesNeeded; i++) {
+        const tableName = `VIP Table ${i + 1}`;
+        tables[tableName] = {
+          type: "VIP",
+          capacity: capacities.vipTableCapacity,
+          availableSeats: capacities.vipTableCapacity,
+          guests: []
+        };
+        tableCount++;
+      }
+    }
+    
+    // Generate Accessibility tables
+    if (types.includes("Accessibility") && disabilityCount > 0) {
+      const accessibilityTablesNeeded = Math.ceil(disabilityCount / capacities.accessibilityTableCapacity);
+      for (let i = 0; i < accessibilityTablesNeeded; i++) {
+        const tableName = `Accessibility Table ${i + 1}`;
+        tables[tableName] = {
+          type: "Accessibility",
+          capacity: capacities.accessibilityTableCapacity,
+          availableSeats: capacities.accessibilityTableCapacity,
+          guests: []
+        };
+        tableCount++;
+      }
+    }
+    
+    // Generate Standard tables
+    if (types.includes("Standard") && regularCount > 0) {
+      const standardTablesNeeded = Math.ceil(regularCount / capacities.standardTableCapacity);
+      for (let i = 0; i < standardTablesNeeded; i++) {
+        const tableName = `Table ${i + 1}`;
+        tables[tableName] = {
+          type: "Standard",
+          capacity: capacities.standardTableCapacity,
+          availableSeats: capacities.standardTableCapacity,
+          guests: []
+        };
+        tableCount++;
+      }
+    }
+    
+    // Ensure at least one table is created if none were made
+    if (tableCount === 0 && types.includes("Standard")) {
+      tables["Table 1"] = {
+        type: "Standard",
+        capacity: capacities.standardTableCapacity,
+        availableSeats: capacities.standardTableCapacity,
+        guests: []
+      };
+    }
+    
+    return tables;
+  };
+
+  // Handle toggling table type
   const toggleTableType = (type) => {
+    console.log("🔄 TableGenerator - Toggle table type:", type);
     if (tableTypes.includes(type)) {
       // Don't allow removing all table types
       if (tableTypes.length > 1) {
@@ -529,6 +619,7 @@ const TableGenerator = ({ seatingContext }) => {
 
   // Handle capacity changes
   const updateCapacity = (key, delta) => {
+    console.log(`🔄 TableGenerator - Update capacity: ${key} ${delta > 0 ? '+' : ''}${delta}`);
     setTableCapacities((prev) => {
       // Calculate the new value
       const newValue = Math.max(2, prev[key] + delta);

@@ -3,13 +3,13 @@ import { useRSVPButtonVisibility } from '../../hooks/useRSVPButtonVisibility';
 import { useNavigate } from 'react-router-dom';
 import { useTheme } from '../../contexts/ThemeContext';
 
-const BottomNavBar = React.memo(({ scrollToRSVP, rsvpButtonRef }) => {
+const BottomNavBar = React.memo(({ scrollToRSVP, rsvpButtonRef, setShowRSVPForm }) => {
   const {
     showColoredRSVP,
     handleRSVPClick,
     navBarStyles,
     rsvpButtonStyles
-  } = useRSVPButtonVisibility(rsvpButtonRef, scrollToRSVP);
+  } = useRSVPButtonVisibility(rsvpButtonRef, scrollToRSVP, setShowRSVPForm);
   
   const { theme } = useTheme();
 

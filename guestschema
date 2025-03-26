@@ -1,0 +1,238 @@
+// // Core Guest Schema - Focused on relationship identification
+// const guestSchema = {
+//   // Basic identifiers
+//   id: "unique-id", // System-generated unique identifier
+//   name: "Guest Name",
+//   surname: "Surname", // Extracted from full name for matching
+  
+//   // Contact information (minimal required)
+//   email: "email@example.com", // Optional, may be null for subguests
+//   phone: "+234...", // Optional, may be null for subguests
+  
+//   // Registration metadata
+//   registeredById: null, // ID of the person who registered this guest (null if self-registered)
+//   registrationTimestamp: "2023-03-15T12:30:45Z",
+  
+//   // Relationship indicators (direct inputs)
+//   side: null, // "Bride", "Groom", "Both", "General" - derived from attire selection
+  
+//   // Family connections
+//   familyConnections: {
+//     headOfFamily: false, // Is this person the main contact for their family?
+//     familyId: null, // Generated or derived family group ID
+//     relationshipToMainContact: null, // "Self", "Spouse", "Child", "Parent", "Sibling", etc.
+    
+//     // Explicit connections to other guests
+//     spouseId: null, // ID of spouse if registered
+//     childrenIds: [], // IDs of children if registered
+//     parentIds: [], // IDs of parents if registered
+    
+//     // Derived connections (calculated fields)
+//     sameHouseholdIds: [], // Other guests determined to be in same household
+//   },
+  
+//   // Attire selection (key identifier for relationships)
+//   attireSelections: [
+//     // {
+//     //   forGuestId: "self or other-guest-id", // "self" or ID of guest this attire is for
+//     //   attireType: "Bride's Side Aso-ebi (Women)", // Type of attire selected
+//     //   colorCode: "Purple", // Color/code of the attire
+//     //   ordered: true, // Whether order was completed
+//     //   orderTimestamp: "2023-03-15T12:30:45Z",
+//     //   orderAmount: 25000
+//     // }
+//   ],
+  
+//   // Contributions (another key identifier)
+//   contributions: {
+//     monetary: [
+//       // {
+//       //   amount: 50000,
+//       //   timestamp: "2023-03-20T10:15:30Z",
+//       //   paymentMethod: "Bank Transfer",
+//       //   onBehalfOfIds: [] // IDs of guests this contribution represents
+//       // }
+//     ],
+//     gifts: [
+//       // {
+//       //   item: "Traditional artwork",
+//       //   category: "Decor",
+//       //   estimatedValue: 30000,
+//       //   timestamp: "2023-04-01T14:20:10Z",
+//       //   jointGift: false,
+//       //   jointGiftParticipantIds: [] // IDs of guests who joined in this gift
+//       // }
+//     ]
+//   },
+  
+//   // Event participation
+//   eventParticipation: {
+//     rsvpStatus: "Pending", // "Pending", "Confirmed", "Declined"
+//     events: {
+//       welcomeDinner: false,
+//       weddingCeremony: false,
+//       postWeddingBrunch: false
+//     }
+//   },
+  
+//   // Special requirements (minimal)
+//   specialRequirements: {
+//     dietary: [],
+//     accessibility: false,
+//     seatingPreference: null
+//   },
+  
+//   // Auto-calculated relationship metrics (derived fields)
+//   relationshipMetrics: {
+//     side: null, // "Bride", "Groom", "Both", "General" (calculated)
+//     relationshipStrength: 0, // 0-10 scale calculated from multiple factors
+//     relationshipType: null, // "Family", "Close Friend", "Friend", "Acquaintance" (calculated)
+//     vipStatus: false, // Calculated from relationship strength and other indicators
+    
+//     // Basis for calculations (for transparency/debugging)
+//     calculationBasis: {
+//       attirePoints: 0,
+//       contributionPoints: 0,
+//       giftPoints: 0,
+//       eventParticipationPoints: 0,
+//       familyConnectionPoints: 0
+//     }
+//   }
+// };
+
+const guestSchema = {
+    // Basic identifiers
+    id: "unique-id", // System-generated unique identifier
+    name: "Guest Name",
+    surname: "Surname", // Extracted from full name for matching
+    
+    // Contact information
+    email: "email@example.com", // Optional, may be null for subguests
+    phone: "+234...", // Optional, may be null for subguests
+    
+    // Registration metadata
+    registeredById: null, // ID of the person who registered this guest (null if self-registered)
+    registrationTimestamp: "2023-03-15T12:30:45Z",
+    invitationSent: false,
+    lastUpdated: "2023-03-15T12:30:45Z",
+    
+    // Group connections - broader than just family
+    connections: {
+      // Group identification
+      primaryGroup: null, // ID of the primary social group this guest belongs to
+      isPrimaryContact: false, // Is this person the main contact for their group?
+      relationshipToPrimaryContact: null, // "Self", "Spouse", "Family", "Friend", "Colleague", etc.
+      
+      // Explicit connections to other guests
+      relationshipsToOthers: [
+        // {
+        //   guestId: "other-guest-id",
+        //   relationshipType: "Spouse", // "Spouse", "Child", "Parent", "Friend", "Colleague", etc.
+        //   registeredTogether: true, // Were they registered by the same person or at the same time?
+        // }
+      ],
+      
+      // Side indicator
+      side: null, // "Bride", "Groom", "Both", "General" - can be directly specified or derived
+      
+      // Derived connections (calculated fields)
+      sameGroupIds: [], // Other guests determined to be in same social group
+    },
+    
+    // Attire selections - as an array to allow multiple purchases
+    attireSelections: [
+      // {
+      //   forGuestId: "self or other-guest-id", // "self" or ID of guest this attire is for
+      //   recipientName: "Name", // Name of recipient if not registered separately
+      //   attireType: "Bride's Side Aso-ebi (Women)", // Type of attire selected
+      //   colorCode: "Purple", // Color/code of the attire
+      //   ordered: true, // Whether order was completed
+      //   orderTimestamp: "2023-03-15T12:30:45Z",
+      //   orderAmount: 25000,
+      //   forEvent: "Wedding Ceremony" // Which event this attire is for
+      // }
+    ],
+    
+    // Contributions
+    contributions: {
+      monetary: [
+        // {
+        //   amount: 50000,
+        //   timestamp: "2023-03-20T10:15:30Z",
+        //   paymentMethod: "Bank Transfer",
+        //   purpose: "General", // "General", "Specific Item", "Event Sponsorship"
+        //   onBehalfOfIds: [], // IDs of guests this contribution represents
+        //   onBehalfOfNames: [] // Names of people not registered separately
+        // }
+      ],
+      gifts: [
+        // {
+        //   item: "Traditional artwork",
+        //   category: "Decor",
+        //   estimatedValue: 30000,
+        //   timestamp: "2023-04-01T14:20:10Z",
+        //   jointGift: false,
+        //   jointGiftParticipantIds: [], // IDs of guests who joined in this gift
+        //   jointGiftParticipantNames: [] // Names of people not registered separately
+        // }
+      ]
+    },
+    
+    // Event participation
+    eventParticipation: {
+      rsvpStatus: "Pending", // "Pending", "Confirmed", "Declined"
+      events: {
+        welcomeDinner: false,
+        weddingCeremony: false,
+        postWeddingBrunch: false
+      }
+    },
+    
+    // Special requirements
+    specialRequirements: {
+      dietary: [],
+      accessibility: false,
+      seatingPreference: null
+    },
+    
+    // Subguests - people associated with this guest who don't register separately
+    // These can be family, friends, colleagues, etc.
+    subGuests: [
+      // {
+      //   name: "Subguest Name",
+      //   relationshipType: "Friend", // Relationship to the main guest
+      //   attireSelected: true, // Whether attire was selected for this person
+      //   attireType: "Groom's Side Aso-ebi (Men)", // Type of attire if selected
+      //   eventParticipation: {
+      //     welcomeDinner: false,
+      //     weddingCeremony: true,
+      //     postWeddingBrunch: false
+      //   },
+      //   specialRequirements: {
+      //     dietary: [],
+      //     accessibility: false
+      //   }
+      // }
+    ],
+    
+    // Auto-calculated relationship metrics (derived fields)
+    relationshipMetrics: {
+      calculatedSide: null, // "Bride", "Groom", "Both", "General" (calculated)
+      relationshipStrength: 0, // 0-10 scale calculated from multiple factors
+      relationshipType: null, // "Family", "Close Friend", "Friend", "Acquaintance" (calculated)
+      vipStatus: false, // Calculated from relationship strength and other indicators
+      
+      // Basis for calculations (for transparency/debugging)
+      calculationBasis: {
+        attirePoints: 0,
+        contributionPoints: 0,
+        giftPoints: 0,
+        eventParticipationPoints: 0,
+        connectionPoints: 0,
+        subguestPoints: 0
+      }
+    },
+    
+    // Notes field for additional information
+    notes: null
+  };
