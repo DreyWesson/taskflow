@@ -1188,7 +1188,9 @@
 import React, { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { 
-  X, AlertCircle, Mail, User, Heart, Utensils, Check
+  X, AlertCircle, Mail, User, Heart, Utensils, Check,
+  MessageCircle,
+  Phone
 } from 'lucide-react';
 
 // Import sub-components
@@ -1196,9 +1198,19 @@ import GuestManagement from './GuestManagement';
 
 const RSVPForm = ({ onClose }) => {
   const [step, setStep] = useState(1);
+  // const [formData, setFormData] = useState({
+  //   fullName: '',
+  //   email: '',
+  //   attendance: 'Yes',
+  //   connection: '',
+  //   guestCount: 0,
+  //   meal: '',
+  //   guests: []
+  // });
   const [formData, setFormData] = useState({
     fullName: '',
-    email: '',
+    contactMethod: 'email', // Default contact method
+    contactValue: '',       // Email or WhatsApp number
     attendance: 'Yes',
     connection: '',
     guestCount: 0,
@@ -1215,33 +1227,65 @@ const RSVPForm = ({ onClose }) => {
   }, [formData]);
 
   // Validation for step 1
+  // const validateStepOne = () => {
+  //   const newErrors = {};
+
+  //   // Validate full name
+  //   if (!formData.fullName.trim()) {
+  //     newErrors.fullName = 'Full name is required';
+  //   } else if (formData.fullName.trim().length < 2) {
+  //     newErrors.fullName = 'Full name must be at least 2 characters';
+  //   }
+
+  //   // Validate email
+  //   if (!formData.email.trim()) {
+  //     newErrors.email = 'Email is required';
+  //   } else if (!/\S+@\S+\.\S+/.test(formData.email)) {
+  //     newErrors.email = 'Please enter a valid email address';
+  //   }
+
+  //   // Validate connection
+  //   if (!formData.connection) {
+  //     newErrors.connection = 'Please select how you know the couple';
+  //   }
+
+  //   // Validate meal preference
+  //   if (!formData.meal) {
+  //     newErrors.meal = 'Please select a meal preference';
+  //   }
+
+  //   setErrors(newErrors);
+  //   return Object.keys(newErrors).length === 0;
+  // };
   const validateStepOne = () => {
     const newErrors = {};
-
+  
     // Validate full name
     if (!formData.fullName.trim()) {
       newErrors.fullName = 'Full name is required';
     } else if (formData.fullName.trim().length < 2) {
       newErrors.fullName = 'Full name must be at least 2 characters';
     }
-
-    // Validate email
-    if (!formData.email.trim()) {
-      newErrors.email = 'Email is required';
-    } else if (!/\S+@\S+\.\S+/.test(formData.email)) {
-      newErrors.email = 'Please enter a valid email address';
+  
+    // Validate contact value based on method
+    if (!formData.contactValue.trim()) {
+      newErrors.contactValue = `${formData.contactMethod === 'email' ? 'Email' : 'WhatsApp number'} is required`;
+    } else if (formData.contactMethod === 'email' && !/\S+@\S+\.\S+/.test(formData.contactValue)) {
+      newErrors.contactValue = 'Please enter a valid email address';
+    } else if (formData.contactMethod === 'whatsapp' && !/^\+?[0-9]{10,15}$/.test(formData.contactValue.replace(/\s/g, ''))) {
+      newErrors.contactValue = 'Please enter a valid phone number (10-15 digits)';
     }
-
+  
     // Validate connection
     if (!formData.connection) {
       newErrors.connection = 'Please select how you know the couple';
     }
-
+  
     // Validate meal preference
     if (!formData.meal) {
       newErrors.meal = 'Please select a meal preference';
     }
-
+  
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
   };
@@ -1368,6 +1412,301 @@ const RSVPForm = ({ onClose }) => {
   };
 
   // Render personal information step
+  // const renderPersonalInfo = () => {
+  //   return (
+  //     <div className="space-y-6">
+  //       {/* Full Name Input */}
+  //       <div>
+  //         <label 
+  //           htmlFor="fullName" 
+  //           className="block mb-2 text-sm font-medium text-gray-700 dark:text-neutral-200"
+  //         >
+  //           Your Name
+  //         </label>
+  //         <div 
+  //           className={`flex items-center border ${
+  //             errors.fullName 
+  //               ? 'border-red-400' 
+  //               : 'border-gray-300 dark:border-neutral-600'
+  //           } rounded-md px-3 py-2 focus-within:border-primary-500 dark:focus-within:border-primary-500 transition-colors`}
+  //         >
+  //           <User 
+  //             size={18} 
+  //             className={`${
+  //               errors.fullName 
+  //                 ? 'text-red-400' 
+  //                 : 'text-gray-400 dark:text-neutral-500'
+  //             } mr-2`} 
+  //           />
+  //           <input 
+  //             type="text" 
+  //             id="fullName"
+  //             value={formData.fullName}
+  //             onChange={handleInputChange}
+  //             placeholder="Enter your full name" 
+  //             className="flex-1 bg-transparent border-none outline-none text-gray-700 dark:text-neutral-200 placeholder-gray-400 dark:placeholder-neutral-500"
+  //           />
+  //         </div>
+  //         {errors.fullName && (
+  //           <motion.div
+  //             initial={{ opacity: 0, height: 0 }}
+  //             animate={{ opacity: 1, height: 'auto' }}
+  //             className="flex items-center text-red-500 text-xs mt-1"
+  //           >
+  //             <AlertCircle size={12} className="mr-1" />
+  //             <span>{errors.fullName}</span>
+  //           </motion.div>
+  //         )}
+  //       </div>
+
+  //       {/* Email Input */}
+  //       <div>
+  //         <label 
+  //           htmlFor="email" 
+  //           className="block mb-2 text-sm font-medium text-gray-700 dark:text-neutral-200"
+  //         >
+  //           Email Address
+  //         </label>
+  //         <div className="text-sm text-gray-500 dark:text-neutral-400 mb-1">
+  //           For confirmation and updates
+  //         </div>
+  //         <div 
+  //           className={`flex items-center border ${
+  //             errors.email 
+  //               ? 'border-red-400' 
+  //               : 'border-gray-300 dark:border-neutral-600'
+  //           } rounded-md px-3 py-2 focus-within:border-primary-500 dark:focus-within:border-primary-500 transition-colors`}
+  //         >
+  //           <Mail 
+  //             size={18} 
+  //             className={`${
+  //               errors.email 
+  //                 ? 'text-red-400' 
+  //                 : 'text-gray-400 dark:text-neutral-500'
+  //             } mr-2`} 
+  //           />
+  //           <input 
+  //             type="email" 
+  //             id="email"
+  //             value={formData.email}
+  //             onChange={handleInputChange}
+  //             placeholder="Enter your email" 
+  //             className="flex-1 bg-transparent border-none outline-none text-gray-700 dark:text-neutral-200 placeholder-gray-400 dark:placeholder-neutral-500"
+  //           />
+  //         </div>
+  //         {errors.email && (
+  //           <motion.div
+  //             initial={{ opacity: 0, height: 0 }}
+  //             animate={{ opacity: 1, height: 'auto' }}
+  //             className="flex items-center text-red-500 text-xs mt-1"
+  //           >
+  //             <AlertCircle size={12} className="mr-1" />
+  //             <span>{errors.email}</span>
+  //           </motion.div>
+  //         )}
+  //       </div>
+
+  //       {/* Attendance Toggle */}
+  //       <div>
+  //         <label className="block mb-2 text-sm font-medium text-gray-700 dark:text-neutral-200">
+  //           Will you attend our celebration?
+  //         </label>
+  //         <div className="flex space-x-2">
+  //           {['Yes', 'Maybe', 'No'].map((option) => (
+  //             <motion.label 
+  //               key={option} 
+  //               className="flex-1 relative cursor-pointer"
+  //               whileHover={{ scale: 1.02 }}
+  //               whileTap={{ scale: 0.98 }}
+  //             >
+  //               <input 
+  //                 type="radio" 
+  //                 name="attendance"
+  //                 value={option}
+  //                 checked={formData.attendance === option}
+  //                 onChange={handleInputChange}
+  //                 className="absolute opacity-0"
+  //               />
+  //               <span 
+  //                 className={`block text-center py-3 rounded-md border transition-colors duration-300
+  //                   ${formData.attendance === option 
+  //                     ? 'bg-primary-600 text-white border-primary-800 dark:border-primary-600' 
+  //                     : 'border-gray-300 dark:border-neutral-600 hover:border-primary-500 dark:hover:border-primary-400 hover:bg-primary-50 dark:hover:bg-primary-900/20'}`}
+  //               >
+  //                 {option}
+  //               </span>
+  //             </motion.label>
+  //           ))}
+  //         </div>
+  //       </div>
+
+  //       {/* Connection Dropdown */}
+  //       <div>
+  //         <label 
+  //           htmlFor="connection" 
+  //           className="block mb-2 text-sm font-medium text-gray-700 dark:text-neutral-200"
+  //         >
+  //           Your Connection
+  //         </label>
+  //         <div 
+  //           className={`flex items-center border ${
+  //             errors.connection 
+  //               ? 'border-red-400' 
+  //               : 'border-gray-300 dark:border-neutral-600'
+  //           } rounded-md px-3 py-2 focus-within:border-primary-500 dark:focus-within:border-primary-500 transition-colors`}
+  //         >
+  //           <Heart 
+  //             size={18} 
+  //             className={`${
+  //               errors.connection 
+  //                 ? 'text-red-400' 
+  //                 : 'text-gray-400 dark:text-neutral-500'
+  //             } mr-2`} 
+  //           />
+  //           <select 
+  //             id="connection"
+  //             value={formData.connection}
+  //             onChange={handleInputChange}
+  //             className="flex-1 bg-transparent border-none outline-none text-gray-700 dark:text-neutral-200 appearance-none"
+  //           >
+  //             <option value="" disabled className="text-gray-500 dark:text-neutral-400">How do you know the couple?</option>
+  //             <option value="bride-family" className="text-gray-700 dark:text-neutral-200">Bride's Family</option>
+  //             <option value="bride-friend" className="text-gray-700 dark:text-neutral-200">Bride's Friend</option>
+  //             <option value="groom-family" className="text-gray-700 dark:text-neutral-200">Groom's Family</option>
+  //             <option value="groom-friend" className="text-gray-700 dark:text-neutral-200">Groom's Friend</option>
+  //             <option value="colleague" className="text-gray-700 dark:text-neutral-200">Colleague</option>
+  //             <option value="other" className="text-gray-700 dark:text-neutral-200">Other</option>
+  //           </select>
+  //         </div>
+  //         {errors.connection && (
+  //           <motion.div
+  //             initial={{ opacity: 0, height: 0 }}
+  //             animate={{ opacity: 1, height: 'auto' }}
+  //             className="flex items-center text-red-500 text-xs mt-1"
+  //           >
+  //             <AlertCircle size={12} className="mr-1" />
+  //             <span>{errors.connection}</span>
+  //           </motion.div>
+  //         )}
+  //       </div>
+
+  //       {/* Guests Counter */}
+  //       <div>
+  //         <label className="block mb-2 text-sm font-medium text-gray-700 dark:text-neutral-200">
+  //           Additional Guests
+  //         </label>
+  //         <div className="flex items-center justify-center space-x-4">
+  //           <motion.button 
+  //             type="button" 
+  //             onClick={decrementGuests}
+  //             className="w-10 h-10 rounded-full border border-gray-300 dark:border-neutral-600 flex items-center justify-center hover:bg-primary-50 dark:hover:bg-primary-900/20 transition-colors duration-300"
+  //             disabled={formData.guestCount === 0}
+  //             whileHover={formData.guestCount > 0 ? { scale: 1.05 } : {}}
+  //             whileTap={formData.guestCount > 0 ? { scale: 0.95 } : {}}
+  //           >
+  //             -
+  //           </motion.button>
+  //           <div className="text-2xl font-semibold text-gray-800 dark:text-neutral-100">
+  //             {formData.guestCount}
+  //           </div>
+  //           <motion.button 
+  //             type="button" 
+  //             onClick={incrementGuests}
+  //             className="w-10 h-10 rounded-full border border-gray-300 dark:border-neutral-600 flex items-center justify-center hover:bg-primary-50 dark:hover:bg-primary-900/20 transition-colors duration-300"
+  //             disabled={formData.guestCount >= 5}
+  //             whileHover={formData.guestCount < 5 ? { scale: 1.05 } : {}}
+  //             whileTap={formData.guestCount < 5 ? { scale: 0.95 } : {}}
+  //           >
+  //             +
+  //           </motion.button>
+  //         </div>
+  //         {formData.guestCount > 0 && (
+  //           <motion.div 
+  //             initial={{ opacity: 0, y: -10 }}
+  //             animate={{ opacity: 1, y: 0 }}
+  //             className="mt-4 p-4 bg-primary-50 dark:bg-primary-900/20 rounded-md text-center"
+  //           >
+  //             <div className="text-gray-800 dark:text-neutral-100">
+  //               You're bringing <strong>{formData.guestCount}</strong> guests with you
+  //             </div>
+  //             <div className="text-sm text-gray-500 dark:text-neutral-400 mt-1">
+  //               Maximum of 5 guests allowed
+  //             </div>
+  //           </motion.div>
+  //         )}
+  //       </div>
+
+  //       {/* Meal Preference */}
+  //       <div>
+  //         <label 
+  //           htmlFor="meal" 
+  //           className="block mb-2 text-sm font-medium text-gray-700 dark:text-neutral-200"
+  //         >
+  //           Meal Preference
+  //         </label>
+  //         <div 
+  //           className={`flex items-center border ${
+  //             errors.meal 
+  //               ? 'border-red-400' 
+  //               : 'border-gray-300 dark:border-neutral-600'
+  //           } rounded-md px-3 py-2 focus-within:border-primary-500 dark:focus-within:border-primary-500 transition-colors`}
+  //         >
+  //           <Utensils 
+  //             size={18} 
+  //             className={`${
+  //               errors.meal 
+  //                 ? 'text-red-400' 
+  //                 : 'text-gray-400 dark:text-neutral-500'
+  //             } mr-2`} 
+  //           />
+  //           <select 
+  //             id="meal"
+  //             value={formData.meal}
+  //             onChange={handleInputChange}
+  //             className="flex-1 bg-transparent border-none outline-none text-gray-700 dark:text-neutral-200 appearance-none"
+  //           >
+  //             <option value="" disabled className="text-gray-500 dark:text-neutral-400">Select your meal preference</option>
+  //             <option value="jollof" className="text-gray-700 dark:text-neutral-200">Nigerian (Jollof Rice)</option>
+  //             <option value="moi-moi" className="text-gray-700 dark:text-neutral-200">Nigerian (Moi Moi)</option>
+  //             <option value="swallow" className="text-gray-700 dark:text-neutral-200">Nigerian (Swallow & Soup)</option>
+  //             <option value="chicken" className="text-gray-700 dark:text-neutral-200">Continental (Grilled Chicken)</option>
+  //             <option value="salad" className="text-gray-700 dark:text-neutral-200">Continental (Salad)</option>
+  //             <option value="vegetarian" className="text-gray-700 dark:text-neutral-200">Vegetarian</option>
+  //           </select>
+  //         </div>
+  //         {errors.meal && (
+  //           <motion.div
+  //             initial={{ opacity: 0, height: 0 }}
+  //             animate={{ opacity: 1, height: 'auto' }}
+  //             className="flex items-center text-red-500 text-xs mt-1"
+  //           >
+  //             <AlertCircle size={12} className="mr-1" />
+  //             <span>{errors.meal}</span>
+  //           </motion.div>
+  //         )}
+  //       </div>
+
+  //       {/* Continue Button */}
+  //       <motion.button 
+  //         type="button" 
+  //         onClick={continueToGuests}
+  //         className={`w-full py-3 bg-primary-600 hover:bg-primary-800 dark:bg-primary-600 dark:hover:bg-primary-500 text-white rounded-md transition-colors duration-300 ${isSubmitting ? 'opacity-75 cursor-not-allowed' : ''}`}
+  //         disabled={isSubmitting}
+  //         whileHover={!isSubmitting ? { scale: 1.02 } : {}}
+  //         whileTap={!isSubmitting ? { scale: 0.98 } : {}}
+  //       >
+  //         {isSubmitting ? (
+  //           <svg className="animate-spin h-5 w-5 text-white mx-auto" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+  //             <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+  //             <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+  //           </svg>
+  //         ) : (
+  //           formData.guestCount > 0 ? 'Continue to Guest Details' : 'Submit RSVP'
+  //         )}
+  //       </motion.button>
+  //     </div>
+  //   );
+  // };
   const renderPersonalInfo = () => {
     return (
       <div className="space-y-6">
@@ -1414,54 +1753,104 @@ const RSVPForm = ({ onClose }) => {
             </motion.div>
           )}
         </div>
-
-        {/* Email Input */}
+  
+        {/* Contact Method Selection */}
+        <div className="space-y-2">
+          <label className="block text-sm font-medium text-gray-700 dark:text-neutral-200">
+            How would you like to be contacted?
+          </label>
+          <div className="flex gap-2">
+            <label className="flex-1 flex items-center gap-2 p-2 border border-gray-300 dark:border-neutral-600 rounded-md cursor-pointer hover:bg-gray-50 dark:hover:bg-neutral-700/50 transition-colors">
+              <input
+                type="radio"
+                name="contactMethod"
+                value="email"
+                checked={formData.contactMethod === 'email'}
+                onChange={handleInputChange}
+                className="h-4 w-4 text-primary-600 focus:ring-primary-500"
+              />
+              <Mail size={16} className="text-gray-500 dark:text-neutral-400" />
+              <span className="text-sm text-gray-700 dark:text-neutral-300">Email</span>
+            </label>
+            
+            <label className="flex-1 flex items-center gap-2 p-2 border border-gray-300 dark:border-neutral-600 rounded-md cursor-pointer hover:bg-gray-50 dark:hover:bg-neutral-700/50 transition-colors">
+              <input
+                type="radio"
+                name="contactMethod"
+                value="whatsapp"
+                checked={formData.contactMethod === 'whatsapp'}
+                onChange={handleInputChange}
+                className="h-4 w-4 text-primary-600 focus:ring-primary-500"
+              />
+              <MessageCircle size={16} className="text-gray-500 dark:text-neutral-400" />
+              <span className="text-sm text-gray-700 dark:text-neutral-300">WhatsApp</span>
+            </label>
+          </div>
+        </div>
+  
+        {/* Conditional Contact Field (Email or WhatsApp) */}
         <div>
           <label 
-            htmlFor="email" 
+            htmlFor="contactValue" 
             className="block mb-2 text-sm font-medium text-gray-700 dark:text-neutral-200"
           >
-            Email Address
+            {formData.contactMethod === 'whatsapp' ? 'WhatsApp Number' : 'Email Address'}
           </label>
-          <div className="text-sm text-gray-500 dark:text-neutral-400 mb-1">
-            For confirmation and updates
-          </div>
+          {formData.contactMethod === 'email' && (
+            <div className="text-sm text-gray-500 dark:text-neutral-400 mb-1">
+              For confirmation and updates
+            </div>
+          )}
           <div 
             className={`flex items-center border ${
-              errors.email 
+              errors.contactValue 
                 ? 'border-red-400' 
                 : 'border-gray-300 dark:border-neutral-600'
             } rounded-md px-3 py-2 focus-within:border-primary-500 dark:focus-within:border-primary-500 transition-colors`}
           >
-            <Mail 
-              size={18} 
-              className={`${
-                errors.email 
-                  ? 'text-red-400' 
-                  : 'text-gray-400 dark:text-neutral-500'
-              } mr-2`} 
-            />
+            {formData.contactMethod === 'email' ? (
+              <Mail 
+                size={18} 
+                className={`${
+                  errors.contactValue 
+                    ? 'text-red-400' 
+                    : 'text-gray-400 dark:text-neutral-500'
+                } mr-2`} 
+              />
+            ) : (
+              <Phone 
+                size={18} 
+                className={`${
+                  errors.contactValue 
+                    ? 'text-red-400' 
+                    : 'text-gray-400 dark:text-neutral-500'
+                } mr-2`} 
+              />
+            )}
             <input 
-              type="email" 
-              id="email"
-              value={formData.email}
+              type={formData.contactMethod === 'email' ? 'email' : 'tel'}
+              id="contactValue"
+              value={formData.contactValue}
               onChange={handleInputChange}
-              placeholder="Enter your email" 
+              placeholder={formData.contactMethod === 'email' 
+                ? 'Enter your email' 
+                : 'Enter your WhatsApp number'
+              } 
               className="flex-1 bg-transparent border-none outline-none text-gray-700 dark:text-neutral-200 placeholder-gray-400 dark:placeholder-neutral-500"
             />
           </div>
-          {errors.email && (
+          {errors.contactValue && (
             <motion.div
               initial={{ opacity: 0, height: 0 }}
               animate={{ opacity: 1, height: 'auto' }}
               className="flex items-center text-red-500 text-xs mt-1"
             >
               <AlertCircle size={12} className="mr-1" />
-              <span>{errors.email}</span>
+              <span>{errors.contactValue}</span>
             </motion.div>
           )}
         </div>
-
+  
         {/* Attendance Toggle */}
         <div>
           <label className="block mb-2 text-sm font-medium text-gray-700 dark:text-neutral-200">
@@ -1495,7 +1884,7 @@ const RSVPForm = ({ onClose }) => {
             ))}
           </div>
         </div>
-
+  
         {/* Connection Dropdown */}
         <div>
           <label 
@@ -1545,7 +1934,7 @@ const RSVPForm = ({ onClose }) => {
             </motion.div>
           )}
         </div>
-
+  
         {/* Guests Counter */}
         <div>
           <label className="block mb-2 text-sm font-medium text-gray-700 dark:text-neutral-200">
@@ -1591,7 +1980,7 @@ const RSVPForm = ({ onClose }) => {
             </motion.div>
           )}
         </div>
-
+  
         {/* Meal Preference */}
         <div>
           <label 
@@ -1641,7 +2030,7 @@ const RSVPForm = ({ onClose }) => {
             </motion.div>
           )}
         </div>
-
+  
         {/* Continue Button */}
         <motion.button 
           type="button" 
@@ -1665,6 +2054,70 @@ const RSVPForm = ({ onClose }) => {
   };
 
   // Render success step
+  // const renderSuccessStep = () => {
+  //   return (
+  //     <motion.div 
+  //       className="text-center py-8"
+  //       initial={{ opacity: 0, scale: 0.9 }}
+  //       animate={{ opacity: 1, scale: 1 }}
+  //       transition={{ duration: 0.4 }}
+  //     >
+  //       <motion.div 
+  //         className="w-20 h-20 bg-green-500 rounded-full flex items-center justify-center text-white mx-auto mb-5"
+  //         initial={{ scale: 0 }}
+  //         animate={{ scale: 1 }}
+  //         transition={{ delay: 0.2, type: "spring", stiffness: 200 }}
+  //       >
+  //         <Check size={40} />
+  //       </motion.div>
+        
+  //       <h2 className="text-2xl font-semibold mb-3 text-gray-800 dark:text-neutral-100">Thank You!</h2>
+  //       <p className="text-gray-600 dark:text-neutral-300 mb-2">Your RSVP has been confirmed.</p>
+  //       <p className="text-sm text-gray-500 dark:text-neutral-400 mb-6">We're excited to celebrate with you!</p>
+        
+  //       {/* RSVP summary */}
+  //       <div className="bg-gray-50 dark:bg-neutral-800 rounded-md p-4 mb-6 max-w-md mx-auto text-left">
+  //         <div className="flex justify-between py-2 border-b border-gray-200 dark:border-neutral-700">
+  //           <span className="font-medium text-gray-700 dark:text-neutral-300">Name:</span>
+  //           <span className="text-gray-800 dark:text-neutral-200">{formData.fullName}</span>
+  //         </div>
+  //         <div className="flex justify-between py-2 border-b border-gray-200 dark:border-neutral-700">
+  //           <span className="font-medium text-gray-700 dark:text-neutral-300">Status:</span>
+  //           <span className="text-green-500">{formData.attendance}</span>
+  //         </div>
+  //         <div className="flex justify-between py-2 border-b border-gray-200 dark:border-neutral-700">
+  //           <span className="font-medium text-gray-700 dark:text-neutral-300">Guests:</span>
+  //           <span className="text-gray-800 dark:text-neutral-200">{formData.guestCount} additional guests</span>
+  //         </div>
+  //         <div className="flex justify-between py-2">
+  //           <span className="font-medium text-gray-700 dark:text-neutral-300">Meal Choice:</span>
+  //           <span className="text-gray-800 dark:text-neutral-200">{formData.meal}</span>
+  //         </div>
+  //       </div>
+        
+  //       <div className="flex flex-col space-y-3 max-w-xs mx-auto">
+  //         <motion.button 
+  //           type="button" 
+  //           className="py-3 bg-primary-800 hover:bg-primary-900 dark:bg-primary-600 dark:hover:bg-primary-500 text-white rounded-md transition-colors duration-300"
+  //           whileHover={{ scale: 1.02 }}
+  //           whileTap={{ scale: 0.98 }}
+  //         >
+  //           Add to Calendar
+  //         </motion.button>
+          
+  //         <motion.button 
+  //           type="button" 
+  //           onClick={onClose}
+  //           className="text-primary-800 dark:text-primary-400 text-sm hover:bg-primary-50 dark:hover:bg-primary-900/20 px-2 py-1 rounded-md transition-colors duration-300"
+  //           whileHover={{ scale: 1.05 }}
+  //           whileTap={{ scale: 0.95 }}
+  //         >
+  //           Close
+  //         </motion.button>
+  //       </div>
+  //     </motion.div>
+  //   );
+  // };
   const renderSuccessStep = () => {
     return (
       <motion.div 
@@ -1691,6 +2144,12 @@ const RSVPForm = ({ onClose }) => {
           <div className="flex justify-between py-2 border-b border-gray-200 dark:border-neutral-700">
             <span className="font-medium text-gray-700 dark:text-neutral-300">Name:</span>
             <span className="text-gray-800 dark:text-neutral-200">{formData.fullName}</span>
+          </div>
+          <div className="flex justify-between py-2 border-b border-gray-200 dark:border-neutral-700">
+            <span className="font-medium text-gray-700 dark:text-neutral-300">Contact:</span>
+            <span className="text-gray-800 dark:text-neutral-200">
+              {formData.contactMethod === 'email' ? 'Email' : 'WhatsApp'}: {formData.contactValue}
+            </span>
           </div>
           <div className="flex justify-between py-2 border-b border-gray-200 dark:border-neutral-700">
             <span className="font-medium text-gray-700 dark:text-neutral-300">Status:</span>
@@ -1737,21 +2196,11 @@ const RSVPForm = ({ onClose }) => {
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.4 }}
     >
-      {/* Close button */}
-      <motion.button 
-        onClick={onClose}
-        className="absolute top-4 right-4 z-10 text-gray-600 dark:text-neutral-400 hover:text-primary-800 dark:hover:text-primary-400 transition-colors duration-300"
-        aria-label="Close RSVP Form"
-        whileHover={{ scale: 1.1, rotate: 90 }}
-        whileTap={{ scale: 0.9 }}
-      >
-        <X size={24} />
-      </motion.button>
 
       {/* Header with banner image */}
       <div className="relative h-64 bg-gray-800">
         <img
-          src="/api/placeholder/800/500"
+          src="/assets/blake-carpenter-ujEVPnfBDTY-unsplash.jpg"
           alt="Couple"
           className="w-full h-full object-cover opacity-60"
         />
