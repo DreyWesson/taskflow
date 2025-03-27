@@ -1791,7 +1791,7 @@ const RSVPForm = ({ onClose }) => {
 
   return (
     <motion.div 
-      className="bg-white dark:bg-neutral-900 rounded-xl shadow-lg overflow-hidden relative max-w-3xl mx-auto"
+      className="bg-white dark:bg-neutral-900 rounded-xl shadow-lg overflow-hidden px-4 relative max-w-3xl mx-auto"
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.4 }}

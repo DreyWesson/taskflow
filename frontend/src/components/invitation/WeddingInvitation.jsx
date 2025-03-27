@@ -160,6 +160,8 @@ const WeddingInvitation = () => {
         isOpen={showRSVPForm} 
         onClose={() => setShowRSVPForm(false)}
         title="RSVP - Deborah & Damilare"
+        noPadding
+        size={isMobile ? "full" : "md"}
       >
         <RSVPForm onClose={() => setShowRSVPForm(false)} />
       </Modal>
