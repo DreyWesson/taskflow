@@ -1,9 +1,12 @@
 import React from "react";
 import GuestRow from "./GuestRow";
 
+const getFlattenedGuests = () => {
+  return []
+}
+
 function GuestListView({ seatingContext }) {
   const { 
-    getFlattenedGuests, 
     findGuestTableAssignment, 
     getGuestSideColor 
   } = seatingContext;
