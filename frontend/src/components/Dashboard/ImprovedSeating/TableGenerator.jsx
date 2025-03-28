@@ -437,7 +437,7 @@ const TableGenerator = ({ seatingContext }) => {
   const [showAdvanced, setShowAdvanced] = useState(false);
   const [success, setSuccess] = useState(false);
   const [error, setError] = useState(null);
-  const [loading, setLoading] = useState(false);
+  const [loadingTable, setLoadingTable] = useState(false);
   const [guestAnalysis, setGuestAnalysis] = useState(null);
 
   // Initialize guest analysis on component mount
@@ -503,7 +503,7 @@ const TableGenerator = ({ seatingContext }) => {
       guestCount: guestAnalysis?.totalGuests || 0
     });
     
-    setLoading(true);
+    setLoadingTable(true);
     
     // Simulate API delay
     setTimeout(() => {
@@ -530,12 +530,11 @@ const TableGenerator = ({ seatingContext }) => {
         console.error("🔄 TableGenerator - Error generating tables:", err);
         setError("Failed to generate tables: " + (err.message || "Unknown error"));
       } finally {
-        setLoading(false);
+        setLoadingTable(false);
       }
     }, 500);
   };
 
-  // Simple table generation function that just creates empty tables
   const generateSimpleTables = (types, capacities, guests) => {
     const tables = {};
     let tableCount = 0;
@@ -604,7 +603,6 @@ const TableGenerator = ({ seatingContext }) => {
     return tables;
   };
 
-  // Handle toggling table type
   const toggleTableType = (type) => {
     console.log("🔄 TableGenerator - Toggle table type:", type);
     if (tableTypes.includes(type)) {
@@ -617,7 +615,6 @@ const TableGenerator = ({ seatingContext }) => {
     }
   };
 
-  // Handle capacity changes
   const updateCapacity = (key, delta) => {
     console.log(`🔄 TableGenerator - Update capacity: ${key} ${delta > 0 ? '+' : ''}${delta}`);
     setTableCapacities((prev) => {
@@ -817,9 +814,9 @@ const TableGenerator = ({ seatingContext }) => {
               ? "bg-green-600 hover:bg-green-700 text-white"
               : "bg-primary-600 hover:bg-primary-700 text-white"
           }`}
-          disabled={loading || !guests || guests.length === 0}
+          disabled={loadingTable || !guests || guests.length === 0}
         >
-          {loading ? (
+          {loadingTable ? (
             <>
               <div className="animate-spin rounded-full h-4 w-4 border-2 border-t-transparent border-white mr-2" />
               Generating...
