@@ -58,6 +58,7 @@ function Seating({ initialGuests = [], initialTables = {} }) {
     setShowCustomSettings,
     showAdvancedOptions,
     setActiveTab,
+    setShowAdvancedOptions
   } = useSeatingManager();
 
   return (
@@ -195,7 +196,7 @@ function Seating({ initialGuests = [], initialTables = {} }) {
                 </p>
                 <div className="mb-6">
                   {/* <TableGenerator seatingContext={seatingContext} /> */}
-                  <div className="bg-white rounded-lg border border-neutral-200 shadow-sm p-6">
+                  {/* <div className="bg-white rounded-lg border border-neutral-200 shadow-sm p-6"> */}
                     {/* Header */}
                     <div className="flex items-center justify-between mb-6">
                       <div className="flex items-center">
@@ -409,10 +410,10 @@ function Seating({ initialGuests = [], initialTables = {} }) {
                         </div>
                       </div>
                     )}
-                  </div>
+                  {/* </div> */}
                 </div>
 
-                <h4 className="text-md font-medium mb-3 text-neutral-600 dark:text-neutral-300">
+                {/* <h4 className="text-md font-medium mb-3 text-neutral-600 dark:text-neutral-300">
                   Choose a Seating Strategy:
                 </h4>
                 <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
@@ -440,7 +441,7 @@ function Seating({ initialGuests = [], initialTables = {} }) {
                     isSelected={selectedStrategy === "accessibility"}
                     onClick={() => handleStrategyChange("accessibility")}
                   />
-                </div>
+                </div> */}
               </div>
 
               <div className="flex items-center mb-4">
@@ -466,14 +467,6 @@ function Seating({ initialGuests = [], initialTables = {} }) {
                   <Edit size={16} className="mr-2" />
                   Custom Settings
                 </button>
-
-                {/* <button
-                  onClick={handleAssignAndSwitchTab}
-                  className="px-6 py-2.5 bg-primary-600 hover:bg-primary-700 text-white font-medium rounded-lg transition-colors flex items-center"
-                >
-                  <PlusCircle size={18} className="mr-2" />
-                  Auto-Assign Guests
-                </button> */}
                 <div className="flex justify-end">
                   <button
                     onClick={handleAssignAndSwitchTab}
@@ -548,7 +541,7 @@ function Seating({ initialGuests = [], initialTables = {} }) {
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                       {/* Left Column - Main Priority Weights */}
                       <div className="space-y-3">
-                        <CustomSettingSlider
+                        {/* <CustomSettingSlider
                           label="Family Group"
                           value={settings.priorityWeights.familyGroup || 0}
                           min={0}
@@ -562,9 +555,9 @@ function Seating({ initialGuests = [], initialTables = {} }) {
                               value
                             )
                           }
-                        />
+                        /> */}
 
-                        <CustomSettingSlider
+                        {/* <CustomSettingSlider
                           label="Hierarchy (VIP Status)"
                           value={settings.priorityWeights.hierarchy || 0}
                           min={0}
@@ -578,7 +571,7 @@ function Seating({ initialGuests = [], initialTables = {} }) {
                               value
                             )
                           }
-                        />
+                        /> */}
 
                         <CustomSettingSlider
                           label="Side (Bride/Groom)"
@@ -599,7 +592,7 @@ function Seating({ initialGuests = [], initialTables = {} }) {
 
                       {/* Right Column - Special Needs & Preferences */}
                       <div className="space-y-3">
-                        <CustomSettingSlider
+                        {/* <CustomSettingSlider
                           label="Disability Accommodation"
                           value={settings.priorityWeights.disability || 0}
                           min={0}
@@ -613,7 +606,7 @@ function Seating({ initialGuests = [], initialTables = {} }) {
                               value
                             )
                           }
-                        />
+                        /> */}
 
                         <CustomSettingSlider
                           label="Priority Seating"
@@ -688,7 +681,7 @@ function Seating({ initialGuests = [], initialTables = {} }) {
                         }
                       />
 
-                      <CustomSettingSlider
+                      {/* <CustomSettingSlider
                         label="Table Preference"
                         value={settings.priorityWeights.tablePreference || 0}
                         min={0}
@@ -702,7 +695,7 @@ function Seating({ initialGuests = [], initialTables = {} }) {
                             value
                           )
                         }
-                      />
+                      /> */}
                     </div>
                   </div>
 

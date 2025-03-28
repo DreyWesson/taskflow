@@ -310,7 +310,7 @@ function useSeatingManager(initialGuests = [], initialTables = {}) {
       setGuestAnalysis(analysis);
     }
   }, [guests]);
-  return {activeTab,assignmentComplete, guests,validation,loading,showCustomSettings,showAdvanced,guestAnalysis,tableTypes,tableCapacities,handleGenerateTables,success,loadingTable,error,selectedStrategy,settings,handleAssignAndSwitchTab,searchTerm,seatingContext,setSearchTerm,animateSuccess,tables,handleResetAndSwitchTab,setShowAdvanced,toggleTableType,handleCustomSettingChange,handleStrategyChange, setTableCapacities,updateCapacity,setShowCustomSettings,showAdvancedOptions,setActiveTab}
+  return {activeTab,assignmentComplete, guests,validation,loading,showCustomSettings,showAdvanced,guestAnalysis,tableTypes,tableCapacities,handleGenerateTables,success,loadingTable,error,selectedStrategy,settings,handleAssignAndSwitchTab,searchTerm,seatingContext,setSearchTerm,animateSuccess,tables,handleResetAndSwitchTab,setShowAdvanced,toggleTableType,handleCustomSettingChange,handleStrategyChange, setTableCapacities,updateCapacity,setShowCustomSettings,showAdvancedOptions,setActiveTab,setShowAdvancedOptions}
 }
 
 export default useSeatingManager;
