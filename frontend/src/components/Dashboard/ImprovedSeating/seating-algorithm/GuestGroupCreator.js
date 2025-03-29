@@ -282,58 +282,126 @@ class GuestGroupCreator {
       return mergedGroups;
     }
   
-    /**
-     * Calculate compatibility between two groups
-     * @param {Object} groupA - First group
-     * @param {Object} groupB - Second group
-     * @param {Object} relationshipNetwork - The relationship graph
-     * @returns {number} Compatibility score
-     */
-    calculateGroupCompatibility(groupA, groupB, relationshipNetwork) {
-      // Calculate how compatible two groups are for merging
+    // /**
+    //  * Calculate compatibility between two groups
+    //  * @param {Object} groupA - First group
+    //  * @param {Object} groupB - Second group
+    //  * @param {Object} relationshipNetwork - The relationship graph
+    //  * @returns {number} Compatibility score
+    //  */
+    // calculateGroupCompatibility(groupA, groupB, relationshipNetwork) {
+    //   // Calculate how compatible two groups are for merging
       
-      // Check side compatibility
-      const sideCompatibility = this.config.strictSideSeparation && 
-                               groupA.side !== groupB.side ? 0 : 1;
+    //   // Check side compatibility
+    //   const sideCompatibility = this.config.strictSideSeparation && 
+    //                            groupA.side !== groupB.side ? 0 : 1;
       
-      if (sideCompatibility === 0) {
-        return 0; // Incompatible sides
-      }
+    //   if (sideCompatibility === 0) {
+    //     return 0; // Incompatible sides
+    //   }
       
-      // Count existing connections between members
-      let connectionCount = 0;
+    //   // Count existing connections between members
+    //   let connectionCount = 0;
       
-      groupA.members.forEach(memberA => {
-        groupB.members.forEach(memberB => {
-          const edgeId = [memberA, memberB].sort().join("-");
-          if (relationshipNetwork.edges[edgeId]) {
-            connectionCount += relationshipNetwork.edges[edgeId].weight;
-          }
-        });
-      });
+    //   groupA.members.forEach(memberA => {
+    //     groupB.members.forEach(memberB => {
+    //       const edgeId = [memberA, memberB].sort().join("-");
+    //       if (relationshipNetwork.edges[edgeId]) {
+    //         connectionCount += relationshipNetwork.edges[edgeId].weight;
+    //       }
+    //     });
+    //   });
       
-      // Calculate overall compatibility score
-      const avgConnectionStrength = connectionCount / (groupA.members.length * groupB.members.length);
+    //   // Calculate overall compatibility score
+    //   const avgConnectionStrength = connectionCount / (groupA.members.length * groupB.members.length);
       
-      return avgConnectionStrength * sideCompatibility;
-    }
+    //   return avgConnectionStrength * sideCompatibility;
+    // }
   
-    /**
-     * Determine the side of a merged group
-     * @param {string} sideA - Side of the first group
-     * @param {string} sideB - Side of the second group
-     * @returns {string} Merged side
-     */
-    determineMergedSide(sideA, sideB) {
-      // Determine what side a merged group should be considered
-      if (sideA === sideB) {
-        return sideA;
-      } else if (sideA === "Both" || sideB === "Both") {
-        return "Both";
-      } else {
-        return "Mixed"; // A mix of bride and groom sides
+    // /**
+    //  * Determine the side of a merged group
+    //  * @param {string} sideA - Side of the first group
+    //  * @param {string} sideB - Side of the second group
+    //  * @returns {string} Merged side
+    //  */
+    // determineMergedSide(sideA, sideB) {
+    //   // Determine what side a merged group should be considered
+    //   if (sideA === sideB) {
+    //     return sideA;
+    //   } else if (sideA === "Both" || sideB === "Both") {
+    //     return "Both";
+    //   } else {
+    //     return "Mixed"; // A mix of bride and groom sides
+    //   }
+    // }
+
+/**
+ * Calculate compatibility between two groups
+ * @param {Object} groupA - First group
+ * @param {Object} groupB - Second group
+ * @param {Object} relationshipNetwork - The relationship graph
+ * @returns {number} Compatibility score
+ */
+calculateGroupCompatibility(groupA, groupB, relationshipNetwork) {
+    // Calculate how compatible two groups are for merging
+    
+    // Check side compatibility - this is the key change for strict side separation
+    let sideCompatibility = 1;
+    
+    if (this.config.strictSideSeparation) {
+      // With strict separation:
+      // - Only groups from the same side can be merged
+      // - "Both" side groups can merge with any side
+      if (groupA.side !== groupB.side && 
+          groupA.side !== "Both" && 
+          groupB.side !== "Both") {
+        return 0; // Completely incompatible sides with strict separation
       }
+    } else {
+      // With flexible separation, we prefer same side but don't exclude different sides
+      sideCompatibility = groupA.side === groupB.side ? 1 : 0.5;
     }
+    
+    // Count existing connections between members
+    let connectionCount = 0;
+    
+    groupA.members.forEach(memberA => {
+      groupB.members.forEach(memberB => {
+        const edgeId = [memberA, memberB].sort().join("-");
+        if (relationshipNetwork.edges[edgeId]) {
+          connectionCount += relationshipNetwork.edges[edgeId].weight;
+        }
+      });
+    });
+    
+    // Calculate overall compatibility score
+    const avgConnectionStrength = connectionCount / (groupA.members.length * groupB.members.length);
+    
+    return avgConnectionStrength * sideCompatibility;
+  }
+  
+  /**
+   * Determine the side of a merged group
+   * @param {string} sideA - Side of the first group
+   * @param {string} sideB - Side of the second group
+   * @returns {string} Merged side
+   */
+  determineMergedSide(sideA, sideB) {
+    // Determine what side a merged group should be considered
+    if (sideA === sideB) {
+      return sideA;
+    } else if (sideA === "Both") {
+      return sideB; // "Both" takes the specific side if the other has one
+    } else if (sideB === "Both") {
+      return sideA; // "Both" takes the specific side if the other has one
+    } else if (this.config.strictSideSeparation) {
+      // With strict separation, this should never happen
+      // But if it does, assign to the highest priority side
+      return sideA === "Bride" ? sideA : sideB;
+    } else {
+      return "Mixed"; // A mix of bride and groom sides
+    }
+  }
   
     /**
      * Split oversized groups

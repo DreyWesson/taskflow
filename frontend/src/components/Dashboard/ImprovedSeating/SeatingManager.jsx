@@ -62,7 +62,7 @@ function Seating({ initialGuests = [], initialTables = {} }) {
     setShowCustomSettings,
     showAdvancedOptions,
     setActiveTab,
-    setShowAdvancedOptions
+    setShowAdvancedOptions,
   } = useSeatingManager();
 
   // const seatingPlan = usePrint(guestsData, attireCategories, tableTypes, config);
@@ -71,17 +71,35 @@ function Seating({ initialGuests = [], initialTables = {} }) {
     if (!guestsData || !attireCategories || !tableTypes || !config) return;
 
     // console.log("Generating seating plan...");
-    const generatedSeatingPlan = createSeatingPlan(guestsData, attireCategories, tableTypes, config);
-    
+    const generatedSeatingPlan = createSeatingPlan(
+      guestsData,
+      attireCategories,
+      tableTypes,
+      config
+    );
+
+    console.log(
+      `Overall seating quality score: ${generatedSeatingPlan.quality.overallScore}`
+    );
+    console.log(
+      `Family integrity score: ${generatedSeatingPlan.quality.familyIntegrityScore}`
+    );
+
     console.log("=== Wedding Seating Plan ===");
     console.log(`Total tables: ${generatedSeatingPlan.stats.totalTables}`);
     console.log(`Total guests: ${generatedSeatingPlan.stats.totalGuests}`);
-    console.log(`Average table size: ${generatedSeatingPlan.stats.averageTableSize.toFixed(1)} guests`);
+    console.log(
+      `Average table size: ${generatedSeatingPlan.stats.averageTableSize.toFixed(
+        1
+      )} guests`
+    );
 
     console.log("\nTables by type:");
-    Object.entries(generatedSeatingPlan.stats.tablesByType).forEach(([type, count]) => {
-      console.log(`- ${type}: ${count} tables`);
-    });
+    Object.entries(generatedSeatingPlan.stats.tablesByType).forEach(
+      ([type, count]) => {
+        console.log(`- ${type}: ${count} tables`);
+      }
+    );
 
     console.log("\n=== Table Assignments ===");
     generatedSeatingPlan.seatingPlan.tables.forEach((table) => {
@@ -91,11 +109,16 @@ function Seating({ initialGuests = [], initialTables = {} }) {
       if (table.guests.length > 0) {
         console.log("Guests:");
         table.guests.forEach((guestId) => {
-          const guest = generatedSeatingPlan.guests.find((g) => g.id === guestId) ||
-                        generatedSeatingPlan.guests.flatMap((g) => g.additionalGuests).find((g) => g.id === guestId);
+          const guest =
+            generatedSeatingPlan.guests.find((g) => g.id === guestId) ||
+            generatedSeatingPlan.guests
+              .flatMap((g) => g.additionalGuests)
+              .find((g) => g.id === guestId);
 
           if (guest) {
-            console.log(`- ${guest.name} (${guest.relationshipToCouple || "Guest"})`);
+            console.log(
+              `- ${guest.name} (${guest.relationshipToCouple || "Guest"})`
+            );
           } else {
             console.log(`- Unknown guest: ${guestId}`);
           }
@@ -105,7 +128,10 @@ function Seating({ initialGuests = [], initialTables = {} }) {
       }
     });
 
-    if (generatedSeatingPlan.seatingPlan.unassignedGroups && generatedSeatingPlan.seatingPlan.unassignedGroups.length > 0) {
+    if (
+      generatedSeatingPlan.seatingPlan.unassignedGroups &&
+      generatedSeatingPlan.seatingPlan.unassignedGroups.length > 0
+    ) {
       console.log("\n=== Unassigned Groups ===");
       generatedSeatingPlan.seatingPlan.unassignedGroups.forEach((groupId) => {
         console.log(`- Group ${groupId} could not be assigned`);
@@ -113,10 +139,10 @@ function Seating({ initialGuests = [], initialTables = {} }) {
     }
 
     console.log("\n=== Visual Seating Chart ===");
-    console.log("(ASCII representation of tables with guest names would go here)");
-
+    console.log(
+      "(ASCII representation of tables with guest names would go here)"
+    );
   }, [guestsData, attireCategories, tableTypes, config]);
-
 
   return (
     <div className="p-4 bg-white min-h-screen">
@@ -254,219 +280,216 @@ function Seating({ initialGuests = [], initialTables = {} }) {
                 <div className="mb-6">
                   {/* <TableGenerator seatingContext={seatingContext} /> */}
                   {/* <div className="bg-white rounded-lg border border-neutral-200 shadow-sm p-6"> */}
-                    {/* Header */}
-                    <div className="flex items-center justify-between mb-6">
-                      <div className="flex items-center">
-                        <div className="bg-primary-100 p-2 rounded-lg mr-3">
-                          <Table size={20} className="text-primary-600" />
+                  {/* Header */}
+                  <div className="flex items-center justify-between mb-6">
+                    <div className="flex items-center">
+                      <div className="bg-primary-100 p-2 rounded-lg mr-3">
+                        <Table size={20} className="text-primary-600" />
+                      </div>
+                      <div>
+                        <h3 className="text-lg font-semibold">
+                          Smart Table Generator
+                        </h3>
+                        <p className="text-sm text-neutral-500">
+                          Configure and generate optimal tables for your event
+                        </p>
+                      </div>
+                    </div>
+
+                    <button
+                      className="text-sm text-primary-600 flex items-center"
+                      onClick={() => setShowAdvanced(!showAdvanced)}
+                    >
+                      <Settings size={16} className="mr-1" />
+                      {showAdvanced ? "Hide" : "Show"} Advanced Options
+                    </button>
+                  </div>
+
+                  {/* Guest summary */}
+                  {guestAnalysis && (
+                    <div className="bg-neutral-50 p-4 rounded-lg mb-6">
+                      <div className="flex items-center mb-2">
+                        <Users size={16} className="text-neutral-600 mr-2" />
+                        <h4 className="font-medium">Guest Summary</h4>
+                      </div>
+                      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                        <div>
+                          <div className="text-sm text-neutral-500">
+                            Total Guests
+                          </div>
+                          <div className="text-xl font-semibold">
+                            {guestAnalysis.totalGuests}
+                          </div>
                         </div>
                         <div>
-                          <h3 className="text-lg font-semibold">
-                            Smart Table Generator
-                          </h3>
-                          <p className="text-sm text-neutral-500">
-                            Configure and generate optimal tables for your event
-                          </p>
+                          <div className="text-sm text-neutral-500">
+                            Main Guests
+                          </div>
+                          <div className="text-xl font-semibold">
+                            {guestAnalysis.mainGuestCount}
+                          </div>
+                        </div>
+                        <div>
+                          <div className="text-sm text-neutral-500">
+                            VIP Guests
+                          </div>
+                          <div className="text-xl font-semibold">
+                            {guestAnalysis.vipCount}
+                          </div>
+                        </div>
+                        <div>
+                          <div className="text-sm text-neutral-500">
+                            With Disabilities
+                          </div>
+                          <div className="text-xl font-semibold">
+                            {guestAnalysis.disabilityCount}
+                          </div>
                         </div>
                       </div>
-
-                      <button
-                        className="text-sm text-primary-600 flex items-center"
-                        onClick={() => setShowAdvanced(!showAdvanced)}
-                      >
-                        <Settings size={16} className="mr-1" />
-                        {showAdvanced ? "Hide" : "Show"} Advanced Options
-                      </button>
                     </div>
+                  )}
 
-                    {/* Guest summary */}
-                    {guestAnalysis && (
-                      <div className="bg-neutral-50 p-4 rounded-lg mb-6">
-                        <div className="flex items-center mb-2">
-                          <Users size={16} className="text-neutral-600 mr-2" />
-                          <h4 className="font-medium">Guest Summary</h4>
-                        </div>
-                        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                          <div>
-                            <div className="text-sm text-neutral-500">
-                              Total Guests
-                            </div>
-                            <div className="text-xl font-semibold">
-                              {guestAnalysis.totalGuests}
-                            </div>
-                          </div>
-                          <div>
-                            <div className="text-sm text-neutral-500">
-                              Main Guests
-                            </div>
-                            <div className="text-xl font-semibold">
-                              {guestAnalysis.mainGuestCount}
-                            </div>
-                          </div>
-                          <div>
-                            <div className="text-sm text-neutral-500">
-                              VIP Guests
-                            </div>
-                            <div className="text-xl font-semibold">
-                              {guestAnalysis.vipCount}
-                            </div>
-                          </div>
-                          <div>
-                            <div className="text-sm text-neutral-500">
-                              With Disabilities
-                            </div>
-                            <div className="text-xl font-semibold">
-                              {guestAnalysis.disabilityCount}
-                            </div>
-                          </div>
-                        </div>
-                      </div>
-                    )}
+                  {/* Table types selection */}
+                  <div className="mb-6">
+                    <h4 className="text-sm font-medium mb-3">Table Types</h4>
+                    <div className="flex flex-wrap gap-2">
+                      <TableTypeButton
+                        type="VIP"
+                        isSelected={tableTypes.includes("VIP")}
+                        icon={
+                          <div className="w-3 h-3 rounded-full bg-purple-500 mr-2" />
+                        }
+                        onClick={() => toggleTableType("VIP")}
+                      />
+                      <TableTypeButton
+                        type="Accessibility"
+                        isSelected={tableTypes.includes("Accessibility")}
+                        icon={
+                          <div className="w-3 h-3 rounded-full bg-blue-500 mr-2" />
+                        }
+                        onClick={() => toggleTableType("Accessibility")}
+                      />
+                      <TableTypeButton
+                        type="Standard"
+                        isSelected={tableTypes.includes("Standard")}
+                        icon={
+                          <div className="w-3 h-3 rounded-full bg-green-500 mr-2" />
+                        }
+                        onClick={() => toggleTableType("Standard")}
+                      />
+                    </div>
+                  </div>
 
-                    {/* Table types selection */}
-                    <div className="mb-6">
-                      <h4 className="text-sm font-medium mb-3">Table Types</h4>
-                      <div className="flex flex-wrap gap-2">
-                        <TableTypeButton
-                          type="VIP"
-                          isSelected={tableTypes.includes("VIP")}
-                          icon={
-                            <div className="w-3 h-3 rounded-full bg-purple-500 mr-2" />
-                          }
-                          onClick={() => toggleTableType("VIP")}
-                        />
-                        <TableTypeButton
-                          type="Accessibility"
-                          isSelected={tableTypes.includes("Accessibility")}
-                          icon={
-                            <div className="w-3 h-3 rounded-full bg-blue-500 mr-2" />
-                          }
-                          onClick={() => toggleTableType("Accessibility")}
-                        />
-                        <TableTypeButton
-                          type="Standard"
-                          isSelected={tableTypes.includes("Standard")}
-                          icon={
-                            <div className="w-3 h-3 rounded-full bg-green-500 mr-2" />
-                          }
-                          onClick={() => toggleTableType("Standard")}
-                        />
+                  {/* Basic capacity settings */}
+                  <div className="mb-6">
+                    <div className="flex justify-between items-center mb-3">
+                      <h4 className="text-sm font-medium">Table Capacities</h4>
+                      <div className="text-xs text-neutral-500 flex items-center">
+                        <Info size={12} className="mr-1" />
+                        Adjust how many guests each table can seat
                       </div>
                     </div>
 
-                    {/* Basic capacity settings */}
-                    <div className="mb-6">
-                      <div className="flex justify-between items-center mb-3">
-                        <h4 className="text-sm font-medium">
-                          Table Capacities
-                        </h4>
-                        <div className="text-xs text-neutral-500 flex items-center">
-                          <Info size={12} className="mr-1" />
-                          Adjust how many guests each table can seat
-                        </div>
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                      {tableTypes.includes("VIP") && (
+                        <CapacityControl
+                          label="VIP Tables"
+                          value={tableCapacities.vipTableCapacity}
+                          onIncrease={() =>
+                            updateCapacity("vipTableCapacity", 1)
+                          }
+                          onDecrease={() =>
+                            updateCapacity("vipTableCapacity", -1)
+                          }
+                        />
+                      )}
+                      {tableTypes.includes("Accessibility") && (
+                        <CapacityControl
+                          label="Accessibility Tables"
+                          value={tableCapacities.accessibilityTableCapacity}
+                          onIncrease={() =>
+                            updateCapacity("accessibilityTableCapacity", 1)
+                          }
+                          onDecrease={() =>
+                            updateCapacity("accessibilityTableCapacity", -1)
+                          }
+                        />
+                      )}
+                      {tableTypes.includes("Standard") && (
+                        <CapacityControl
+                          label="Standard Tables"
+                          value={tableCapacities.standardTableCapacity}
+                          onIncrease={() =>
+                            updateCapacity("standardTableCapacity", 1)
+                          }
+                          onDecrease={() =>
+                            updateCapacity("standardTableCapacity", -1)
+                          }
+                        />
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Advanced options */}
+                  {showAdvanced && (
+                    <div className="mb-6 bg-neutral-50 p-4 rounded-lg">
+                      <h4 className="text-sm font-medium mb-3">
+                        Advanced Configuration
+                      </h4>
+
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                        <CapacityControl
+                          label="Min Table Capacity"
+                          value={tableCapacities.minCapacity}
+                          onIncrease={() => updateCapacity("minCapacity", 1)}
+                          onDecrease={() => updateCapacity("minCapacity", -1)}
+                        />
+                        <CapacityControl
+                          label="Max Table Capacity"
+                          value={tableCapacities.maxCapacity}
+                          onIncrease={() => updateCapacity("maxCapacity", 1)}
+                          onDecrease={() => updateCapacity("maxCapacity", -1)}
+                        />
                       </div>
 
-                      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                        {tableTypes.includes("VIP") && (
-                          <CapacityControl
-                            label="VIP Tables"
-                            value={tableCapacities.vipTableCapacity}
-                            onIncrease={() =>
-                              updateCapacity("vipTableCapacity", 1)
-                            }
-                            onDecrease={() =>
-                              updateCapacity("vipTableCapacity", -1)
-                            }
-                          />
-                        )}
-                        {tableTypes.includes("Accessibility") && (
-                          <CapacityControl
-                            label="Accessibility Tables"
-                            value={tableCapacities.accessibilityTableCapacity}
-                            onIncrease={() =>
-                              updateCapacity("accessibilityTableCapacity", 1)
-                            }
-                            onDecrease={() =>
-                              updateCapacity("accessibilityTableCapacity", -1)
-                            }
-                          />
-                        )}
-                        {tableTypes.includes("Standard") && (
-                          <CapacityControl
-                            label="Standard Tables"
-                            value={tableCapacities.standardTableCapacity}
-                            onIncrease={() =>
-                              updateCapacity("standardTableCapacity", 1)
-                            }
-                            onDecrease={() =>
-                              updateCapacity("standardTableCapacity", -1)
-                            }
-                          />
-                        )}
+                      <div className="mb-4">
+                        <label className="block text-sm text-neutral-600 mb-1">
+                          Extra Capacity Buffer (%)
+                        </label>
+                        <input
+                          type="range"
+                          min="0"
+                          max="30"
+                          value={tableCapacities.extraCapacityBuffer}
+                          onChange={(e) =>
+                            setTableCapacities({
+                              ...tableCapacities,
+                              extraCapacityBuffer: parseInt(e.target.value),
+                            })
+                          }
+                          className="w-full h-2 bg-neutral-200 rounded-full accent-primary-600"
+                        />
+                        <div className="flex justify-between text-xs text-neutral-500 mt-1">
+                          <span>0%</span>
+                          <span>{tableCapacities.extraCapacityBuffer}%</span>
+                          <span>30%</span>
+                        </div>
                       </div>
                     </div>
+                  )}
 
-                    {/* Advanced options */}
-                    {showAdvanced && (
-                      <div className="mb-6 bg-neutral-50 p-4 rounded-lg">
-                        <h4 className="text-sm font-medium mb-3">
-                          Advanced Configuration
-                        </h4>
-
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
-                          <CapacityControl
-                            label="Min Table Capacity"
-                            value={tableCapacities.minCapacity}
-                            onIncrease={() => updateCapacity("minCapacity", 1)}
-                            onDecrease={() => updateCapacity("minCapacity", -1)}
-                          />
-                          <CapacityControl
-                            label="Max Table Capacity"
-                            value={tableCapacities.maxCapacity}
-                            onIncrease={() => updateCapacity("maxCapacity", 1)}
-                            onDecrease={() => updateCapacity("maxCapacity", -1)}
-                          />
-                        </div>
-
-                        <div className="mb-4">
-                          <label className="block text-sm text-neutral-600 mb-1">
-                            Extra Capacity Buffer (%)
-                          </label>
-                          <input
-                            type="range"
-                            min="0"
-                            max="30"
-                            value={tableCapacities.extraCapacityBuffer}
-                            onChange={(e) =>
-                              setTableCapacities({
-                                ...tableCapacities,
-                                extraCapacityBuffer: parseInt(e.target.value),
-                              })
-                            }
-                            className="w-full h-2 bg-neutral-200 rounded-full accent-primary-600"
-                          />
-                          <div className="flex justify-between text-xs text-neutral-500 mt-1">
-                            <span>0%</span>
-                            <span>{tableCapacities.extraCapacityBuffer}%</span>
-                            <span>30%</span>
-                          </div>
-                        </div>
+                  {/* Error message */}
+                  {error && (
+                    <div className="mt-4 p-3 bg-red-50 border border-red-200 text-red-600 rounded-lg">
+                      <div className="flex">
+                        <XCircle
+                          size={16}
+                          className="mr-2 flex-shrink-0 mt-0.5"
+                        />
+                        <div>{error}</div>
                       </div>
-                    )}
-
-
-                    {/* Error message */}
-                    {error && (
-                      <div className="mt-4 p-3 bg-red-50 border border-red-200 text-red-600 rounded-lg">
-                        <div className="flex">
-                          <XCircle
-                            size={16}
-                            className="mr-2 flex-shrink-0 mt-0.5"
-                          />
-                          <div>{error}</div>
-                        </div>
-                      </div>
-                    )}
+                    </div>
+                  )}
                   {/* </div> */}
                 </div>
 
