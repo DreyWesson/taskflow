@@ -735,4 +735,4 @@ class TableAssigner {
     }
   }
   
-  module.exports = TableAssigner;
+  export default TableAssigner;

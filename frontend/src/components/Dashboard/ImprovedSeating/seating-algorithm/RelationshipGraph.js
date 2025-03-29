@@ -260,4 +260,4 @@ class RelationshipGraph {
     }
   }
   
-  module.exports = RelationshipGraph;
+  export default RelationshipGraph;

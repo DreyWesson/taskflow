@@ -645,4 +645,4 @@ class GuestGroupCreator {
     }
   }
   
-  module.exports = GuestGroupCreator;
+  export default  GuestGroupCreator;

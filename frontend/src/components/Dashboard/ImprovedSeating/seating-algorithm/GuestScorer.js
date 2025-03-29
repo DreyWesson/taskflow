@@ -156,4 +156,4 @@ class GuestScorer {
     }
   }
   
-  module.exports = GuestScorer;
+  export default GuestScorer;

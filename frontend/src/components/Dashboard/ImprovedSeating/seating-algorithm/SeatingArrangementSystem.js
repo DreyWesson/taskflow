@@ -179,4 +179,4 @@ class SeatingArrangementSystem {
   }
 }
 
-module.exports = SeatingArrangementSystem;
+export default SeatingArrangementSystem;

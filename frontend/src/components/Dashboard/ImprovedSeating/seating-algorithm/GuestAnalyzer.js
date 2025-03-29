@@ -218,4 +218,4 @@ class GuestAnalyzer {
     }
   }
   
-  module.exports = GuestAnalyzer;
+export default GuestAnalyzer;
