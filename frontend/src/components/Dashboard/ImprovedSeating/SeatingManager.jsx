@@ -23,6 +23,8 @@ import ValidationView from "./ValidationView";
 import StatisticsPanel from "./StatisticsPanel";
 import TableGenerator from "./TableGenerator";
 import useSeatingManager from "../../../hooks/useSeatingManager";
+import usePrint from "../../../hooks/usePrint";
+import { attireCategories, config, guestsData } from "../../../../../seed";
 
 function Seating({ initialGuests = [], initialTables = {} }) {
   const {
@@ -60,6 +62,9 @@ function Seating({ initialGuests = [], initialTables = {} }) {
     setActiveTab,
     setShowAdvancedOptions
   } = useSeatingManager();
+
+  const seatingPlan = usePrint(guestsData, attireCategories, tableTypes, config);
+
 
   return (
     <div className="p-4 bg-white min-h-screen">

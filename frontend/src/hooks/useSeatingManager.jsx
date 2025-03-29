@@ -1,5 +1,8 @@
 import { useState, useEffect, useCallback } from "react";
 import useSeating from "./useSeating";
+import { createSeatingPlan } from "../../../seating-algorithm";
+import { attireCategories, config, guestsData } from "../../../seed";
+
 
 function useSeatingManager(initialGuests = [], initialTables = {}) {
   // UI state
@@ -266,6 +269,7 @@ function useSeatingManager(initialGuests = [], initialTables = {}) {
   const handleAssignAndSwitchTab = () => {
     // Ensure the selected strategy is applied before running auto-assignment
     // applyPreset(selectedStrategy);
+    createSeatingPlan(guestsData, attireCategories, tableTypes, config);
     handleGenerateTables();
     handleAutoAssign();
     setActiveTab("tables"); // Switch to tables view after assignment
