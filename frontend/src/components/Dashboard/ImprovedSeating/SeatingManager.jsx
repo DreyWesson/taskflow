@@ -25,6 +25,7 @@ import TableGenerator from "./TableGenerator";
 import useSeatingManager from "../../../hooks/useSeatingManager";
 import usePrint from "../../../hooks/usePrint";
 import { attireCategories, config, guestsData } from "../../../../../seed";
+import { createSeatingPlan } from "../../../../../seating-algorithm";
 
 function Seating({ initialGuests = [], initialTables = {} }) {
   const {
@@ -63,7 +64,57 @@ function Seating({ initialGuests = [], initialTables = {} }) {
     setShowAdvancedOptions
   } = useSeatingManager();
 
-  const seatingPlan = usePrint(guestsData, attireCategories, tableTypes, config);
+  // const seatingPlan = usePrint(guestsData, attireCategories, tableTypes, config);
+
+  useEffect(() => {
+    if (!guestsData || !attireCategories || !tableTypes || !config) return;
+
+    console.log("Generating seating plan...");
+    const generatedSeatingPlan = createSeatingPlan(guestsData, attireCategories, tableTypes, config);
+    
+    console.log("=== Wedding Seating Plan ===");
+    console.log(`Total tables: ${generatedSeatingPlan.stats.totalTables}`);
+    console.log(`Total guests: ${generatedSeatingPlan.stats.totalGuests}`);
+    console.log(`Average table size: ${generatedSeatingPlan.stats.averageTableSize.toFixed(1)} guests`);
+
+    // console.log("\nTables by type:");
+    // Object.entries(generatedSeatingPlan.stats.tablesByType).forEach(([type, count]) => {
+    //   console.log(`- ${type}: ${count} tables`);
+    // });
+
+    // console.log("\n=== Table Assignments ===");
+    // generatedSeatingPlan.seatingPlan.tables.forEach((table) => {
+    //   console.log(`\nTable: ${table.id} (${table.type})`);
+    //   console.log(`Capacity: ${table.guests.length}/${table.capacity}`);
+
+    //   if (table.guests.length > 0) {
+    //     console.log("Guests:");
+    //     table.guests.forEach((guestId) => {
+    //       const guest = generatedSeatingPlan.guests.find((g) => g.id === guestId) ||
+    //                     generatedSeatingPlan.guests.flatMap((g) => g.additionalGuests).find((g) => g.id === guestId);
+
+    //       if (guest) {
+    //         console.log(`- ${guest.name} (${guest.relationshipToCouple || "Guest"})`);
+    //       } else {
+    //         console.log(`- Unknown guest: ${guestId}`);
+    //       }
+    //     });
+    //   } else {
+    //     console.log("No guests assigned");
+    //   }
+    // });
+
+    // if (generatedSeatingPlan.seatingPlan.unassignedGroups && generatedSeatingPlan.seatingPlan.unassignedGroups.length > 0) {
+    //   console.log("\n=== Unassigned Groups ===");
+    //   generatedSeatingPlan.seatingPlan.unassignedGroups.forEach((groupId) => {
+    //     console.log(`- Group ${groupId} could not be assigned`);
+    //   });
+    // }
+
+    console.log("\n=== Visual Seating Chart ===");
+    console.log("(ASCII representation of tables with guest names would go here)");
+
+  }, [guestsData, attireCategories, tableTypes, config]);
 
 
   return (

@@ -1040,7 +1040,47 @@ const attireCategories = [
             postWeddingBrunch: false
           },
           notes: "Will be arriving late to the welcome dinner."
-        }
+        },
+        {
+            id: "plus-015",
+            name: "Demilade",
+            surname: "Ogunlana",
+            relationship: "Child",
+            contactMethod: "WhatsApp",
+            contactValue: "+2348034567890",
+            preferredFood: ["Fried Rice"],
+            dietary: [],
+            accessibility: false,
+            attireSelected: true,
+            attireType: "Bride's Side Aso-ebi (Men)",
+            attireCategoryId: "a1f4d2b8-3c5e-47f2-b1d3-72a3f4b98d61",
+            events: {
+              welcomeDinner: true,
+              weddingCeremony: true,
+              postWeddingBrunch: false
+            },
+            notes: "Will be arriving late to the welcome dinner."
+          },
+          {
+            id: "plus-016",
+            name: "Temi",
+            surname: "Ogunlana",
+            relationship: "Child",
+            contactMethod: "WhatsApp",
+            contactValue: "+2348034567890",
+            preferredFood: ["Fried Rice"],
+            dietary: [],
+            accessibility: false,
+            attireSelected: true,
+            attireType: "Bride's Side Aso-ebi (Men)",
+            attireCategoryId: "a1f4d2b8-3c5e-47f2-b1d3-72a3f4b98d61",
+            events: {
+              welcomeDinner: true,
+              weddingCeremony: true,
+              postWeddingBrunch: false
+            },
+            notes: "Will be arriving late to the welcome dinner."
+          }
       ]
     },
     
