@@ -1648,11 +1648,28 @@ function SeatingManager({ initialGuests = [...guestsData], initialTables = {}, a
   }, [guests]);
 
   // Handle config changes
+  // const handleConfigChange = (setting, value) => {
+  //   setConfig({
+  //     ...config,
+  //     [setting]: value
+  //   });
+  // };
   const handleConfigChange = (setting, value) => {
-    setConfig({
-      ...config,
-      [setting]: value
-    });
+    if (setting === 'batchUpdate') {
+      // Handle batch update by replacing the entire config object
+      setConfig(value);
+      console.log("Batch config update applied:", value);
+    } else {
+      // Handle individual setting updates
+      setConfig(prevConfig => {
+        const newConfig = {
+          ...prevConfig,
+          [setting]: value
+        };
+        console.log(`Updated ${setting} to ${value}`, newConfig);
+        return newConfig;
+      });
+    }
   };
 
   // Handle toggle of table types
@@ -1682,7 +1699,6 @@ function SeatingManager({ initialGuests = [...guestsData], initialTables = {}, a
         description: `${type} Tables`
       }));
       
-      console.log({config, DEFAULT: "DEFAULT"})
       // Generate the seating plan
       const result = createSeatingPlan(
         guests,
