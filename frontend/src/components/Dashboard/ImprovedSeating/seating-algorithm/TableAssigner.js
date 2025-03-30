@@ -758,19 +758,34 @@ class TableAssigner {
    * @param {Array} scoredGuests - Array of scored guest profiles
    * @returns {Object} Table assignments
    */
-  assignTables(guestGroups, scoredGuests) {
+//   assignTables(guestGroups, scoredGuests) {
+//     // Step 1: Determine the number and types of tables needed
+//     const tableRequirements = this.calculateTableRequirements(guestGroups);
+
+//     // Step 2: Create the actual tables
+//     const tables = this.createTables(tableRequirements);
+
+//     // Step 3: Sort guest groups by special needs and importance
+//     const sortedGroups = this.sortGroupsByPriority(guestGroups);
+
+//     // Step 4: Assign groups to tables
+//     const assignments = this.assignGroupsToTables(sortedGroups, tables);
+
+//     return assignments;
+//   }
+assignTables(guestGroups, scoredGuests) {
     // Step 1: Determine the number and types of tables needed
     const tableRequirements = this.calculateTableRequirements(guestGroups);
-
+    
     // Step 2: Create the actual tables
     const tables = this.createTables(tableRequirements);
-
+    
     // Step 3: Sort guest groups by special needs and importance
     const sortedGroups = this.sortGroupsByPriority(guestGroups);
-
+    
     // Step 4: Assign groups to tables
-    const assignments = this.assignGroupsToTables(sortedGroups, tables);
-
+    const assignments = this.assignGroupsToTables(sortedGroups, tables, scoredGuests);
+    
     return assignments;
   }
 
@@ -1037,64 +1052,132 @@ class TableAssigner {
    * @param {Array} tables - Array of tables
    * @returns {Object} Table assignments
    */
-  assignGroupsToTables(sortedGroups, tables) {
+//   assignGroupsToTables(sortedGroups, tables) {
+//     // Create a copy of tables to work with
+//     const workingTables = tables.map((table) => ({
+//       ...table,
+//       remainingCapacity: table.capacity,
+//       guests: [],
+//     }));
+
+//     // Track which guests have been assigned to avoid duplicates
+//     const assignedGuests = new Set();
+
+//     // Track which groups have been assigned
+//     const assignedGroups = new Set();
+
+//     // ------ STEP 0: DIRECT ASSIGNMENT FOR BRIDE, GROOM AND WEDDING PARTY ------
+
+//     // Create a special wedding party group for the head table
+//     const weddingPartyGuests = this.collectWeddingPartyGuests(sortedGroups);
+
+//     // Find the head table
+//     const headTable = workingTables.find((table) => table.id === "table-head");
+
+//     if (headTable && weddingPartyGuests.length > 0) {
+//       // Assign wedding party to head table
+//       const assignedToHeadTable = [];
+
+//       weddingPartyGuests.forEach((member) => {
+//         if (headTable.remainingCapacity > 0 && !assignedGuests.has(member.id)) {
+//           headTable.guests.push(member.id);
+//           assignedGuests.add(member.id);
+//           headTable.remainingCapacity--;
+//           assignedToHeadTable.push(member);
+
+//           // Also mark the guest's group as assigned if all members are assigned
+//           const group = sortedGroups.find((g) => g.members.includes(member.id));
+//           if (group) {
+//             // Check if all members of this group are assigned
+//             const unassignedMembers = group.members.filter(
+//               (id) => !assignedGuests.has(id)
+//             );
+//             if (unassignedMembers.length === 0) {
+//               assignedGroups.add(group.id);
+//             }
+//           }
+//         }
+//       });
+
+//       if (assignedToHeadTable.length > 0) {
+//         console.log(
+//           `Assigned ${assignedToHeadTable.length} wedding party members to head table:`
+//         );
+//         console.log(
+//           assignedToHeadTable.map((m) => `${m.role}: ${m.id}`).join(", ")
+//         );
+//       } else {
+//         console.log(
+//           "Head table could not be assigned with bride, groom, or wedding party."
+//         );
+//       }
+//     }
+assignGroupsToTables(sortedGroups, tables, scoredGuests) {
     // Create a copy of tables to work with
-    const workingTables = tables.map((table) => ({
+    const workingTables = tables.map(table => ({
       ...table,
       remainingCapacity: table.capacity,
-      guests: [],
+      guests: []
     }));
-
+    
     // Track which guests have been assigned to avoid duplicates
     const assignedGuests = new Set();
-
+    
     // Track which groups have been assigned
     const assignedGroups = new Set();
-
+    
+    // Create a map of valid guest IDs for validation
+    const validGuestIds = new Set();
+    scoredGuests.forEach(guest => {
+      validGuestIds.add(guest.id);
+      
+      // Also add IDs of additional guests
+      if (guest.additionalGuests) {
+        guest.additionalGuests.forEach(subGuest => {
+          validGuestIds.add(subGuest.id);
+        });
+      }
+    });
+    
     // ------ STEP 0: DIRECT ASSIGNMENT FOR BRIDE, GROOM AND WEDDING PARTY ------
-
+    
     // Create a special wedding party group for the head table
-    const weddingPartyGuests = this.collectWeddingPartyGuests(sortedGroups);
-
+    const weddingPartyGuests = this.collectWeddingPartyGuests(sortedGroups, scoredGuests);
+    
     // Find the head table
-    const headTable = workingTables.find((table) => table.id === "table-head");
-
+    const headTable = workingTables.find(table => table.id === "table-head");
+    
     if (headTable && weddingPartyGuests.length > 0) {
       // Assign wedding party to head table
       const assignedToHeadTable = [];
-
-      weddingPartyGuests.forEach((member) => {
-        if (headTable.remainingCapacity > 0 && !assignedGuests.has(member.id)) {
+      
+      weddingPartyGuests.forEach(member => {
+        // Add validation to ensure this is a valid guest ID
+        if (headTable.remainingCapacity > 0 && 
+            !assignedGuests.has(member.id) && 
+            validGuestIds.has(member.id)) {
           headTable.guests.push(member.id);
           assignedGuests.add(member.id);
           headTable.remainingCapacity--;
           assignedToHeadTable.push(member);
-
+          
           // Also mark the guest's group as assigned if all members are assigned
-          const group = sortedGroups.find((g) => g.members.includes(member.id));
+          const group = sortedGroups.find(g => g.members.includes(member.id));
           if (group) {
             // Check if all members of this group are assigned
-            const unassignedMembers = group.members.filter(
-              (id) => !assignedGuests.has(id)
-            );
+            const unassignedMembers = group.members.filter(id => !assignedGuests.has(id));
             if (unassignedMembers.length === 0) {
               assignedGroups.add(group.id);
             }
           }
         }
       });
-
+      
       if (assignedToHeadTable.length > 0) {
-        console.log(
-          `Assigned ${assignedToHeadTable.length} wedding party members to head table:`
-        );
-        console.log(
-          assignedToHeadTable.map((m) => `${m.role}: ${m.id}`).join(", ")
-        );
+        console.log(`Assigned ${assignedToHeadTable.length} wedding party members to head table:`);
+        console.log(assignedToHeadTable.map(m => `${m.role}: ${m.id}`).join(', '));
       } else {
-        console.log(
-          "Head table could not be assigned with bride, groom, or wedding party."
-        );
+        console.log("Head table could not be assigned with bride, groom, or wedding party.");
       }
     }
 
@@ -1271,7 +1354,120 @@ class TableAssigner {
    * @param {Array} sortedGroups - Array of sorted guest groups
    * @returns {Array} Wedding party guests
    */
-  collectWeddingPartyGuests(sortedGroups) {
+  //   collectWeddingPartyGuests(sortedGroups) {
+  //     // Directly find the bride, groom, and wedding party by role and ID
+  //     const weddingPartyRoles = [
+  //       "Bride",
+  //       "Groom",
+  //       "Best Man",
+  //       "Maid of Honor",
+  //       "Bridesmaid",
+  //       "Groomsman",
+  //     ];
+
+  //     // Special direct search for key wedding party members by ID - this is highest priority
+  //     const keyIDs = ["bride", "groom", "best-man", "maid-of-honor"];
+
+  //     // Directly search for these members by ID first
+  //     const directKeyMembers = [];
+
+  //     // First search for bride and groom
+  //     for (const guest of sortedGroups) {
+  //       for (const memberId of guest.members) {
+  //         if (keyIDs.includes(memberId)) {
+  //           // Determine role from ID
+  //           let role = "Wedding Party";
+  //           if (memberId === "bride") role = "Bride";
+  //           else if (memberId === "groom") role = "Groom";
+  //           else if (memberId === "best-man") role = "Best Man";
+  //           else if (memberId === "maid-of-honor") role = "Maid of Honor";
+
+  //           directKeyMembers.push({
+  //             id: memberId,
+  //             role: role,
+  //             priority: memberId === "bride" || memberId === "groom" ? 1 : 2,
+  //           });
+  //         }
+  //       }
+  //     }
+
+  //     // Then search for members by relationship
+  //     const weddingPartyMembers = [...directKeyMembers]; // Start with direct members
+
+  //     // Add other members found by relationship
+  //     for (const guest of sortedGroups) {
+  //       // Skip if already found directly
+  //       if (weddingPartyMembers.some((m) => m.id === guest.id)) {
+  //         continue;
+  //       }
+
+  //       if (weddingPartyRoles.includes(guest.relationshipToCouple)) {
+  //         weddingPartyMembers.push({
+  //           id: guest.id,
+  //           role: guest.relationshipToCouple,
+  //           priority:
+  //             guest.relationshipToCouple === "Bride" ||
+  //             guest.relationshipToCouple === "Groom"
+  //               ? 1
+  //               : guest.relationshipToCouple === "Best Man" ||
+  //                 guest.relationshipToCouple === "Maid of Honor"
+  //               ? 2
+  //               : 3,
+  //         });
+  //       }
+  //     }
+
+  //     // Final pass: look for best man and maid of honor specifically
+  //     if (!weddingPartyMembers.some((m) => m.role === "Best Man")) {
+  //       const bestManGuest = sortedGroups.find(
+  //         (g) => g.relationshipToCouple === "Best Man"
+  //       );
+  //       if (bestManGuest) {
+  //         weddingPartyMembers.push({
+  //           id: bestManGuest.id,
+  //           role: "Best Man",
+  //           priority: 2,
+  //         });
+  //       }
+  //     }
+
+  //     if (!weddingPartyMembers.some((m) => m.role === "Maid of Honor")) {
+  //       const maidOfHonorGuest = sortedGroups.find(
+  //         (g) => g.relationshipToCouple === "Maid of Honor"
+  //       );
+  //       if (maidOfHonorGuest) {
+  //         weddingPartyMembers.push({
+  //           id: maidOfHonorGuest.id,
+  //           role: "Maid of Honor",
+  //           priority: 2,
+  //         });
+  //       }
+  //     }
+
+  //     // Final sort by priority
+  //     weddingPartyMembers.sort((a, b) => a.priority - b.priority);
+
+  //     console.log(
+  //       `Found ${weddingPartyMembers.length} wedding party members:`,
+  //       weddingPartyMembers.map((m) => `${m.role}: ${m.id}`).join(", ")
+  //     );
+
+  //     return weddingPartyMembers;
+  //   }
+  collectWeddingPartyGuests(sortedGroups, scoredGuests) {
+    // Create a map of valid guest IDs for validation
+    const validGuestIds = new Set();
+    scoredGuests.forEach((guest) => {
+      validGuestIds.add(guest.id);
+
+      // Also add IDs of additional guests
+      if (guest.additionalGuests) {
+        guest.additionalGuests.forEach((subGuest) => {
+          validGuestIds.add(subGuest.id);
+        });
+      }
+    });
+
     // Directly find the bride, groom, and wedding party by role and ID
     const weddingPartyRoles = [
       "Bride",
@@ -1289,22 +1485,21 @@ class TableAssigner {
     const directKeyMembers = [];
 
     // First search for bride and groom
-    for (const guest of sortedGroups) {
-      for (const memberId of guest.members) {
-        if (keyIDs.includes(memberId)) {
-          // Determine role from ID
-          let role = "Wedding Party";
-          if (memberId === "bride") role = "Bride";
-          else if (memberId === "groom") role = "Groom";
-          else if (memberId === "best-man") role = "Best Man";
-          else if (memberId === "maid-of-honor") role = "Maid of Honor";
+    for (const guest of scoredGuests) {
+      // Only process actual guests, not groups
+      if (keyIDs.includes(guest.id) && validGuestIds.has(guest.id)) {
+        // Determine role from ID
+        let role = "Wedding Party";
+        if (guest.id === "bride") role = "Bride";
+        else if (guest.id === "groom") role = "Groom";
+        else if (guest.id === "best-man") role = "Best Man";
+        else if (guest.id === "maid-of-honor") role = "Maid of Honor";
 
-          directKeyMembers.push({
-            id: memberId,
-            role: role,
-            priority: memberId === "bride" || memberId === "groom" ? 1 : 2,
-          });
-        }
+        directKeyMembers.push({
+          id: guest.id,
+          role: role,
+          priority: guest.id === "bride" || guest.id === "groom" ? 1 : 2,
+        });
       }
     }
 
@@ -1312,9 +1507,12 @@ class TableAssigner {
     const weddingPartyMembers = [...directKeyMembers]; // Start with direct members
 
     // Add other members found by relationship
-    for (const guest of sortedGroups) {
-      // Skip if already found directly
-      if (weddingPartyMembers.some((m) => m.id === guest.id)) {
+    for (const guest of scoredGuests) {
+      // Skip if already found directly or if not a valid guest ID
+      if (
+        weddingPartyMembers.some((m) => m.id === guest.id) ||
+        !validGuestIds.has(guest.id)
+      ) {
         continue;
       }
 
@@ -1336,8 +1534,8 @@ class TableAssigner {
 
     // Final pass: look for best man and maid of honor specifically
     if (!weddingPartyMembers.some((m) => m.role === "Best Man")) {
-      const bestManGuest = sortedGroups.find(
-        (g) => g.relationshipToCouple === "Best Man"
+      const bestManGuest = scoredGuests.find(
+        (g) => g.relationshipToCouple === "Best Man" && validGuestIds.has(g.id)
       );
       if (bestManGuest) {
         weddingPartyMembers.push({
@@ -1349,8 +1547,9 @@ class TableAssigner {
     }
 
     if (!weddingPartyMembers.some((m) => m.role === "Maid of Honor")) {
-      const maidOfHonorGuest = sortedGroups.find(
-        (g) => g.relationshipToCouple === "Maid of Honor"
+      const maidOfHonorGuest = scoredGuests.find(
+        (g) =>
+          g.relationshipToCouple === "Maid of Honor" && validGuestIds.has(g.id)
       );
       if (maidOfHonorGuest) {
         weddingPartyMembers.push({
@@ -1371,7 +1570,6 @@ class TableAssigner {
 
     return weddingPartyMembers;
   }
-
   /**
    * Assign groups to a table by side
    * @param {Array} groups - Array of guest groups
