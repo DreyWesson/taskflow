@@ -342,6 +342,51 @@ class GuestGroupCreator {
  * @param {Object} relationshipNetwork - The relationship graph
  * @returns {number} Compatibility score
  */
+// calculateGroupCompatibility(groupA, groupB, relationshipNetwork) {
+//     // Calculate how compatible two groups are for merging
+    
+//     // Check side compatibility - this is the key change for strict side separation
+//     let sideCompatibility = 1;
+    
+//     if (this.config.strictSideSeparation) {
+//       // With strict separation:
+//       // - Only groups from the same side can be merged
+//       // - "Both" side groups can merge with any side
+//       if (groupA.side !== groupB.side && 
+//           groupA.side !== "Both" && 
+//           groupB.side !== "Both") {
+//         return 0; // Completely incompatible sides with strict separation
+//       }
+//     } else {
+//       // With flexible separation, we prefer same side but don't exclude different sides
+//       sideCompatibility = groupA.side === groupB.side ? 1 : 0.5;
+//     }
+    
+//     // Count existing connections between members
+//     let connectionCount = 0;
+    
+//     groupA.members.forEach(memberA => {
+//       groupB.members.forEach(memberB => {
+//         const edgeId = [memberA, memberB].sort().join("-");
+//         if (relationshipNetwork.edges[edgeId]) {
+//           connectionCount += relationshipNetwork.edges[edgeId].weight;
+//         }
+//       });
+//     });
+    
+//     // Calculate overall compatibility score
+//     const avgConnectionStrength = connectionCount / (groupA.members.length * groupB.members.length);
+    
+//     return avgConnectionStrength * sideCompatibility;
+//   }
+
+/**
+ * Calculate compatibility between two groups
+ * @param {Object} groupA - First group
+ * @param {Object} groupB - Second group
+ * @param {Object} relationshipNetwork - The relationship graph
+ * @returns {number} Compatibility score
+ */
 calculateGroupCompatibility(groupA, groupB, relationshipNetwork) {
     // Calculate how compatible two groups are for merging
     
@@ -359,25 +404,61 @@ calculateGroupCompatibility(groupA, groupB, relationshipNetwork) {
       }
     } else {
       // With flexible separation, we prefer same side but don't exclude different sides
-      sideCompatibility = groupA.side === groupB.side ? 1 : 0.5;
+      // Use sideSeparationPriority from config to determine weight
+      const sameSideBonus = this.config.sideSeparationPriority / 10;
+      sideCompatibility = groupA.side === groupB.side ? 1 : (1 - sameSideBonus);
     }
     
     // Count existing connections between members
     let connectionCount = 0;
+    let attireMatches = 0;
+    let totalAttireComparisons = 0;
+    
+    // Create lookup map for quick access to guest profiles
+    const guestMap = {};
+    this.scoredGuests.forEach(guest => {
+      guestMap[guest.id] = guest;
+      guest.additionalGuests.forEach(subGuest => {
+        guestMap[subGuest.id] = subGuest;
+      });
+    });
     
     groupA.members.forEach(memberA => {
       groupB.members.forEach(memberB => {
+        // Check relationship connections
         const edgeId = [memberA, memberB].sort().join("-");
         if (relationshipNetwork.edges[edgeId]) {
           connectionCount += relationshipNetwork.edges[edgeId].weight;
         }
+        
+        // Check attire matches if config prioritizes it
+        if (this.config.attireMatchingPriority > 0) {
+          const guestA = guestMap[memberA];
+          const guestB = guestMap[memberB];
+          
+          if (guestA && guestB && guestA.attire && guestB.attire) {
+            totalAttireComparisons++;
+            if (guestA.attire.id === guestB.attire.id) {
+              attireMatches++;
+            }
+          }
+        }
       });
     });
     
-    // Calculate overall compatibility score
-    const avgConnectionStrength = connectionCount / (groupA.members.length * groupB.members.length);
+    // Calculate average connection strength
+    const totalPairs = groupA.members.length * groupB.members.length;
+    const avgConnectionStrength = totalPairs > 0 ? connectionCount / totalPairs : 0;
     
-    return avgConnectionStrength * sideCompatibility;
+    // Calculate attire matching bonus based on config priority
+    let attireBonus = 0;
+    if (totalAttireComparisons > 0 && this.config.attireMatchingPriority > 0) {
+      const attireMatchRate = attireMatches / totalAttireComparisons;
+      attireBonus = attireMatchRate * (this.config.attireMatchingPriority / 10);
+    }
+    
+    // Return combined compatibility score
+    return (avgConnectionStrength * sideCompatibility) + attireBonus;
   }
   
   /**

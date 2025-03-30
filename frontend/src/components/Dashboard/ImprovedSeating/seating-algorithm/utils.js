@@ -110,22 +110,45 @@ function validateGuestData(guestsData) {
   function mergeConfig(userConfig = {}) {
     // Default configuration values
     const defaultConfig = {
-      prioritizeKeepingFamiliesTogether: true,
-      strictSideSeparation: false,
-      allowSplittingFamilies: true,
-      balanceTableSizes: true,
-      vipTableCapacity: 6,
-      accessibilityTableCapacity: 6,
-      standardTableCapacity: 8,
-      minTableCapacity: 4,
-      maxTableCapacity: 12,
-      capacityBuffer: 10,
-      sideSeparationPriority: 7,
-      rsvpPriority: 8,
-      foodPreferencePriority: 5,
-      attireMatchingPriority: 3,
-      strictTableAssignment: false,
-      includeEmptyTables: false
+    //   prioritizeKeepingFamiliesTogether: true,
+    //   strictSideSeparation: false,
+    //   allowSplittingFamilies: true,
+    //   balanceTableSizes: true,
+    //   vipTableCapacity: 6,
+    //   accessibilityTableCapacity: 6,
+    //   standardTableCapacity: 8,
+    //   minTableCapacity: 4,
+    //   maxTableCapacity: 12,
+    //   capacityBuffer: 10,
+    //   sideSeparationPriority: 7,
+    //   rsvpPriority: 8,
+    //   foodPreferencePriority: 5,
+    //   attireMatchingPriority: 3,
+    //   strictTableAssignment: false,
+    //   includeEmptyTables: false
+        // Default configuration values
+        prioritizeKeepingFamiliesTogether: true,
+        strictSideSeparation: false,
+        allowSplittingFamilies: true,
+        balanceTableSizes: true,
+        vipTableCapacity: 6,
+        accessibilityTableCapacity: 6,
+        standardTableCapacity: 8,
+        minTableCapacity: 4,
+        maxTableCapacity: 12,
+        capacityBuffer: 10,
+        
+        // Relationship weights and priorities
+        sideSeparationPriority: 7,
+        rsvpPriority: 8,
+        foodPreferencePriority: 5,
+        attireMatchingPriority: 3,
+        familyRelationshipWeight: 9,  // Weight for family connections
+        sideRelationshipWeight: 4,    // Weight for same-side connections
+        attireMatchingWeight: 3,      // Weight for matching attire
+        
+        strictTableAssignment: false, // Default to flexible assignment
+        includeEmptyTables: false,    // Default to excluding empty tables
     };
     
     // Merge with user config

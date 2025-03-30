@@ -9035,7 +9035,7 @@ class SeatingArrangementSystem {
               if (!this.hasStrongerConnection(members[i], members[j], 3)) {
                 this.addEdge(members[i], members[j], {
                   type: "attire",
-                  weight: 3 // Weak connection for matching attire
+                  weight: 7 // Weak connection for matching attire
                 });
               }
             }
