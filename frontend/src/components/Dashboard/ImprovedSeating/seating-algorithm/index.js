@@ -47,6 +47,7 @@ import {
  * @returns {Object} The seating plan and statistics
  */
 function createSeatingPlan(guestsData, attireCategories, tableTypes, config) {
+  console.log(config)
   // Validate inputs before creating the system
   const guestValidation = validateGuestData(guestsData);
   if (!guestValidation.success) {

@@ -1,717 +1,817 @@
 <!DOCTYPE html>
 <html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Improved RSVP Form</title>
-  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;500;600;700&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
-  <style>
-    :root {
-      --primary: #7a42bc;
-      --primary-light: #9054c7;
-      --primary-dark: #5c2e9a;
-      --white: #ffffff;
-      --light-gray: #f8f8f8;
-      --gray: #e0e0e0;
-      --dark-gray: #666666;
-      --text: #333333;
-      --success: #4CAF50;
-      --border-radius: 12px;
-      --box-shadow: 0 2px 15px rgba(0, 0, 0, 0.1);
-      --transition: all 0.3s ease;
-    }
-    
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-    }
-    
-    body {
-      font-family: 'Inter', sans-serif;
-      background-color: #351a47;
-      color: var(--text);
-      line-height: 1.6;
-      font-size: 16px;
-      padding: 0;
-      margin: 0;
-      overflow-x: hidden;
-      -webkit-font-smoothing: antialiased;
-    }
-    
-    .container {
-      max-width: 552px;
-      margin: 0 auto;
-      padding: 0;
-      height: 100vh;
-      display: flex;
-      flex-direction: column;
-    }
-    
-    .header {
-      color: white;
-      text-align: center;
-      padding: 20px 20px 10px 20px;
-    }
-    
-    .header-text {
-      font-family: 'Playfair Display', serif;
-      font-size: 1.8rem;
-      font-weight: 600;
-      margin-bottom: 5px;
-    }
-    
-    .subheader {
-      font-size: 0.9rem;
-      opacity: 0.9;
-    }
-    
-    .card {
-      background: var(--white);
-      border-radius: var(--border-radius);
-      box-shadow: var(--box-shadow);
-      margin: 0;
-      flex: 1;
-      overflow: hidden;
-      display: flex;
-      flex-direction: column;
-    }
-    
-    .purple-header {
-      background: var(--primary);
-      color: white;
-      padding: 20px;
-      text-align: center;
-    }
-    
-    .purple-header h2 {
-      font-family: 'Playfair Display', serif;
-      font-size: 1.6rem;
-      font-weight: 600;
-      margin-bottom: 5px;
-    }
-    
-    .purple-header p {
-      font-size: 0.9rem;
-      opacity: 0.9;
-    }
-    
-    .form-container {
-      padding: 20px;
-      flex: 1;
-      overflow-y: auto;
-    }
-    
-    .form-group {
-      margin-bottom: 20px;
-    }
-    
-    label {
-      display: block;
-      margin-bottom: 8px;
-      font-weight: 500;
-      color: var(--text);
-    }
-    
-    .helper-text {
-      font-size: 0.8rem;
-      color: var(--dark-gray);
-      margin-top: -5px;
-      margin-bottom: 8px;
-    }
-    
-    input, select {
-      width: 100%;
-      padding: 14px;
-      border: 1px solid var(--gray);
-      border-radius: var(--border-radius);
-      font-size: 1rem;
-      color: var(--text);
-      font-family: 'Inter', sans-serif;
-    }
-    
-    input:focus, select:focus {
-      outline: none;
-      border-color: var(--primary-light);
-      box-shadow: 0 0 0 3px rgba(122, 66, 188, 0.1);
-    }
-    
-    /* Toggle/pill buttons */
-    .toggle-group {
-      display: flex;
-      gap: 8px;
-      width: 100%;
-    }
-    
-    .toggle-option {
-      flex: 1;
-      position: relative;
-    }
-    
-    .toggle-option input {
-      position: absolute;
-      opacity: 0;
-      width: 0;
-      height: 0;
-    }
-    
-    .toggle-label {
-      display: block;
-      padding: 12px;
-      text-align: center;
-      background: var(--white);
-      border: 1px solid var(--gray);
-      border-radius: 50px;
-      cursor: pointer;
-      transition: var(--transition);
-      font-weight: 500;
-      font-size: 0.95rem;
-    }
-    
-    .toggle-option input:checked + .toggle-label {
-      background: var(--primary);
-      color: white;
-      border-color: var(--primary);
-    }
-    
-    .toggle-label:hover {
-      border-color: var(--primary-light);
-    }
-    
-    /* Guest counter */
-    .guest-counter {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      max-width: 200px;
-      margin: 15px auto;
-    }
-    
-    .counter-btn {
-      width: 40px;
-      height: 40px;
-      border-radius: 50%;
-      background: white;
-      border: 1px solid var(--gray);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 1.2rem;
-      font-weight: 500;
-      cursor: pointer;
-      transition: var(--transition);
-    }
-    
-    .counter-btn:hover {
-      background: var(--primary-light);
-      color: white;
-      border-color: var(--primary-light);
-    }
-    
-    .counter-display {
-      margin: 0 15px;
-      font-size: 1.5rem;
-      font-weight: 600;
-      min-width: 30px;
-      text-align: center;
-    }
-    
-    /* Guest preview */
-    .guest-preview {
-      background: var(--light-gray);
-      border-radius: var(--border-radius);
-      padding: 15px;
-      text-align: center;
-      margin-top: 15px;
-      position: relative;
-    }
-    
-    .guest-badge {
-      position: absolute;
-      top: -8px;
-      right: -8px;
-      width: 25px;
-      height: 25px;
-      border-radius: 50%;
-      background: var(--primary);
-      color: white;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-weight: 600;
-      font-size: 0.8rem;
-    }
-    
-    .btn {
-      display: block;
-      width: 100%;
-      padding: 14px;
-      background: var(--primary);
-      color: white;
-      border: none;
-      border-radius: var(--border-radius);
-      font-size: 1rem;
-      font-weight: 500;
-      cursor: pointer;
-      transition: var(--transition);
-      text-align: center;
-      margin-top: 20px;
-    }
-    
-    .btn:hover {
-      background: var(--primary-dark);
-    }
-    
-    /* Progress Dots */
-    .progress-dots {
-      display: flex;
-      justify-content: center;
-      margin-bottom: 20px;
-    }
-    
-    .dot {
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      background: rgba(255, 255, 255, 0.3);
-      margin: 0 5px;
-    }
-    
-    .dot.active {
-      background: white;
-    }
-    
-    /* Collapsible Section */
-    .collapsible {
-      display: none;
-      animation: fadeIn 0.3s ease;
-    }
-    
-    .collapsible.open {
-      display: block;
-    }
-    
-    @keyframes fadeIn {
-      from { opacity: 0; transform: translateY(-10px); }
-      to { opacity: 1; transform: translateY(0); }
-    }
-    
-    /* Grid for color options */
-    .color-grid {
-      display: grid;
-      grid-template-columns: repeat(5, 1fr);
-      gap: 10px;
-      margin-top: 15px;
-    }
-    
-    .color-option {
-      aspect-ratio: 1;
-      border-radius: 4px;
-      cursor: pointer;
-      position: relative;
-    }
-    
-    .color-label {
-      position: absolute;
-      bottom: 0;
-      left: 0;
-      right: 0;
-      background: rgba(0,0,0,0.6);
-      color: white;
-      padding: 4px;
-      font-size: 0.7rem;
-      text-align: center;
-    }
-    
-    /* Guest Details */
-    .guest-card {
-      background: var(--light-gray);
-      border-radius: var(--border-radius);
-      padding: 15px;
-      margin-bottom: 15px;
-      transition: var(--transition);
-    }
-    
-    .guest-card:hover {
-      box-shadow: 0 5px 15px rgba(0,0,0,0.1);
-    }
-    
-    .guest-card-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 10px;
-    }
-    
-    .guest-number {
-      width: 24px;
-      height: 24px;
-      border-radius: 50%;
-      background: var(--primary);
-      color: white;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 0.8rem;
-      font-weight: 600;
-    }
-    
-    /* Success screen */
-    .success-icon {
-      width: 80px;
-      height: 80px;
-      background: var(--success);
-      border-radius: 50%;
-      margin: 20px auto;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 40px;
-      color: white;
-    }
-    
-    .success-message {
-      text-align: center;
-      margin-bottom: 30px;
-    }
-    
-    .success-summary {
-      background: var(--light-gray);
-      border-radius: var(--border-radius);
-      padding: 15px;
-      margin-bottom: 20px;
-    }
-    
-    .summary-row {
-      display: flex;
-      justify-content: space-between;
-      margin-bottom: 10px;
-      padding-bottom: 10px;
-      border-bottom: 1px solid var(--gray);
-    }
-    
-    .summary-row:last-child {
-      border-bottom: none;
-      margin-bottom: 0;
-      padding-bottom: 0;
-    }
-  </style>
-</head>
-<body>
-  <div class="container">
-    <!-- Header -->
-    <div class="header">
-      <div class="progress-dots">
-        <div class="dot active"></div>
-        <div class="dot"></div>
-        <div class="dot"></div>
-      </div>
-      <div class="header-text">Deborah & Damilare</div>
-      <div class="subheader">April 26, 2025</div>
-    </div>
-    
-    <!-- RSVP Card -->
-    <div class="card">
-      <div class="purple-header">
-        <h2>Please RSVP</h2>
-        <p>Kindly respond by March 26, 2025</p>
-      </div>
-      
-      <div class="form-container">
-        <!-- Step 1: Basic Info -->
-        <div id="step1">
-          <div class="form-group">
-            <label for="fullname">Your Name</label>
-            <input type="text" id="fullname" placeholder="Enter your full name">
-          </div>
-          
-          <div class="form-group">
-            <label for="email">Email Address</label>
-            <div class="helper-text">For confirmation and updates</div>
-            <input type="email" id="email" placeholder="Enter your email">
-          </div>
-          
-          <div class="form-group">
-            <label>Will you attend our celebration?</label>
-            <div class="toggle-group">
-              <label class="toggle-option">
-                <input type="radio" name="attendance" checked>
-                <span class="toggle-label">Yes!</span>
-              </label>
-              <label class="toggle-option">
-                <input type="radio" name="attendance">
-                <span class="toggle-label">Maybe</span>
-              </label>
-              <label class="toggle-option">
-                <input type="radio" name="attendance">
-                <span class="toggle-label">No</span>
-              </label>
-            </div>
-          </div>
-          
-          <div class="form-group">
-            <label for="connection">Your Connection</label>
-            <select id="connection">
-              <option value="" disabled selected>How do you know the couple?</option>
-              <option value="bride-family">Bride's Family</option>
-              <option value="bride-friend">Bride's Friend</option>
-              <option value="groom-family">Groom's Family</option>
-              <option value="groom-friend">Groom's Friend</option>
-              <option value="colleague">Colleague</option>
-              <option value="other">Other</option>
-            </select>
-          </div>
-          
-          <div class="form-group">
-            <label>Additional Guests</label>
-            <div class="guest-counter">
-              <button type="button" class="counter-btn" onclick="decrementGuests()">-</button>
-              <div class="counter-display" id="guestCount">0</div>
-              <button type="button" class="counter-btn" onclick="incrementGuests()">+</button>
-            </div>
-            
-            <!-- Guest preview (shown when count > 0) -->
-            <div class="guest-preview" id="guestPreview" style="display: none;">
-              <div>You're bringing <strong id="guestCountText">2</strong> guests with you</div>
-              <div style="font-size: 0.9rem; color: #666; margin-top: 5px;">
-                You'll provide their details after submitting
-              </div>
-              <div class="guest-badge" id="guestBadge">2</div>
-            </div>
-          </div>
-          
-          <div class="form-group">
-            <label for="meal">Meal Preference</label>
-            <select id="meal">
-              <option value="" disabled selected>Select your meal preference</option>
-              <option value="jollof">Nigerian (Jollof Rice)</option>
-              <option value="moi-moi">Nigerian (Moi Moi)</option>
-              <option value="swallow">Nigerian (Swallow & Soup)</option>
-              <option value="chicken">Continental (Grilled Chicken)</option>
-              <option value="salad">Continental (Salad)</option>
-              <option value="vegetarian">Vegetarian</option>
-            </select>
-          </div>
-          
-          <button type="button" class="btn" onclick="continueToGuests()">Continue</button>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Improved RSVP Form</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;500;600;700&family=Inter:wght@300;400;500;600&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --primary: #7a42bc;
+        --primary-light: #9054c7;
+        --primary-dark: #5c2e9a;
+        --white: #ffffff;
+        --light-gray: #f8f8f8;
+        --gray: #e0e0e0;
+        --dark-gray: #666666;
+        --text: #333333;
+        --success: #4caf50;
+        --border-radius: 12px;
+        --box-shadow: 0 2px 15px rgba(0, 0, 0, 0.1);
+        --transition: all 0.3s ease;
+      }
+
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+
+      body {
+        font-family: "Inter", sans-serif;
+        background-color: #351a47;
+        color: var(--text);
+        line-height: 1.6;
+        font-size: 16px;
+        padding: 0;
+        margin: 0;
+        overflow-x: hidden;
+        -webkit-font-smoothing: antialiased;
+      }
+
+      .container {
+        max-width: 552px;
+        margin: 0 auto;
+        padding: 0;
+        height: 100vh;
+        display: flex;
+        flex-direction: column;
+      }
+
+      .header {
+        color: white;
+        text-align: center;
+        padding: 20px 20px 10px 20px;
+      }
+
+      .header-text {
+        font-family: "Playfair Display", serif;
+        font-size: 1.8rem;
+        font-weight: 600;
+        margin-bottom: 5px;
+      }
+
+      .subheader {
+        font-size: 0.9rem;
+        opacity: 0.9;
+      }
+
+      .card {
+        background: var(--white);
+        border-radius: var(--border-radius);
+        box-shadow: var(--box-shadow);
+        margin: 0;
+        flex: 1;
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+      }
+
+      .purple-header {
+        background: var(--primary);
+        color: white;
+        padding: 20px;
+        text-align: center;
+      }
+
+      .purple-header h2 {
+        font-family: "Playfair Display", serif;
+        font-size: 1.6rem;
+        font-weight: 600;
+        margin-bottom: 5px;
+      }
+
+      .purple-header p {
+        font-size: 0.9rem;
+        opacity: 0.9;
+      }
+
+      .form-container {
+        padding: 20px;
+        flex: 1;
+        overflow-y: auto;
+      }
+
+      .form-group {
+        margin-bottom: 20px;
+      }
+
+      label {
+        display: block;
+        margin-bottom: 8px;
+        font-weight: 500;
+        color: var(--text);
+      }
+
+      .helper-text {
+        font-size: 0.8rem;
+        color: var(--dark-gray);
+        margin-top: -5px;
+        margin-bottom: 8px;
+      }
+
+      input,
+      select {
+        width: 100%;
+        padding: 14px;
+        border: 1px solid var(--gray);
+        border-radius: var(--border-radius);
+        font-size: 1rem;
+        color: var(--text);
+        font-family: "Inter", sans-serif;
+      }
+
+      input:focus,
+      select:focus {
+        outline: none;
+        border-color: var(--primary-light);
+        box-shadow: 0 0 0 3px rgba(122, 66, 188, 0.1);
+      }
+
+      /* Toggle/pill buttons */
+      .toggle-group {
+        display: flex;
+        gap: 8px;
+        width: 100%;
+      }
+
+      .toggle-option {
+        flex: 1;
+        position: relative;
+      }
+
+      .toggle-option input {
+        position: absolute;
+        opacity: 0;
+        width: 0;
+        height: 0;
+      }
+
+      .toggle-label {
+        display: block;
+        padding: 12px;
+        text-align: center;
+        background: var(--white);
+        border: 1px solid var(--gray);
+        border-radius: 50px;
+        cursor: pointer;
+        transition: var(--transition);
+        font-weight: 500;
+        font-size: 0.95rem;
+      }
+
+      .toggle-option input:checked + .toggle-label {
+        background: var(--primary);
+        color: white;
+        border-color: var(--primary);
+      }
+
+      .toggle-label:hover {
+        border-color: var(--primary-light);
+      }
+
+      /* Guest counter */
+      .guest-counter {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        max-width: 200px;
+        margin: 15px auto;
+      }
+
+      .counter-btn {
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        background: white;
+        border: 1px solid var(--gray);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.2rem;
+        font-weight: 500;
+        cursor: pointer;
+        transition: var(--transition);
+      }
+
+      .counter-btn:hover {
+        background: var(--primary-light);
+        color: white;
+        border-color: var(--primary-light);
+      }
+
+      .counter-display {
+        margin: 0 15px;
+        font-size: 1.5rem;
+        font-weight: 600;
+        min-width: 30px;
+        text-align: center;
+      }
+
+      /* Guest preview */
+      .guest-preview {
+        background: var(--light-gray);
+        border-radius: var(--border-radius);
+        padding: 15px;
+        text-align: center;
+        margin-top: 15px;
+        position: relative;
+      }
+
+      .guest-badge {
+        position: absolute;
+        top: -8px;
+        right: -8px;
+        width: 25px;
+        height: 25px;
+        border-radius: 50%;
+        background: var(--primary);
+        color: white;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: 600;
+        font-size: 0.8rem;
+      }
+
+      .btn {
+        display: block;
+        width: 100%;
+        padding: 14px;
+        background: var(--primary);
+        color: white;
+        border: none;
+        border-radius: var(--border-radius);
+        font-size: 1rem;
+        font-weight: 500;
+        cursor: pointer;
+        transition: var(--transition);
+        text-align: center;
+        margin-top: 20px;
+      }
+
+      .btn:hover {
+        background: var(--primary-dark);
+      }
+
+      /* Progress Dots */
+      .progress-dots {
+        display: flex;
+        justify-content: center;
+        margin-bottom: 20px;
+      }
+
+      .dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: rgba(255, 255, 255, 0.3);
+        margin: 0 5px;
+      }
+
+      .dot.active {
+        background: white;
+      }
+
+      /* Collapsible Section */
+      .collapsible {
+        display: none;
+        animation: fadeIn 0.3s ease;
+      }
+
+      .collapsible.open {
+        display: block;
+      }
+
+      @keyframes fadeIn {
+        from {
+          opacity: 0;
+          transform: translateY(-10px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+
+      /* Grid for color options */
+      .color-grid {
+        display: grid;
+        grid-template-columns: repeat(5, 1fr);
+        gap: 10px;
+        margin-top: 15px;
+      }
+
+      .color-option {
+        aspect-ratio: 1;
+        border-radius: 4px;
+        cursor: pointer;
+        position: relative;
+      }
+
+      .color-label {
+        position: absolute;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        background: rgba(0, 0, 0, 0.6);
+        color: white;
+        padding: 4px;
+        font-size: 0.7rem;
+        text-align: center;
+      }
+
+      /* Guest Details */
+      .guest-card {
+        background: var(--light-gray);
+        border-radius: var(--border-radius);
+        padding: 15px;
+        margin-bottom: 15px;
+        transition: var(--transition);
+      }
+
+      .guest-card:hover {
+        box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+      }
+
+      .guest-card-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 10px;
+      }
+
+      .guest-number {
+        width: 24px;
+        height: 24px;
+        border-radius: 50%;
+        background: var(--primary);
+        color: white;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 0.8rem;
+        font-weight: 600;
+      }
+
+      /* Success screen */
+      .success-icon {
+        width: 80px;
+        height: 80px;
+        background: var(--success);
+        border-radius: 50%;
+        margin: 20px auto;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 40px;
+        color: white;
+      }
+
+      .success-message {
+        text-align: center;
+        margin-bottom: 30px;
+      }
+
+      .success-summary {
+        background: var(--light-gray);
+        border-radius: var(--border-radius);
+        padding: 15px;
+        margin-bottom: 20px;
+      }
+
+      .summary-row {
+        display: flex;
+        justify-content: space-between;
+        margin-bottom: 10px;
+        padding-bottom: 10px;
+        border-bottom: 1px solid var(--gray);
+      }
+
+      .summary-row:last-child {
+        border-bottom: none;
+        margin-bottom: 0;
+        padding-bottom: 0;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <!-- Header -->
+      <div class="header">
+        <div class="progress-dots">
+          <div class="dot active"></div>
+          <div class="dot"></div>
+          <div class="dot"></div>
         </div>
-        
-        <!-- Step 2: Guest Details (hidden by default) -->
-        <div id="step2" style="display: none;">
-          <div class="guest-card">
-            <div class="guest-card-header">
-              <h3 style="font-size: 1.1rem; color: var(--primary);">Guest 1</h3>
-              <div class="guest-number">1</div>
-            </div>
-            
-            <div class="form-group" style="margin-bottom: 10px;">
-              <input type="text" placeholder="Full name">
-            </div>
-            
-            <div class="form-group" style="margin-bottom: 10px;">
-              <select>
-                <option value="" disabled selected>Relationship to you</option>
-                <option>Spouse/Partner</option>
-                <option>Child</option>
-                <option>Parent</option>
-                <option>Family Member</option>
-                <option>Friend</option>
-                <option>Colleague</option>
-              </select>
-            </div>
-            
+        <div class="header-text">Deborah & Damilare</div>
+        <div class="subheader">April 26, 2025</div>
+      </div>
+
+      <!-- RSVP Card -->
+      <div class="card">
+        <div class="purple-header">
+          <h2>Please RSVP</h2>
+          <p>Kindly respond by March 26, 2025</p>
+        </div>
+
+        <div class="form-container">
+          <!-- Step 1: Basic Info -->
+          <div id="step1">
             <div class="form-group">
-              <select>
-                <option value="" disabled selected>Meal preference</option>
-                <option>Nigerian (Jollof Rice)</option>
-                <option>Nigerian (Moi Moi)</option>
-                <option>Nigerian (Swallow & Soup)</option>
-                <option>Continental (Grilled Chicken)</option>
-                <option>Continental (Salad)</option>
-                <option>Vegetarian</option>
-              </select>
+              <label for="fullname">Your Name</label>
+              <input
+                type="text"
+                id="fullname"
+                placeholder="Enter your full name"
+              />
             </div>
-          </div>
-          
-          <div class="guest-card">
-            <div class="guest-card-header">
-              <h3 style="font-size: 1.1rem; color: var(--primary);">Guest 2</h3>
-              <div class="guest-number">2</div>
-            </div>
-            
-            <div class="form-group" style="margin-bottom: 10px;">
-              <input type="text" placeholder="Full name">
-            </div>
-            
-            <div class="form-group" style="margin-bottom: 10px;">
-              <select>
-                <option value="" disabled selected>Relationship to you</option>
-                <option>Spouse/Partner</option>
-                <option>Child</option>
-                <option>Parent</option>
-                <option>Family Member</option>
-                <option>Friend</option>
-                <option>Colleague</option>
-              </select>
-            </div>
-            
+
             <div class="form-group">
-              <select>
-                <option value="" disabled selected>Meal preference</option>
-                <option>Nigerian (Jollof Rice)</option>
-                <option>Nigerian (Moi Moi)</option>
-                <option>Nigerian (Swallow & Soup)</option>
-                <option>Continental (Grilled Chicken)</option>
-                <option>Continental (Salad)</option>
-                <option>Vegetarian</option>
+              <label for="email">Email Address</label>
+              <div class="helper-text">For confirmation and updates</div>
+              <input type="email" id="email" placeholder="Enter your email" />
+            </div>
+
+            <div class="form-group">
+              <label>Will you attend our celebration?</label>
+              <div class="toggle-group">
+                <label class="toggle-option">
+                  <input type="radio" name="attendance" checked />
+                  <span class="toggle-label">Yes!</span>
+                </label>
+                <label class="toggle-option">
+                  <input type="radio" name="attendance" />
+                  <span class="toggle-label">Maybe</span>
+                </label>
+                <label class="toggle-option">
+                  <input type="radio" name="attendance" />
+                  <span class="toggle-label">No</span>
+                </label>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="connection">Your Connection</label>
+              <select id="connection">
+                <option value="" disabled selected>
+                  How do you know the couple?
+                </option>
+                <option value="bride-family">Bride's Family</option>
+                <option value="bride-friend">Bride's Friend</option>
+                <option value="groom-family">Groom's Family</option>
+                <option value="groom-friend">Groom's Friend</option>
+                <option value="colleague">Colleague</option>
+                <option value="other">Other</option>
               </select>
             </div>
-          </div>
-          
-          <div style="text-align: center; margin: 15px 0;">
-            <div style="font-size: 0.9rem; color: #666;">
-              Not ready to add guest details now?
+
+            <div class="form-group">
+              <label>Additional Guests</label>
+              <div class="guest-counter">
+                <button
+                  type="button"
+                  class="counter-btn"
+                  onclick="decrementGuests()"
+                >
+                  -
+                </button>
+                <div class="counter-display" id="guestCount">0</div>
+                <button
+                  type="button"
+                  class="counter-btn"
+                  onclick="incrementGuests()"
+                >
+                  +
+                </button>
+              </div>
+
+              <!-- Guest preview (shown when count > 0) -->
+              <div
+                class="guest-preview"
+                id="guestPreview"
+                style="display: none"
+              >
+                <div>
+                  You're bringing <strong id="guestCountText">2</strong> guests
+                  with you
+                </div>
+                <div style="font-size: 0.9rem; color: #666; margin-top: 5px">
+                  You'll provide their details after submitting
+                </div>
+                <div class="guest-badge" id="guestBadge">2</div>
+              </div>
             </div>
-            <button type="button" style="background: none; border: none; color: var(--primary); font-weight: 500; cursor: pointer; padding: 10px;">
-              Send guests a link to RSVP
+
+            <div class="form-group">
+              <label for="meal">Meal Preference</label>
+              <select id="meal">
+                <option value="" disabled selected>
+                  Select your meal preference
+                </option>
+                <option value="jollof">Nigerian (Jollof Rice)</option>
+                <option value="moi-moi">Nigerian (Moi Moi)</option>
+                <option value="swallow">Nigerian (Swallow & Soup)</option>
+                <option value="chicken">Continental (Grilled Chicken)</option>
+                <option value="salad">Continental (Salad)</option>
+                <option value="vegetarian">Vegetarian</option>
+              </select>
+            </div>
+
+            <button type="button" class="btn" onclick="continueToGuests()">
+              Continue
             </button>
           </div>
-          
-          <div style="display: flex; gap: 10px;">
-            <button type="button" class="btn" style="background: white; color: var(--primary); border: 1px solid var(--primary);" onclick="goBackToStep1()">Back</button>
-            <button type="button" class="btn" onclick="submitRSVP()">Complete RSVP</button>
+
+          <!-- Step 2: Guest Details (hidden by default) -->
+          <div id="step2" style="display: none">
+            <div class="guest-card">
+              <div class="guest-card-header">
+                <h3 style="font-size: 1.1rem; color: var(--primary)">
+                  Guest 1
+                </h3>
+                <div class="guest-number">1</div>
+              </div>
+
+              <div class="form-group" style="margin-bottom: 10px">
+                <input type="text" placeholder="Full name" />
+              </div>
+
+              <div class="form-group" style="margin-bottom: 10px">
+                <select>
+                  <option value="" disabled selected>
+                    Relationship to you
+                  </option>
+                  <option>Spouse/Partner</option>
+                  <option>Child</option>
+                  <option>Parent</option>
+                  <option>Family Member</option>
+                  <option>Friend</option>
+                  <option>Colleague</option>
+                </select>
+              </div>
+
+              <div class="form-group">
+                <select>
+                  <option value="" disabled selected>Meal preference</option>
+                  <option>Nigerian (Jollof Rice)</option>
+                  <option>Nigerian (Moi Moi)</option>
+                  <option>Nigerian (Swallow & Soup)</option>
+                  <option>Continental (Grilled Chicken)</option>
+                  <option>Continental (Salad)</option>
+                  <option>Vegetarian</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="guest-card">
+              <div class="guest-card-header">
+                <h3 style="font-size: 1.1rem; color: var(--primary)">
+                  Guest 2
+                </h3>
+                <div class="guest-number">2</div>
+              </div>
+
+              <div class="form-group" style="margin-bottom: 10px">
+                <input type="text" placeholder="Full name" />
+              </div>
+
+              <div class="form-group" style="margin-bottom: 10px">
+                <select>
+                  <option value="" disabled selected>
+                    Relationship to you
+                  </option>
+                  <option>Spouse/Partner</option>
+                  <option>Child</option>
+                  <option>Parent</option>
+                  <option>Family Member</option>
+                  <option>Friend</option>
+                  <option>Colleague</option>
+                </select>
+              </div>
+
+              <div class="form-group">
+                <select>
+                  <option value="" disabled selected>Meal preference</option>
+                  <option>Nigerian (Jollof Rice)</option>
+                  <option>Nigerian (Moi Moi)</option>
+                  <option>Nigerian (Swallow & Soup)</option>
+                  <option>Continental (Grilled Chicken)</option>
+                  <option>Continental (Salad)</option>
+                  <option>Vegetarian</option>
+                </select>
+              </div>
+            </div>
+
+            <div style="text-align: center; margin: 15px 0">
+              <div style="font-size: 0.9rem; color: #666">
+                Not ready to add guest details now?
+              </div>
+              <button
+                type="button"
+                style="
+                  background: none;
+                  border: none;
+                  color: var(--primary);
+                  font-weight: 500;
+                  cursor: pointer;
+                  padding: 10px;
+                "
+              >
+                Send guests a link to RSVP
+              </button>
+            </div>
+
+            <div style="display: flex; gap: 10px">
+              <button
+                type="button"
+                class="btn"
+                style="
+                  background: white;
+                  color: var(--primary);
+                  border: 1px solid var(--primary);
+                "
+                onclick="goBackToStep1()"
+              >
+                Back
+              </button>
+              <button type="button" class="btn" onclick="submitRSVP()">
+                Complete RSVP
+              </button>
+            </div>
           </div>
-        </div>
-        
-        <!-- Success Screen (hidden by default) -->
-        <div id="success" style="display: none;">
-          <div class="success-icon">✓</div>
-          
-          <div class="success-message">
-            <h2 style="font-family: 'Playfair Display', serif; font-size: 1.8rem; margin-bottom: 10px;">Thank You!</h2>
-            <p>Your RSVP has been confirmed.</p>
-            <p style="margin-top: 5px; font-size: 0.9rem;">We're excited to celebrate with you!</p>
-          </div>
-          
-          <div class="success-summary">
-            <div class="summary-row">
-              <div style="font-weight: 500;">Name:</div>
-              <div id="confirmName">Oluwaseun Adebayo</div>
+
+          <!-- Success Screen (hidden by default) -->
+          <div id="success" style="display: none">
+            <div class="success-icon">✓</div>
+
+            <div class="success-message">
+              <h2
+                style="
+                  font-family: 'Playfair Display', serif;
+                  font-size: 1.8rem;
+                  margin-bottom: 10px;
+                "
+              >
+                Thank You!
+              </h2>
+              <p>Your RSVP has been confirmed.</p>
+              <p style="margin-top: 5px; font-size: 0.9rem">
+                We're excited to celebrate with you!
+              </p>
             </div>
-            <div class="summary-row">
-              <div style="font-weight: 500;">Status:</div>
-              <div style="color: var(--success);" id="confirmStatus">Attending</div>
+
+            <div class="success-summary">
+              <div class="summary-row">
+                <div style="font-weight: 500">Name:</div>
+                <div id="confirmName">Oluwaseun Adebayo</div>
+              </div>
+              <div class="summary-row">
+                <div style="font-weight: 500">Status:</div>
+                <div style="color: var(--success)" id="confirmStatus">
+                  Attending
+                </div>
+              </div>
+              <div class="summary-row">
+                <div style="font-weight: 500">Guests:</div>
+                <div id="confirmGuests">2 additional guests</div>
+              </div>
+              <div class="summary-row">
+                <div style="font-weight: 500">Meal Choice:</div>
+                <div id="confirmMeal">Nigerian (Jollof Rice)</div>
+              </div>
             </div>
-            <div class="summary-row">
-              <div style="font-weight: 500;">Guests:</div>
-              <div id="confirmGuests">2 additional guests</div>
+
+            <button type="button" class="btn">Add to Calendar</button>
+
+            <div style="text-align: center; margin-top: 20px">
+              <a
+                href="#"
+                style="
+                  color: var(--primary);
+                  text-decoration: none;
+                  font-size: 0.9rem;
+                "
+                >View Event Details</a
+              >
             </div>
-            <div class="summary-row">
-              <div style="font-weight: 500;">Meal Choice:</div>
-              <div id="confirmMeal">Nigerian (Jollof Rice)</div>
-            </div>
-          </div>
-          
-          <button type="button" class="btn">Add to Calendar</button>
-          
-          <div style="text-align: center; margin-top: 20px;">
-            <a href="#" style="color: var(--primary); text-decoration: none; font-size: 0.9rem;">View Event Details</a>
           </div>
         </div>
       </div>
     </div>
-  </div>
 
-  <script>
-    // Guest counter functionality
-    function incrementGuests() {
-      const countDisplay = document.getElementById('guestCount');
-      const countText = document.getElementById('guestCountText');
-      const guestBadge = document.getElementById('guestBadge');
-      const guestPreview = document.getElementById('guestPreview');
-      
-      let count = parseInt(countDisplay.textContent);
-      count++;
-      
-      countDisplay.textContent = count;
-      countText.textContent = count;
-      guestBadge.textContent = count;
-      
-      if (count > 0) {
-        guestPreview.style.display = 'block';
+    <script>
+      // Guest counter functionality
+      function incrementGuests() {
+        const countDisplay = document.getElementById("guestCount");
+        const countText = document.getElementById("guestCountText");
+        const guestBadge = document.getElementById("guestBadge");
+        const guestPreview = document.getElementById("guestPreview");
+
+        let count = parseInt(countDisplay.textContent);
+        count++;
+
+        countDisplay.textContent = count;
+        countText.textContent = count;
+        guestBadge.textContent = count;
+
+        if (count > 0) {
+          guestPreview.style.display = "block";
+        }
       }
-    }
-    
-    function decrementGuests() {
-      const countDisplay = document.getElementById('guestCount');
-      const countText = document.getElementById('guestCountText');
-      const guestBadge = document.getElementById('guestBadge');
-      const guestPreview = document.getElementById('guestPreview');
-      
-      let count = parseInt(countDisplay.textContent);
-      if (count > 0) {
-        count--;
+
+      function decrementGuests() {
+        const countDisplay = document.getElementById("guestCount");
+        const countText = document.getElementById("guestCountText");
+        const guestBadge = document.getElementById("guestBadge");
+        const guestPreview = document.getElementById("guestPreview");
+
+        let count = parseInt(countDisplay.textContent);
+        if (count > 0) {
+          count--;
+        }
+
+        countDisplay.textContent = count;
+        countText.textContent = count;
+        guestBadge.textContent = count;
+
+        if (count === 0) {
+          guestPreview.style.display = "none";
+        }
       }
-      
-      countDisplay.textContent = count;
-      countText.textContent = count;
-      guestBadge.textContent = count;
-      
-      if (count === 0) {
-        guestPreview.style.display = 'none';
+
+      // Navigation between steps
+      function continueToGuests() {
+        // Get guest count
+        const guestCount = parseInt(
+          document.getElementById("guestCount").textContent
+        );
+
+        // If no guests, skip to success
+        if (guestCount === 0) {
+          submitRSVP();
+          return;
+        }
+
+        // Otherwise, show step 2
+        document.getElementById("step1").style.display = "none";
+        document.getElementById("step2").style.display = "block";
+
+        // Update progress dots
+        document.querySelectorAll(".dot")[0].classList.remove("active");
+        document.querySelectorAll(".dot")[1].classList.add("active");
       }
-    }
-    
-    // Navigation between steps
-    function continueToGuests() {
-      // Get guest count
-      const guestCount = parseInt(document.getElementById('guestCount').textContent);
-      
-      // If no guests, skip to success
-      if (guestCount === 0) {
-        submitRSVP();
-        return;
+
+      function goBackToStep1() {
+        document.getElementById("step1").style.display = "block";
+        document.getElementById("step2").style.display = "none";
+
+        // Update progress dots
+        document.querySelectorAll(".dot")[1].classList.remove("active");
+        document.querySelectorAll(".dot")[0].classList.add("active");
       }
-      
-      // Otherwise, show step 2
-      document.getElementById('step1').style.display = 'none';
-      document.getElementById('step2').style.display = 'block';
-      
-      // Update progress dots
-      document.querySelectorAll('.dot')[0].classList.remove('active');
-      document.querySelectorAll('.dot')[1].classList.add('active');
-    }
-    
-    function goBackToStep1() {
-      document.getElementById('step1').style.display = 'block';
-      document.getElementById('step2').style.display = 'none';
-      
-      // Update progress dots
-      document.querySelectorAll('.dot')[1].classList.remove('active');
-      document.querySelectorAll('.dot')[0].classList.add('active');
-    }
-    
-    function submitRSVP() {
-      // Hide all steps
-      document.getElementById('step1').style.display = 'none';
-      document.getElementById('step2').style.display = 'none';
-      
-      // Show success
-      document.getElementById('success').style.display = 'block';
-      
-      // Update progress dots
-      document.querySelectorAll('.dot').forEach(dot => dot.classList.remove('active'));
-      document.querySelectorAll('.dot')[2].classList.add('active');
-      
-      // Set confirmation values (in a real app, these would come from form values)
-      document.getElementById('confirmName').textContent = document.getElementById('fullname').value || 'Oluwaseun Adebayo';
-      document.getElementById('confirmGuests').textContent = document.getElementById('guestCount').textContent + " additional guests";
-      
-      // Get selected meal value
-      const mealSelect = document.getElementById('meal');
-      const selectedMeal = mealSelect.options[mealSelect.selectedIndex].text;
-      document.getElementById('confirmMeal').textContent = selectedMeal;
-    }
-  </script>
-</body>
+
+      function submitRSVP() {
+        // Hide all steps
+        document.getElementById("step1").style.display = "none";
+        document.getElementById("step2").style.display = "none";
+
+        // Show success
+        document.getElementById("success").style.display = "block";
+
+        // Update progress dots
+        document
+          .querySelectorAll(".dot")
+          .forEach((dot) => dot.classList.remove("active"));
+        document.querySelectorAll(".dot")[2].classList.add("active");
+
+        // Set confirmation values (in a real app, these would come from form values)
+        document.getElementById("confirmName").textContent =
+          document.getElementById("fullname").value || "Oluwaseun Adebayo";
+        document.getElementById("confirmGuests").textContent =
+          document.getElementById("guestCount").textContent +
+          " additional guests";
+
+        // Get selected meal value
+        const mealSelect = document.getElementById("meal");
+        const selectedMeal = mealSelect.options[mealSelect.selectedIndex].text;
+        document.getElementById("confirmMeal").textContent = selectedMeal;
+      }
+    </script>
+  </body>
 </html>
+
+
