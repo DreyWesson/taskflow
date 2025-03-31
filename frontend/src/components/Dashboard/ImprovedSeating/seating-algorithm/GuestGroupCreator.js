@@ -317,11 +317,29 @@ calculateGroupCompatibility(groupA, groupB, relationshipNetwork) {
     let totalAttireComparisons = 0;
     
     // Create lookup map for quick access to guest profiles
-    const guestMap = {};
-    this.scoredGuests.forEach(guest => {
-      guestMap[guest.id] = guest;
-      guest.additionalGuests.forEach(subGuest => {
-        guestMap[subGuest.id] = subGuest;
+    // const guestMap = {};
+    // this.scoredGuests.forEach(guest => {
+    //   guestMap[guest.id] = guest;
+    //   guest.additionalGuests.forEach(subGuest => {
+    //     guestMap[subGuest.id] = subGuest;
+    //   });
+    // });
+    groupA.members.forEach(memberA => {
+      groupB.members.forEach(memberB => {
+        // Check relationship connections
+        const edgeId = [memberA, memberB].sort().join("-");
+        if (relationshipNetwork.edges[edgeId]) {
+          connectionCount += relationshipNetwork.edges[edgeId].weight;
+        }
+        
+        // Check attire matches if config prioritizes it - BUT DONE DIFFERENTLY
+        // Since we don't have the guest map, we need to check the relationship network instead
+        if (this.config.attireMatchingPriority > 0 && 
+            relationshipNetwork.edges[edgeId] && 
+            relationshipNetwork.edges[edgeId].type === "attire") {
+          totalAttireComparisons++;
+          attireMatches++;
+        }
       });
     });
     

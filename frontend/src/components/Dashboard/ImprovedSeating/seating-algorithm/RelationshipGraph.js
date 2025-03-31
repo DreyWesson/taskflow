@@ -24,26 +24,62 @@ class RelationshipGraph {
       };
     }
   
+    // /**
+    //  * Build a relationship network between guests
+    //  * @param {Array} guestProfiles - Array of guest profile objects
+    //  * @returns {Object} The relationship graph
+    //  */
+    // buildNetwork(guestProfiles) {
+    //   const sideWeight = this.config.sideRelationshipWeight || 4;
+  
+    //   // Create edges between all members of the same side
+    //   for (let i = 0; i < members.length; i++) {
+    //     for (let j = i + 1; j < members.length; j++) {
+    //       // Only create an edge if they're not already connected more strongly
+    //       if (!this.hasStrongerConnection(members[i], members[j], sideWeight)) {
+    //         this.addEdge(members[i], members[j], {
+    //           type: "side",
+    //           side: side,
+    //           weight: sideWeight
+    //         });
+    //       }
+    //     }
+    //   }
+    //   // Initialize graph with all guests as nodes
+    //   this.initializeNodes(guestProfiles);
+      
+    //   // Create family relationships
+    //   this.createFamilyRelationships(guestProfiles);
+      
+    //   // Create side-based relationships (bride/groom side)
+    //   this.createSideRelationships(guestProfiles);
+      
+    //   // Create attire-based relationships
+    //   this.createAttireRelationships(guestProfiles);
+      
+    //   return this.graph;
+    // }
+
     /**
-     * Build a relationship network between guests
-     * @param {Array} guestProfiles - Array of guest profile objects
-     * @returns {Object} The relationship graph
-     */
-    buildNetwork(guestProfiles) {
-      // Initialize graph with all guests as nodes
-      this.initializeNodes(guestProfiles);
-      
-      // Create family relationships
-      this.createFamilyRelationships(guestProfiles);
-      
-      // Create side-based relationships (bride/groom side)
-      this.createSideRelationships(guestProfiles);
-      
-      // Create attire-based relationships
-      this.createAttireRelationships(guestProfiles);
-      
-      return this.graph;
-    }
+ * Build a relationship network between guests
+ * @param {Array} guestProfiles - Array of guest profile objects
+ * @returns {Object} The relationship graph
+ */
+buildNetwork(guestProfiles) {
+  // Initialize graph with all guests as nodes
+  this.initializeNodes(guestProfiles);
+  
+  // Create family relationships
+  this.createFamilyRelationships(guestProfiles);
+  
+  // Create side-based relationships (bride/groom side)
+  this.createSideRelationships(guestProfiles);
+  
+  // Create attire-based relationships
+  this.createAttireRelationships(guestProfiles);
+  
+  return this.graph;
+}
   
     /**
      * Initialize nodes in the graph for all guests
@@ -131,54 +167,109 @@ class RelationshipGraph {
      * Create relationships between guests on the same side (bride/groom)
      * @param {Array} guestProfiles - Array of guest profile objects
      */
-    createSideRelationships(guestProfiles) {
-      // Group guests by side (bride/groom)
-      const sideGroups = {
-        "Bride": [],
-        "Groom": [],
-        "Both": [],
-        "General": []
-      };
+    // createSideRelationships(guestProfiles) {
+    //   // Group guests by side (bride/groom)
+    //   const sideGroups = {
+    //     "Bride": [],
+    //     "Groom": [],
+    //     "Both": [],
+    //     "General": []
+    //   };
       
-      // Collect guests by side
-      guestProfiles.forEach(guest => {
-        if (sideGroups[guest.side]) {
-          sideGroups[guest.side].push(guest.id);
-        } else {
-          sideGroups["General"].push(guest.id);
-        }
+    //   // Collect guests by side
+    //   guestProfiles.forEach(guest => {
+    //     if (sideGroups[guest.side]) {
+    //       sideGroups[guest.side].push(guest.id);
+    //     } else {
+    //       sideGroups["General"].push(guest.id);
+    //     }
         
-        // Also add additional guests to the appropriate side
-        guest.additionalGuests.forEach(subGuest => {
-          const side = subGuest.attire?.side || guest.side;
-          if (sideGroups[side]) {
-            sideGroups[side].push(subGuest.id);
-          } else {
-            sideGroups["General"].push(subGuest.id);
-          }
-        });
-      });
+    //     // Also add additional guests to the appropriate side
+    //     guest.additionalGuests.forEach(subGuest => {
+    //       const side = subGuest.attire?.side || guest.side;
+    //       if (sideGroups[side]) {
+    //         sideGroups[side].push(subGuest.id);
+    //       } else {
+    //         sideGroups["General"].push(subGuest.id);
+    //       }
+    //     });
+    //   });
       
-      // Create moderate connections between people on the same side
-      Object.entries(sideGroups).forEach(([side, members]) => {
-        if (side !== "General" && members.length > 1) {
-          // Create edges between all members of the same side
-          for (let i = 0; i < members.length; i++) {
-            for (let j = i + 1; j < members.length; j++) {
-              // Only create an edge if they're not already connected more strongly
-              if (!this.hasStrongerConnection(members[i], members[j], this.config.sideRelationshipWeight || 4)) {
-                this.addEdge(members[i], members[j], {
-                  type: "side",
-                  side: side,
-                  // Use weight from config instead of hardcoded value
-                  weight: this.config.sideRelationshipWeight || 4
-                });
-              }
-            }
+    //   // Create moderate connections between people on the same side
+    //   Object.entries(sideGroups).forEach(([side, members]) => {
+    //     if (side !== "General" && members.length > 1) {
+    //       // Create edges between all members of the same side
+    //       for (let i = 0; i < members.length; i++) {
+    //         for (let j = i + 1; j < members.length; j++) {
+    //           // Only create an edge if they're not already connected more strongly
+    //           if (!this.hasStrongerConnection(members[i], members[j], this.config.sideRelationshipWeight || 4)) {
+    //             this.addEdge(members[i], members[j], {
+    //               type: "side",
+    //               side: side,
+    //               // Use weight from config instead of hardcoded value
+    //               weight: this.config.sideRelationshipWeight || 4
+    //             });
+    //           }
+    //         }
+    //       }
+    //     }
+    //   });
+    // }
+
+    /**
+ * Create relationships between guests on the same side (bride/groom)
+ * @param {Array} guestProfiles - Array of guest profile objects
+ */
+createSideRelationships(guestProfiles) {
+  // Group guests by side (bride/groom)
+  const sideGroups = {
+    "Bride": [],
+    "Groom": [],
+    "Both": [],
+    "General": []
+  };
+  
+  // Collect guests by side
+  guestProfiles.forEach(guest => {
+    if (sideGroups[guest.side]) {
+      sideGroups[guest.side].push(guest.id);
+    } else {
+      sideGroups["General"].push(guest.id);
+    }
+    
+    // Also add additional guests to the appropriate side
+    guest.additionalGuests.forEach(subGuest => {
+      const side = subGuest.attire?.side || guest.side;
+      if (sideGroups[side]) {
+        sideGroups[side].push(subGuest.id);
+      } else {
+        sideGroups["General"].push(subGuest.id);
+      }
+    });
+  });
+  
+  // Use weight from config instead of hardcoded value
+  const sideWeight = this.config.sideRelationshipWeight || 4;
+  
+  // Create moderate connections between people on the same side
+  Object.entries(sideGroups).forEach(([side, groupMembers]) => {
+    if (side !== "General" && groupMembers.length > 1) {
+      // Create edges between all members of the same side
+      for (let i = 0; i < groupMembers.length; i++) {
+        for (let j = i + 1; j < groupMembers.length; j++) {
+          // Only create an edge if they're not already connected more strongly
+          if (!this.hasStrongerConnection(groupMembers[i], groupMembers[j], sideWeight)) {
+            this.addEdge(groupMembers[i], groupMembers[j], {
+              type: "side",
+              side: side,
+              weight: sideWeight
+            });
           }
         }
-      });
+      }
     }
+  });
+}
   
     /**
      * Create relationships between guests with matching attire

@@ -22,7 +22,7 @@ import {
  * @returns {Object} The seating plan and statistics
  */
 function createSeatingPlan(guestsData, attireCategories, tableTypes, config) {
-  console.log({config, DEFAULT: "DEFAULT"})
+  console.log("Applied configuration:", JSON.stringify(config));
 
   // Validate inputs before creating the system
   const guestValidation = validateGuestData(guestsData);
@@ -44,6 +44,9 @@ function createSeatingPlan(guestsData, attireCategories, tableTypes, config) {
   
   // Generate the seating plan
   const result = seatingSystem.generateSeatingPlan();
+
+  console.log("Tables created:", result.seatingPlan.tables.length);
+  console.log("Group count:", result.seatingPlan.unassignedGroups.length);
   
   // Enhance with additional utils functionality
   const formattedPlan = formatSeatingPlan(result.seatingPlan, result.allGuests);
