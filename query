@@ -1,4 +1,3 @@
-Many things are wrong with this implementation. i would expect this implementation to first of all seperate the guest based on there relationship into bride, groom, vendors then further group them into relationship with them. Therefafter we can start applying configurations like should they be separated or mixed by attire, food choice, family etc
 
 Core Issues with Current Implementation
 
@@ -79,3 +78,98 @@ Scalability: Works well with both small (50 guests) and large (500+ guests) wedd
 
 
 
+Implementing a Hierarchical Tiered Seating Algorithm from Scratch
+Here's a step-by-step breakdown of how to implement a hierarchical tiered seating system properly:
+1. Guest Data Processing
+
+Parse raw guest data into normalized profiles
+Extract relationships, family connections, and special needs
+Add metadata for easier processing (accessibility needs, family groups, etc.)
+Consolidate plus-ones with their primary guests
+
+2. Guest Categorization & Prioritization
+
+Define clear hierarchy tiers (Wedding party → Family → Close friends → General guests)
+Assign each guest to appropriate tier based on relationship to couple
+Handle special categories separately (accessibility needs, elderly, children)
+Ensure guests don't get incorrectly assigned to multiple categories
+Establish clear precedence for assignment (e.g., wedding party trumps accessibility needs)
+
+3. Group Formation
+
+Form logical groups within each tier (bride's family, groom's family, etc.)
+Keep family units together when possible
+Create special category groups (accessibility, children's table, etc.)
+Assign appropriate table types to each group
+Set clear priority values for each group to control assignment order
+
+4. Table Definition
+
+Define table types (Head table, family tables, standard tables, accessibility tables)
+Set appropriate capacity for each table type
+Create constraints for specific table types (e.g., accessibility tables need specific features)
+Setup table naming scheme that's descriptive and meaningful
+
+5. Table Assignment Algorithm
+
+Process groups in strict priority order (highest to lowest)
+For each group, find compatible tables or create new ones
+Enforce strong rule precedence to prevent category confusion
+Use table compatibility checks that consider:
+
+Table type requirements
+Remaining capacity
+Side restrictions (bride/groom)
+Existing guest characteristics
+
+
+Implement "must-sit-together" constraints for critical groups
+
+6. Family Integrity Preservation
+
+Track family groups during the assignment process
+Avoid splitting families across tables when specified in config
+Keep core family units together (parents with young children)
+Handle large families that might exceed table capacity
+
+7. Special Needs Handling
+
+Process accessibility needs with highest priority
+Ensure guests marked with accessibility needs ONLY go to accessibility tables
+Wedding party members with accessibility needs should be prioritized appropriately
+Process elderly guests with similar special considerations
+
+8. Balance & Optimization
+
+Balance table sizes when possible
+Handle "odd numbers" of guests efficiently
+Fill tables to optimal capacity without overloading
+Maintain side balance where appropriate (bride/groom sides)
+
+9. Quality Assessment
+
+Implement metrics to evaluate seating plan quality:
+
+Family integrity score
+Relationship strength
+Side separation
+Table balance
+Special needs accommodation
+
+
+Generate warnings for undesirable situations (split families, etc.)
+
+10. Visualization & Output
+
+Generate readable table assignments with clear naming
+Highlight special table types
+Provide statistical overview of the seating plan
+Create visual representation of tables
+
+Key Implementation Considerations:
+
+Clear precedence rules: Define which categories take priority
+Single source of truth: Each guest should ultimately be assigned to one seat
+Config-driven behavior: Allow flexible rules based on event type
+Validation at each step: Verify integrity of assignments
+Fail gracefully: Handle edge cases appropriately

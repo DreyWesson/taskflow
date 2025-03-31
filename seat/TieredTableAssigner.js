@@ -332,15 +332,69 @@ class TieredTableAssigner {
     seatingPlan.tables.push(table);
   }
 
-  /**
-   * Create a table object
-   * @param {String} type - Table type
-   * @param {Number} capacity - Table capacity
-   * @returns {Object} Table object
-   */
-  createTable(type, capacity) {
+//   /**
+//    * Create a table object
+//    * @param {String} type - Table type
+//    * @param {Number} capacity - Table capacity
+//    * @returns {Object} Table object
+//    */
+//   createTable(type, capacity) {
+//     const tableCount = this.getTableCountByType(type);
+//     const tableName = `${type}-${tableCount + 1}`;
+    
+//     return {
+//       id: generateUniqueId('table'),
+//       name: tableName,
+//       type: type,
+//       capacity: capacity,
+//       remainingCapacity: capacity,
+//       guests: []
+//     };
+//   }
+/**
+ * Create a table object with a more descriptive name
+ * @param {String} type - Table type
+ * @param {Number} capacity - Table capacity
+ * @returns {Object} Table object
+ */
+createTable(type, capacity) {
+    // Get current count of this table type
     const tableCount = this.getTableCountByType(type);
-    const tableName = `${type}-${tableCount + 1}`;
+    
+    // Generate a more descriptive name based on the table type
+    let tableName;
+    
+    switch(type) {
+      case "Head Table":
+        tableName = "Bridal Table";
+        break;
+      case "VIP Table":
+        tableName = `VIP Table ${tableCount + 1}`;
+        break;
+      case "Family Tables":
+        tableName = `Family Table ${tableCount + 1}`;
+        break;
+      case "Bridal Party Table":
+        tableName = "Bridesmaids' Table";
+        break;
+      case "Groom's Party Table":
+        tableName = "Groomsmen's Table";
+        break;
+      case "Wedding Party Table":
+        tableName = "Wedding Party Table";
+        break;
+      case "Accessibility Table":
+        tableName = `Accessibility Table ${tableCount + 1}`;
+        break;
+      case "Children's Table":
+        tableName = `Children's Table ${tableCount + 1}`;
+        break;
+      case "Vendor Table":
+        tableName = "Vendor Table";
+        break;
+      default:
+        tableName = `Table ${tableCount + 1}`;
+    }
     
     return {
       id: generateUniqueId('table'),

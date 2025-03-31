@@ -103,27 +103,82 @@ const handleAutoAssign = () => {
   };
 
   // Calculate seating statistics
-  const calculateStatistics = (assignedTables) => {
-    const stats = {
-      totalGuests: 0,
-      totalAssigned: 0,
-      totalCapacity: 0,
-      availableSeats: 0,
-      utilization: 0
-    };
+  // const calculateStatistics = (assignedTables) => {
+  //   const stats = {
+  //     totalGuests: 0,
+  //     totalAssigned: 0,
+  //     totalCapacity: 0,
+  //     availableSeats: 0,
+  //     utilization: 0
+  //   };
     
-    // Count total guests, capacity and utilization
-    Object.values(assignedTables).forEach(table => {
-      stats.totalGuests += table.guests.length;
-      stats.totalCapacity += table.capacity;
-      stats.availableSeats += table.availableSeats;
-    });
+  //   // Count total guests, capacity and utilization
+  //   Object.values(assignedTables).forEach(table => {
+  //     stats.totalGuests += table.guests.length;
+  //     stats.totalCapacity += table.capacity;
+  //     stats.availableSeats += table.availableSeats;
+  //   });
     
-    stats.totalAssigned = stats.totalGuests;
-    stats.utilization = Math.round((stats.totalAssigned / stats.totalCapacity) * 100);
+  //   stats.totalAssigned = stats.totalGuests;
+  //   stats.utilization = Math.round((stats.totalAssigned / stats.totalCapacity) * 100);
     
-    return stats;
+  //   return stats;
+  // };
+  /**
+ * Calculate statistics for display in the UI
+ * @returns {Object} Statistics object with calculated metrics
+ */
+calculateStatistics() {
+  // Initialize default values to prevent NaN
+  const stats = {
+    utilization: 0,
+    totalCapacity: 0,
+    availableSeats: 0,
+    brideCount: 0,
+    groomCount: 0,
+    totalGuests: 0
   };
+  
+  // Ensure tables array exists
+  if (!this.tables || !Array.isArray(this.tables) || this.tables.length === 0) {
+    return stats;
+  }
+  
+  // Calculate total capacity and filled seats
+  let totalCapacity = 0;
+  let filledSeats = 0;
+  
+  this.tables.forEach(table => {
+    if (table.capacity) {
+      totalCapacity += table.capacity;
+    }
+    
+    if (table.guests && Array.isArray(table.guests)) {
+      filledSeats += table.guests.length;
+    }
+  });
+  
+  // Calculate metrics
+  stats.totalCapacity = totalCapacity;
+  stats.availableSeats = Math.max(0, totalCapacity - filledSeats);
+  stats.utilization = totalCapacity > 0 ? Math.round((filledSeats / totalCapacity) * 100) : 0;
+  
+  // Count guests by side if allGuests is available
+  if (this.allGuests && Array.isArray(this.allGuests)) {
+    stats.totalGuests = this.allGuests.length;
+    
+    // Count by side
+    this.allGuests.forEach(guest => {
+      if (guest.side === "Bride") {
+        stats.brideCount++;
+      } else if (guest.side === "Groom") {
+        stats.groomCount++;
+      }
+    });
+  }
+  
+  return stats;
+}
 
   // Filter tables based on search term
   const getFilteredTables = () => {

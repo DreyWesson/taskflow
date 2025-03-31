@@ -14,6 +14,7 @@ import { createSeatingPlan } from "./seating-algorithm";
 import SearchBar from "./Common/SearchBar";
 import { guestsData } from "../../../../../seed";
 import createHierarchicalSeatingPlan, { SEATING_STRATEGIES } from "../../../../../Seat";
+import SeatingTest from "../../../HierarchicalSeatingPlanner/SeatingTest";
 
 function SeatingManager({ initialGuests = [...guestsData], initialTables = {}, attireCategories = [] }) {
 
@@ -555,6 +556,7 @@ function SeatingManager({ initialGuests = [...guestsData], initialTables = {}, a
           )}
         </div>
       </div>
+      <SeatingTest/>
 
       {/* Statistics */}
       {assignmentComplete && (
