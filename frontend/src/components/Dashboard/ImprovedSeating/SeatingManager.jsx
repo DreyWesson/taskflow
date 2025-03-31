@@ -13,8 +13,10 @@ import ConfigurationPanel from "./ConfigurationPanel";
 import { createSeatingPlan } from "./seating-algorithm";
 import SearchBar from "./Common/SearchBar";
 import { guestsData } from "../../../../../seed";
+import createHierarchicalSeatingPlan, { SEATING_STRATEGIES } from "../../../../../Seat";
 
 function SeatingManager({ initialGuests = [...guestsData], initialTables = {}, attireCategories = [] }) {
+
   // State for tab navigation
   const [activeTab, setActiveTab] = useState("config");
   
@@ -148,13 +150,65 @@ function SeatingManager({ initialGuests = [...guestsData], initialTables = {}, a
   };
 
   // Generate seating plan using the algorithm
+  // const generateSeatingPlan = () => {
+  //   console.log("Guest data before generating plan:", guests);
+  //   if (!guests || guests.length === 0) {
+  //     setError("No guests available to assign.");
+  //     return;
+  //   }
+
+  //   setLoading(true);
+  //   setError(null);
+    
+  //   try {
+  //     // Convert table types to the format expected by the algorithm
+  //     const algorithmTableTypes = tableTypes.map(type => ({
+  //       name: type,
+  //       description: `${type} Tables`
+  //     }));
+      
+  //     // Generate the seating plan
+  //     const result = createSeatingPlan(
+  //       guests,
+  //       attireCategories,
+  //       algorithmTableTypes,
+  //       config
+  //     );
+
+  //     console.log("Generated seating plan:", result);
+      
+  //     // Update seating data with the full result
+  //     setSeatingData({
+  //       seatingPlan: result.seatingPlan,
+  //       stats: result.stats,
+  //       guests: result.guests || guests,
+  //       allGuests: result.allGuests || getAllGuests(guests)
+  //     });
+      
+  //     // Mark assignment as complete
+  //     setAssignmentComplete(true);
+  //     setSuccess(true);
+      
+  //     // Switch to tables view
+  //     setTimeout(() => {
+  //       setActiveTab("tables");
+  //     }, 800);
+      
+  //   } catch (err) {
+  //     console.error("Error generating seating plan:", err);
+  //     setError("Failed to generate seating plan: " + (err.message || "Unknown error"));
+  //   } finally {
+  //     setLoading(false);
+  //   }
+  // };
+
   const generateSeatingPlan = () => {
     console.log("Guest data before generating plan:", guests);
     if (!guests || guests.length === 0) {
       setError("No guests available to assign.");
       return;
     }
-
+  
     setLoading(true);
     setError(null);
     
@@ -165,23 +219,31 @@ function SeatingManager({ initialGuests = [...guestsData], initialTables = {}, a
         description: `${type} Tables`
       }));
       
-      // Generate the seating plan
-      const result = createSeatingPlan(
+      // Generate the seating plan using the hierarchical algorithm
+      const result = createHierarchicalSeatingPlan(
         guests,
         attireCategories,
         algorithmTableTypes,
         config
       );
-
+  
       console.log("Generated seating plan:", result);
       
       // Update seating data with the full result
       setSeatingData({
         seatingPlan: result.seatingPlan,
         stats: result.stats,
+        quality: result.quality || {}, // Include quality metrics
         guests: result.guests || guests,
         allGuests: result.allGuests || getAllGuests(guests)
       });
+      
+      // Update validation warnings
+      if (result.stats && result.stats.warnings) {
+        setValidation({
+          warnings: result.stats.warnings
+        });
+      }
       
       // Mark assignment as complete
       setAssignmentComplete(true);
@@ -469,6 +531,7 @@ function SeatingManager({ initialGuests = [...guestsData], initialTables = {}, a
               loading={loading}
               success={success}
               error={error}
+              seatingStrategies={SEATING_STRATEGIES}
             />
           )}
 
