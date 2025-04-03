@@ -1,0 +1,1252 @@
+Authentication Service Integration Guide
+This guide explains how to integrate with our authentication service and implement secure user authentication and authorization in your applications and microservices.
+1. Authentication Flows
+Registration and Authentication
+The authentication service provides a complete user management system including registration, email verification, authentication, and password management.
+User Registration Flow
+
+Register a new user:
+
+Send a POST request to /api/v1/auth/register with user details
+The service creates the user and sends a verification email (if enabled)
+The user receives a verification link in their email
+
+
+Email Verification:
+
+User clicks the verification link or submits the token via your application
+Your application sends a POST request to /api/v1/auth/verify-email with the token
+The service marks the email as verified
+
+
+User Login:
+
+Send a POST request to /api/v1/auth/login with email and password
+The service returns an access token and refresh token
+If MFA is enabled, you'll get a response indicating MFA is required
+
+
+
+Token System
+The service implements a dual-token system:
+
+Access Token:
+
+Short-lived JWT (15 minutes by default)
+Contains user identity and permissions
+Used for all authenticated requests via the Authorization header
+Stateless - validated without database lookups
+
+
+Refresh Token:
+
+Long-lived token (7 days by default)
+Stored in database with reference to the user
+Used to obtain new access tokens when they expire
+Can be revoked server-side for security
+Can be stored in HTTP-only cookies or securely on the client
+
+```
+sequenceDiagram
+    participant Client
+    participant AuthService
+    participant OtherServices
+    
+    Client->>AuthService: Login (credentials)
+    AuthService->>Client: Access Token + Refresh Token
+    
+    Client->>OtherServices: Request with Access Token
+    OtherServices->>Client: Response
+
+    Note over Client,OtherServices: After access token expires (15 min)
+    
+    Client->>OtherServices: Request with expired Access Token
+    OtherServices->>Client: 401 Unauthorized
+
+    Client->>AuthService: Refresh (using Refresh Token)
+    AuthService->>Client: New Access Token + Refresh Token
+    
+    Client->>OtherServices: Request with new Access Token
+    OtherServices->>Client: Response
+```
+
+Multi-Factor Authentication (MFA)
+For added security, the service supports TOTP-based MFA:
+
+MFA Setup:
+
+Authenticated user requests MFA setup (POST /api/v1/auth/mfa/setup)
+Service returns a secret and QR code for scanning with authenticator apps
+User verifies setup by submitting a generated token (POST /api/v1/auth/mfa/confirm)
+Service provides backup codes for recovery
+
+
+Login with MFA:
+
+User logs in with email and password
+Service indicates MFA verification is required
+User submits the MFA token (POST /api/v1/auth/mfa/verify)
+Service validates the token and provides access/refresh tokens
+Alternatively, backup codes can be used (POST /api/v1/auth/mfa/verify-backup)
+
+
+
+2. Authorization Integration
+Token Validation
+Other services can validate tokens in two ways:
+
+Independent validation (recommended for microservices):
+
+Validate the JWT signature using the shared secret
+Check token expiration and required claims
+Extract user details and permissions for authorization checks
+
+
+Auth service validation (simpler but creates a dependency):
+
+Make a request to the auth service to validate the token
+Receive user details and permissions in the response
+
+
+
+Role-Based Access Control
+The authentication service provides a robust RBAC system:
+
+Roles and Permissions:
+
+Each user has one or more roles
+Roles have permissions (e.g., users:read, reports:create)
+Roles can inherit permissions from parent roles
+Permissions follow a resource:action format
+
+
+Permission Checking:
+
+Extract permissions from the JWT access token
+Check if the required permission is in the user's permission list
+Support for wildcard permissions (*:*, users:*)
+Special handling for resource ownership
+
+
+
+Implementation in Other Services
+You can implement permission checking in your services with:
+
+Middleware approach:
+
+Create middleware that extracts user and permissions from the token
+Implement permission checking middleware for routes
+Apply the middleware to routes that require specific permissions
+
+
+Service-layer approach:
+
+Validate permissions in your service logic
+Use for complex authorization logic involving the data being accessed
+
+
+
+3. API Documentation
+Key Authentication Endpoints
+
+Endpoint Method Description
+/api/v1/auth/register POST Register a new user
+/api/v1/auth/login POST Authenticate a user
+/api/v1/auth/refresh-token POST Refresh an access token
+/api/v1/auth/logout POST Invalidate tokens
+/api/v1/auth/verify-email POST Verify a user's email
+/api/v1/auth/me GET Get current user profile
+
+Required Headers
+For authenticated endpoints:
+Authorization: Bearer {accessToken}
+Content-Type: application/json
+
+Response Format
+All responses follow a consistent format:
+Success Response:
+{
+  "success": true,
+  "message": "Operation successful",
+  "data": { ... }
+}
+Error Response:
+{
+  "success": false,
+  "error": {
+    "code": "ERROR_CODE",
+    "message": "Error description",
+    "details": { ... }
+  }
+}
+Status Codes
+Code Description
+200 Success 
+201 Created
+400 Bad Request
+401 Unauthorized
+403 Forbidden
+404 Not Found
+409 Conflict
+422 Validation Error
+429 Too Many Requests
+500 Internal Server Error
+
+Rate Limiting
+The authentication service implements rate limiting for security:
+
+Login attempts are limited to 5 per 15 minutes per email/IP
+Password reset requests are limited to 3 per hour
+General API endpoints are limited to 60 requests per minute
+
+Client applications should implement retry logic with exponential backoff when encountering 429 responses.
+4. Implementation Examples
+Authenticating a User (JavaScript/Fetch)
+async function login(email, password) {
+  try {
+    const response = await fetch('https://auth-service.example.com/api/v1/auth/login', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({ email, password })
+    });
+    
+    const data = await response.json();
+    
+    if (!data.success) {
+      throw new Error(data.error.message);
+    }
+    
+    // Handle MFA if required
+    if (data.requiresMfa) {
+      return {
+        requiresMfa: true,
+        userId: data.userId
+      };
+    }
+    
+    // Store tokens securely
+    localStorage.setItem('accessToken', data.tokens.accessToken);
+    // Store refresh token in a secure HttpOnly cookie or securely in storage
+    
+    return {
+      user: data.user,
+      accessToken: data.tokens.accessToken
+    };
+  } catch (error) {
+    console.error('Login failed:', error);
+    throw error;
+  }
+}
+Token Validation Middleware (Node.js/Express)
+const jwt = require('jsonwebtoken');
+const fetch = require('node-fetch');
+
+// Option 1: Local validation (faster, requires shared JWT secret)
+const validateTokenLocally = (req, res, next) => {
+  const authHeader = req.headers.authorization;
+  if (!authHeader || !authHeader.startsWith('Bearer ')) {
+    return res.status(401).json({
+      success: false,
+      error: { code: 'AUTHENTICATION_ERROR', message: 'Authentication required' }
+    });
+  }
+  
+  const token = authHeader.substring(7);
+  
+  try {
+    // Verify token with the same secret used by auth service
+    const decoded = jwt.verify(token, process.env.JWT_SECRET, {
+      issuer: 'auth-service',
+      algorithms: ['HS256']
+    });
+    
+    // Attach user and permissions to request
+    req.user = {
+      id: decoded.sub,
+      email: decoded.email,
+      permissions: decoded.permissions || []
+    };
+    
+    next();
+  } catch (error) {
+    if (error.name === 'TokenExpiredError') {
+      return res.status(401).json({
+        success: false,
+        error: { code: 'TOKEN_EXPIRED', message: 'Token has expired' }
+      });
+    }
+    
+    return res.status(401).json({
+      success: false,
+      error: { code: 'INVALID_TOKEN', message: 'Invalid token' }
+    });
+  }
+};
+
+// Option 2: Remote validation (more secure, adds network latency)
+const validateTokenRemotely = async (req, res, next) => {
+  const authHeader = req.headers.authorization;
+  if (!authHeader || !authHeader.startsWith('Bearer ')) {
+    return res.status(401).json({
+      success: false,
+      error: { code: 'AUTHENTICATION_ERROR', message: 'Authentication required' }
+    });
+  }
+  
+  const token = authHeader.substring(7);
+  
+  try {
+    // Validate token with auth service
+    const response = await fetch('https://auth-service.example.com/api/v1/auth/validate-token', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({ token })
+    });
+    
+    const data = await response.json();
+    
+    if (!data.success) {
+      return res.status(401).json({
+        success: false,
+        error: { code: 'INVALID_TOKEN', message: 'Invalid token' }
+      });
+    }
+    
+    // Attach user and permissions to request
+    req.user = data.user;
+    
+    next();
+  } catch (error) {
+    return res.status(401).json({
+      success: false,
+      error: { code: 'AUTHENTICATION_ERROR', message: 'Authentication failed' }
+    });
+  }
+};
+
+// Permission checking middleware
+const requirePermission = (permission) => {
+  return (req, res, next) => {
+    if (!req.user || !req.user.permissions) {
+      return res.status(401).json({
+        success: false,
+        error: { code: 'AUTHENTICATION_ERROR', message: 'Authentication required' }
+      });
+    }
+    
+    // Check for direct permission match
+    if (req.user.permissions.includes(permission)) {
+      return next();
+    }
+    
+    // Check for wildcard permissions
+    const [resource, action] = permission.split(':');
+    if (req.user.permissions.includes('*:*') || 
+        req.user.permissions.includes(`${resource}:*`) ||
+        req.user.permissions.includes(`*:${action}`)) {
+      return next();
+    }
+    
+    return res.status(403).json({
+      success: false,
+      error: { code: 'AUTHORIZATION_ERROR', message: 'Insufficient permissions' }
+    });
+  };
+};
+
+module.exports = {
+  validateToken: validateTokenLocally, // or validateTokenRemotely
+  requirePermission
+};
+
+5. Security Considerations
+Token Storage
+
+Access Tokens:
+
+Store in memory (e.g., JavaScript variables) when possible
+For web apps, localStorage/sessionStorage is acceptable but has XSS risks
+For mobile apps, use secure storage mechanisms (Keychain for iOS, EncryptedSharedPreferences for Android)
+
+
+Refresh Tokens:
+
+Preferably store in HTTP-only cookies with secure and SameSite flags
+If cookies aren't an option, use secure storage with additional protections
+Never store in localStorage due to XSS vulnerability
+
+
+
+Token Transmission
+
+Always use HTTPS for all communications
+Use Authorization header with Bearer scheme for access tokens
+Use POST requests for token-related operations, not GET
+Implement CSRF protection when using cookies
+
+Handling Token Expiration
+
+Proactive renewal:
+
+Monitor token expiration (JWT expiry claim)
+Refresh before expiration to prevent disruption
+
+
+Reactive renewal:
+
+Catch 401 responses with expired token errors
+Attempt to refresh the token
+Retry the original request with the new token
+
+
+Handling failed refresh:
+
+If refresh fails, redirect to login
+Clear stored tokens
+
+// Example token interceptor (Axios)
+axios.interceptors.response.use(
+  response => response,
+  async error => {
+    const originalRequest = error.config;
+    
+    // If error is 401 and not already retrying
+    if (error.response.status === 401 && !originalRequest._retry) {
+      originalRequest._retry = true;
+      
+      try {
+        // Refresh the token
+        const refreshToken = getRefreshToken(); // Your token retrieval method
+        const response = await axios.post('/api/v1/auth/refresh-token', {
+          refreshToken
+        });
+        
+        if (!response.data.success) {
+          // Refresh failed, redirect to login
+          logoutUser();
+          return Promise.reject(error);
+        }
+        
+        // Update stored tokens
+        setAccessToken(response.data.tokens.accessToken);
+        if (response.data.tokens.refreshToken) {
+          setRefreshToken(response.data.tokens.refreshToken);
+        }
+        
+        // Retry original request with new token
+        originalRequest.headers['Authorization'] = `Bearer ${response.data.tokens.accessToken}`;
+        return axios(originalRequest);
+      } catch (refreshError) {
+        // If refresh fails, logout
+        logoutUser();
+        return Promise.reject(refreshError);
+      }
+    }
+    
+    return Promise.reject(error);
+  }
+);
+
+Common Security Pitfalls
+
+Token Leakage:
+
+Avoid logging tokens
+Don't include tokens in URLs
+Properly secure tokens in frontend storage
+
+
+Insufficient Validation:
+
+Always validate token signature
+Check issuer, audience, and expiration
+Validate proper token format before processing
+
+
+Missing Revocation:
+
+Implement token revocation on logout
+Revoke all tokens when changing passwords
+Implement a token blacklist/revocation mechanism
+
+
+Inadequate Permissions:
+
+Don't rely only on UI hiding of features
+Validate permissions on every request
+Implement proper authorization checks server-side
+
+
+
+6. Operational Aspects
+Health Checks
+The authentication service provides a health check endpoint:
+
+GET /api/v1/health
+Response:
+{
+  "status": "ok",
+  "service": "auth-service",
+  "version": "1.0.0",
+  "timestamp": "2023-04-03T12:34:56.789Z",
+  "services": {
+    "postgres": { "status": "ok" },
+    "redis": { "status": "ok" }
+  }
+}
+Use this endpoint for:
+
+Kubernetes/container health probes
+Load balancer checks
+Monitoring service health
+
+Handling Maintenance and Downtime
+
+Graceful Degradation:
+
+Implement longer token expiry times to reduce refresh frequency
+Consider fallback local validation if auth service is unavailable
+
+
+Maintenance Notifications:
+
+Implement a status endpoint that can indicate maintenance mode
+Check this endpoint before crucial operations
+
+
+Client Retry Strategy:
+
+Implement exponential backoff for retries
+Add circuit breaker patterns for failure isolation
+// Example maintenance check
+async function checkAuthServiceStatus() {
+  try {
+    const response = await fetch('https://auth-service.example.com/api/v1/health');
+    const data = await response.json();
+    
+    if (data.status !== 'ok') {
+      // Service in maintenance mode
+      showMaintenanceMessage();
+    }
+    
+    return data.status === 'ok';
+  } catch (error) {
+    // Service unavailable
+    console.error('Auth service unavailable:', error);
+    return false;
+  }
+}
+Scaling Considerations
+The authentication service is designed to scale horizontally:
+
+Stateless Authentication:
+
+JWT validation is stateless (doesn't require database lookup)
+Multiple instances can validate tokens independently
+
+
+Database Scaling:
+
+Read-heavy operations (token validation) vs. write operations (user creation)
+Consider read replicas for PostgreSQL
+Redis cluster for token blacklisting and rate limiting
+
+
+Rate Limiting:
+
+Distributed rate limiting using Redis
+Consistent across multiple service instances
+
+
+Session Management:
+
+Centralized session storage in Redis
+Supports multiple service instances
+
+
+Cache Considerations:
+
+User data is cached in Redis
+Cache invalidation on user updates
+Consider TTL settings based on update frequency
+
+
+
+Conclusion
+This authentication service provides a comprehensive solution for user authentication and authorization. By following this integration guide, your microservices and applications can securely authenticate users, validate permissions, and enforce role-based access control with minimal effort.
+For any issues or additional support, please contact the authentication service team or refer to the detailed API documentation.
+
+
+
+
+
+
+
+
+
+
+How to Use Our Authentication Service Implementation
+This guide explains how to integrate with our specifically implemented authentication service, based on the code we've developed together.
+1. Authentication Flows
+Registration and Authentication
+User Registration Flow
+
+Register a new user:
+fetch('http://your-server:3000/api/v1/auth/register', {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify({
+    email: 'user@example.com',
+    password: 'SecurePassword123!',
+    confirmPassword: 'SecurePassword123!',
+    firstName: 'John',
+    lastName: 'Doe'
+  })
+})
+
+The response will include the user object and a flag indicating if email verification is required:
+{
+  "success": true,
+  "message": "User registered successfully",
+  "requireEmailVerification": true,
+  "user": {
+    "id": "f8c3de3d-1fea-4d7c-a8b0-29f63c4c3454",
+    "email": "user@example.com",
+    "firstName": "John",
+    "lastName": "Doe"
+  }
+}
+
+Email Verification:
+When users receive the verification email, they'll click a link that should direct to your frontend. Your frontend then calls:
+fetch('http://your-server:3000/api/v1/auth/verify-email', {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify({
+    token: 'verification-token-from-email'
+  })
+})
+Login:
+fetch('http://your-server:3000/api/v1/auth/login', {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify({
+    email: 'user@example.com',
+    password: 'SecurePassword123!'
+  })
+})
+Response with tokens:
+{
+  "success": true,
+  "message": "Login successful",
+  "user": {
+    "id": "f8c3de3d-1fea-4d7c-a8b0-29f63c4c3454",
+    "email": "user@example.com",
+    "firstName": "John",
+    "lastName": "Doe"
+  },
+  "tokens": {
+    "accessToken": "eyJhbGciOiJ...",
+    "refreshToken": "eyJhbGciOiJ..."
+  }
+}
+If MFA is enabled, you'll get:
+{
+  "success": true,
+  "message": "MFA verification required",
+  "requiresMfa": true,
+  "userId": "f8c3de3d-1fea-4d7c-a8b0-29f63c4c3454"
+}
+Multi-Factor Authentication
+Our implementation supports TOTP-based MFA with backup codes:
+
+MFA Setup (for authenticated users):
+fetch('http://your-server:3000/api/v1/auth/mfa/setup', {
+  method: 'POST',
+  headers: { 
+    'Authorization': 'Bearer ' + accessToken,
+    'Content-Type': 'application/json' 
+  }
+})
+Response includes a secret and QR code:
+{
+  "success": true,
+  "message": "MFA setup initiated",
+  "secret": "JBSWY3DPEHPK3PXP",
+  "qrCode": "data:image/png;base64,..."
+}
+Confirm MFA Setup:
+fetch('http://your-server:3000/api/v1/auth/mfa/confirm', {
+  method: 'POST',
+  headers: { 
+    'Authorization': 'Bearer ' + accessToken,
+    'Content-Type': 'application/json' 
+  },
+  body: JSON.stringify({
+    token: '123456' // Code from authenticator app
+  })
+})
+Response includes backup codes to store securely:
+{
+  "success": true,
+  "message": "MFA enabled successfully",
+  "backupCodes": [
+    "ABCD-1234-EFGH",
+    "IJKL-5678-MNOP"
+  ]
+}
+Login with MFA:
+After providing email/password and receiving the MFA required response:
+fetch('http://your-server:3000/api/v1/auth/mfa/verify', {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify({
+    userId: "f8c3de3d-1fea-4d7c-a8b0-29f63c4c3454",
+    token: "123456" // from authenticator app
+  })
+})
+. Authorization Integration
+Token Validation in Other Services
+Our implementation provides two methods to validate tokens in other services:
+Option 1: Direct JWT Validation (Recommended)
+This is faster and doesn't require calling the auth service:
+// In your other microservice
+const jwt = require('jsonwebtoken');
+const config = require('./config'); // Should share JWT secret with auth service
+
+function validateToken(req, res, next) {
+  const authHeader = req.headers.authorization;
+  if (!authHeader || !authHeader.startsWith('Bearer ')) {
+    return res.status(401).json({
+      success: false,
+      error: { message: 'Authentication required' }
+    });
+  }
+  
+  const token = authHeader.substring(7);
+  
+  try {
+    // Verify with same secret as auth service
+    const decoded = jwt.verify(token, config.jwt.accessTokenSecret, {
+      issuer: config.jwt.issuer,
+      audience: config.jwt.audience,
+      algorithms: [config.jwt.algorithm]
+    });
+    
+    // Add user and permissions to request
+    req.user = {
+      id: decoded.sub,
+      email: decoded.email,
+      roles: decoded.roles || [],
+      permissions: decoded.permissions || []
+    };
+    
+    next();
+  } catch (error) {
+    // Handle specific JWT errors
+    if (error.name === 'TokenExpiredError') {
+      return res.status(401).json({
+        success: false,
+        error: { code: 'TOKEN_EXPIRED', message: 'Token has expired' }
+      });
+    }
+    
+    return res.status(401).json({
+      success: false,
+      error: { code: 'INVALID_TOKEN', message: 'Invalid token' }
+    });
+  }
+}
+Option 2: Using Auth Service Endpoints
+You could also validate by calling our auth service (adds network latency but easier to implement):
+const axios = require('axios');
+
+async function validateToken(req, res, next) {
+  const authHeader = req.headers.authorization;
+  if (!authHeader || !authHeader.startsWith('Bearer ')) {
+    return res.status(401).json({
+      success: false,
+      error: { message: 'Authentication required' }
+    });
+  }
+  
+  try {
+    // Make request to auth service's /auth/me endpoint
+    const response = await axios.get('http://auth-service:3000/api/v1/auth/me', {
+      headers: {
+        Authorization: authHeader
+      }
+    });
+    
+    // If successful, attach user to request
+    req.user = response.data.user;
+    next();
+  } catch (error) {
+    return res.status(401).json({
+      success: false,
+      error: { message: 'Authentication failed' }
+    });
+  }
+}
+Permission Checking
+Our implementation includes role-based permissions in the token. Check them like this:
+function requirePermission(permission) {
+  return (req, res, next) => {
+    // Make sure user is authenticated first
+    if (!req.user || !req.user.permissions) {
+      return res.status(401).json({
+        success: false,
+        error: { message: 'Authentication required' }
+      });
+    }
+    
+    // Check for direct permission
+    if (req.user.permissions.includes(permission)) {
+      return next();
+    }
+    
+    // Check for wildcard permissions
+    const [resource, action] = permission.split(':');
+    if (req.user.permissions.includes('*:*') || 
+        req.user.permissions.includes(`${resource}:*`) ||
+        req.user.permissions.includes(`*:${action}`)) {
+      return next();
+    }
+    
+    return res.status(403).json({
+      success: false,
+      error: { message: 'Insufficient permissions' }
+    });
+  };
+}
+
+// Usage in routes
+app.get('/api/reports', validateToken, requirePermission('reports:read'), (req, res) => {
+  // Handle request from authenticated user with proper permissions
+});
+ Key API Endpoints to Know
+Here are the most important endpoints from our implementation:
+Authentication
+
+POST /api/v1/auth/register - Register new users
+POST /api/v1/auth/login - Authenticate users
+POST /api/v1/auth/refresh-token - Get new access tokens
+POST /api/v1/auth/logout - Invalidate tokens
+
+User Profile
+
+GET /api/v1/auth/me - Get current user profile
+PUT /api/v1/users/:id - Update user profile
+
+MFA
+
+POST /api/v1/auth/mfa/setup - Initialize MFA
+POST /api/v1/auth/mfa/confirm - Complete MFA setup
+POST /api/v1/auth/mfa/verify - Verify MFA tokens
+DELETE /api/v1/auth/mfa - Disable MFA
+
+Role & Permission Management
+
+GET /api/v1/roles - List all roles
+GET /api/v1/roles/permissions/all - List all permissions
+POST /api/v1/users/:id/roles - Assign roles to users
+
+Health Check
+
+GET /api/v1/health - Service health status
+
+4. Implementation Example: Token Refresh Flow
+A key integration point is handling token expiration and refresh. Here's how to implement it using our service:
+// axios.js setup
+import axios from 'axios';
+
+// Create axios instance
+const api = axios.create({
+  baseURL: 'http://your-server:3000/api/v1'
+});
+
+// Response interceptor to handle token expiration
+api.interceptors.response.use(
+  response => response,
+  async error => {
+    const originalRequest = error.config;
+    
+    // If 401 error and not already retried
+    if (error.response?.status === 401 && 
+        error.response?.data?.error?.code === 'TOKEN_EXPIRED' && 
+        !originalRequest._retry) {
+      
+      originalRequest._retry = true;
+      
+      try {
+        // Get refresh token from storage
+        const refreshToken = localStorage.getItem('refreshToken');
+        if (!refreshToken) {
+          // No refresh token, redirect to login
+          window.location.href = '/login';
+          return Promise.reject(error);
+        }
+        
+        // Attempt to refresh the token
+        const response = await axios.post('/api/v1/auth/refresh-token', {
+          refreshToken
+        });
+        
+        if (!response.data.success) {
+          throw new Error('Token refresh failed');
+        }
+        
+        // Store new tokens
+        localStorage.setItem('accessToken', response.data.tokens.accessToken);
+        localStorage.setItem('refreshToken', response.data.tokens.refreshToken);
+        
+        // Update header and retry original request
+        originalRequest.headers['Authorization'] = 
+          `Bearer ${response.data.tokens.accessToken}`;
+        
+        return axios(originalRequest);
+      } catch (refreshError) {
+        // Clear tokens and redirect to login
+        localStorage.removeItem('accessToken');
+        localStorage.removeItem('refreshToken');
+        window.location.href = '/login';
+        return Promise.reject(refreshError);
+      }
+    }
+    
+    return Promise.reject(error);
+  }
+);
+
+// Request interceptor to add token to all requests
+api.interceptors.request.use(
+  config => {
+    const token = localStorage.getItem('accessToken');
+    if (token) {
+      config.headers['Authorization'] = `Bearer ${token}`;
+    }
+    return config;
+  },
+  error => Promise.reject(error)
+);
+
+export default api;
+ Security Considerations Specific to Our Implementation
+Token Storage
+Our implementation supports both approaches:
+
+Client storage (localStorage):
+HTTP-only cookies:
+Our service is configured to use cookies if config.cookies.useHttpOnly is true. In this case, the refresh token is automatically stored in an HTTP-only cookie, and you only need to manage the access token.
+Working with Our Rate Limiting
+Our implementation includes rate limiting middleware that affects several endpoints:
+
+Login - Limited to 5 attempts per 15 minutes (per email/IP)
+Registration - Limited to 3 signups per hour (per IP)
+Standard API - Limited to 60 requests per minute (per IP)
+
+To handle this gracefully:
+async function login(email, password) {
+  try {
+    const response = await api.post('/auth/login', { email, password });
+    return response.data;
+  } catch (error) {
+    if (error.response && error.response.status === 429) {
+      // Rate limit hit
+      const retryAfter = error.response.headers['retry-after'] || 60;
+      alert(`Too many attempts. Please try again after ${retryAfter} seconds.`);
+    }
+    throw error;
+  }
+}
+Operational Integration
+Health Monitoring
+Our implementation includes a health check endpoint that returns the status of dependent services:
+async function checkAuthServiceHealth() {
+  try {
+    const response = await fetch('http://your-server:3000/api/v1/health');
+    const data = await response.json();
+    
+    return {
+      isHealthy: data.status === 'ok',
+      databaseStatus: data.services.postgres.status,
+      cacheStatus: data.services.redis.status
+    };
+  } catch (error) {
+    console.error('Health check failed:', error);
+    return { isHealthy: false };
+  }
+}
+Graceful Shutdown Handling
+Our implementation handles graceful shutdowns, but your client should be prepared for brief service unavailability:
+// Retry utility with exponential backoff
+const fetchWithRetry = async (url, options, retries = 3, backoff = 300) => {
+  try {
+    return await fetch(url, options);
+  } catch (error) {
+    if (retries === 0) throw error;
+    
+    await new Promise(resolve => setTimeout(resolve, backoff));
+    return fetchWithRetry(url, options, retries - 1, backoff * 2);
+  }
+};
+Complete Client Example
+Here's a complete example of a client that integrates with our authentication service:
+class AuthClient {
+  constructor(baseUrl = 'http://localhost:3000/api/v1') {
+    this.baseUrl = baseUrl;
+    this.tokenRefreshPromise = null;
+  }
+
+  // User registration
+  async register(userData) {
+    const response = await fetch(`${this.baseUrl}/auth/register`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(userData)
+    });
+    
+    return await response.json();
+  }
+
+  // User login
+  async login(email, password) {
+    const response = await fetch(`${this.baseUrl}/auth/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, password })
+    });
+    
+    const data = await response.json();
+    
+    if (data.success) {
+      if (!data.requiresMfa) {
+        this.setTokens(data.tokens);
+      }
+    }
+    
+    return data;
+  }
+
+  // MFA verification
+  async verifyMfa(userId, token) {
+    const response = await fetch(`${this.baseUrl}/auth/mfa/verify`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ userId, token })
+    });
+    
+    const data = await response.json();
+    
+    if (data.success) {
+      this.setTokens(data.tokens);
+    }
+    
+    return data;
+  }
+
+  // Token refresh
+  async refreshToken() {
+    // Make sure we don't have multiple simultaneous refresh attempts
+    if (this.tokenRefreshPromise) {
+      return this.tokenRefreshPromise;
+    }
+    
+    const refreshToken = localStorage.getItem('refreshToken');
+    if (!refreshToken) {
+      return Promise.reject(new Error('No refresh token available'));
+    }
+    
+    try {
+      this.tokenRefreshPromise = fetch(`${this.baseUrl}/auth/refresh-token`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ refreshToken })
+      }).then(res => res.json());
+      
+      const data = await this.tokenRefreshPromise;
+      
+      if (data.success) {
+        this.setTokens(data.tokens);
+        return data;
+      } else {
+        this.clearTokens();
+        throw new Error(data.error?.message || 'Token refresh failed');
+      }
+    } catch (error) {
+      this.clearTokens();
+      throw error;
+    } finally {
+      this.tokenRefreshPromise = null;
+    }
+  }
+
+  // User logout
+  async logout(allDevices = false) {
+    const refreshToken = localStorage.getItem('refreshToken');
+    const accessToken = localStorage.getItem('accessToken');
+    
+    if (!accessToken) {
+      this.clearTokens();
+      return { success: true };
+    }
+    
+    try {
+      const response = await fetch(`${this.baseUrl}/auth/logout`, {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${accessToken}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ refreshToken, allDevices })
+      });
+      
+      const data = await response.json();
+      this.clearTokens();
+      return data;
+    } catch (error) {
+      this.clearTokens();
+      throw error;
+    }
+  }
+
+  // Get current user profile
+  async getCurrentUser() {
+    return await this.authRequest(`${this.baseUrl}/auth/me`);
+  }
+
+  // Make authenticated request
+  async authRequest(url, options = {}) {
+    const accessToken = localStorage.getItem('accessToken');
+    if (!accessToken) {
+      throw new Error('No access token available');
+    }
+    
+    const headers = {
+      ...options.headers,
+      'Authorization': `Bearer ${accessToken}`
+    };
+    
+    try {
+      const response = await fetch(url, {
+        ...options,
+        headers
+      });
+      
+      // If token expired
+      if (response.status === 401) {
+        try {
+          // Try to refresh the token
+          await this.refreshToken();
+          
+          // Retry request with new token
+          return await this.authRequest(url, options);
+        } catch (refreshError) {
+          throw new Error('Authentication failed');
+        }
+      }
+      
+      return await response.json();
+    } catch (error) {
+      throw error;
+    }
+  }
+
+  // Token storage helpers
+  setTokens(tokens) {
+    localStorage.setItem('accessToken', tokens.accessToken);
+    if (tokens.refreshToken) {
+      localStorage.setItem('refreshToken', tokens.refreshToken);
+    }
+  }
+  
+  clearTokens() {
+    localStorage.removeItem('accessToken');
+    localStorage.removeItem('refreshToken');
+  }
+  
+  isAuthenticated() {
+    return !!localStorage.getItem('accessToken');
+  }
+}
+
+// Usage example
+const authClient = new AuthClient('http://localhost:3000/api/v1');
+
+// Registration
+document.getElementById('register-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  
+  const userData = {
+    email: document.getElementById('email').value,
+    password: document.getElementById('password').value,
+    confirmPassword: document.getElementById('confirm-password').value,
+    firstName: document.getElementById('first-name').value,
+    lastName: document.getElementById('last-name').value
+  };
+  
+  try {
+    const result = await authClient.register(userData);
+    if (result.success) {
+      alert('Registration successful! Please check your email for verification.');
+    } else {
+      alert(`Registration failed: ${result.error.message}`);
+    }
+  } catch (error) {
+    alert('Registration failed. Please try again.');
+  }
+});
+
+// Login
+document.getElementById('login-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  
+  const email = document.getElementById('login-email').value;
+  const password = document.getElementById('login-password').value;
+  
+  try {
+    const result = await authClient.login(email, password);
+    
+    if (result.success) {
+      if (result.requiresMfa) {
+        // Show MFA form
+        document.getElementById('login-form').style.display = 'none';
+        document.getElementById('mfa-form').style.display = 'block';
+        document.getElementById('mfa-user-id').value = result.userId;
+      } else {
+        // Redirect to dashboard
+        window.location.href = '/dashboard';
+      }
+    } else {
+      alert(`Login failed: ${result.error.message}`);
+    }
+  } catch (error) {
+    alert('Login failed. Please try again.');
+  }
+});
+
+// MFA Verification
+document.getElementById('mfa-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  
+  const userId = document.getElementById('mfa-user-id').value;
+  const token = document.getElementById('mfa-token').value;
+  
+  try {
+    const result = await authClient.verifyMfa(userId, token);
+    
+    if (result.success) {
+      // Redirect to dashboard
+      window.location.href = '/dashboard';
+    } else {
+      alert(`MFA verification failed: ${result.error.message}`);
+    }
+  } catch (error) {
+    alert('MFA verification failed. Please try again.');
+  }
+});
+This comprehensive example shows how to integrate with all key features of our authentication service implementation, handling token management, MFA workflows, error states, and authenticated requests.

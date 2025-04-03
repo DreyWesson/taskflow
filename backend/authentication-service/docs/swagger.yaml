@@ -1,0 +1,79 @@
+openapi: 3.0.0
+info:
+  title: Authentication Service API
+  description: API documentation for the Authentication Service
+  version: 1.0.0
+  contact:
+    name: API Support
+    email: support@example.com
+    url: https://example.com/support
+  license:
+    name: MIT
+    url: https://opensource.org/licenses/MIT
+
+servers:
+  - url: https://api.example.com/v1
+    description: Production server
+  - url: https://staging-api.example.com/v1
+    description: Staging server
+  - url: http://localhost:3000/v1
+    description: Local development server
+
+tags:
+  - name: Authentication
+    description: Authentication related endpoints
+  - name: Users
+    description: User management endpoints
+  - name: Roles
+    description: Role management endpoints
+
+# Reference to the paths
+paths:
+  # Authentication endpoints
+  /auth/login:
+    $ref: './paths/auth.yaml#/login'
+  /auth/register:
+    $ref: './paths/auth.yaml#/register'
+  /auth/refresh:
+    $ref: './paths/auth.yaml#/refresh'
+  /auth/logout:
+    $ref: './paths/auth.yaml#/logout'
+  
+  # User endpoints
+  /users:
+    $ref: './paths/users.yaml#/users'
+  /users/{userId}:
+    $ref: './paths/users.yaml#/usersById'
+  
+  # Role endpoints
+  /roles:
+    $ref: './paths/roles.yaml#/roles'
+  /roles/{roleId}:
+    $ref: './paths/roles.yaml#/rolesById'
+  /users/{userId}/roles:
+    $ref: './paths/roles.yaml#/userRoles'
+
+# Reference to components
+components:
+  # Include security definitions
+  securitySchemes:
+    $ref: './security.yaml#/securitySchemes'
+  
+  # Include schemas
+  schemas:
+    User:
+      $ref: './schemas/User.yaml'
+    Role:
+      $ref: './schemas/Role.yaml'
+    Token:
+      $ref: './schemas/Token.yaml'
+    Error:
+      $ref: './schemas/Error.yaml'
+  
+  # Include parameters
+  parameters:
+    $ref: './parameters.yaml#/parameters'
+  
+  # Include responses
+  responses:
+    $ref: './responses.yaml#/responses'

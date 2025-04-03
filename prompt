@@ -1,0 +1,873 @@
+Here's the expected folder structure for your authentication service based on the code we've implemented:
+
+auth-service/
+├── src/
+│   ├── config/
+│   │   └── index.js                 # Configuration settings
+│   │
+│   ├── db/
+│   │   ├── postgres.js              # PostgreSQL database connection
+│   │   └── redis.js                 # Redis client implementation
+│   │
+│   ├── middlewares/
+│   │   ├── auth/
+│   │   │   ├── authMiddleware.js    # Authentication middleware
+│   │   │   └── roleMiddleware.js    # Role and permission middleware
+│   │   │
+│   │   ├── security/
+│   │   │   ├── csrfMiddleware.js              # CSRF protection middleware
+│   │   │   ├── inputSanitizationMiddleware.js  # Input sanitization
+│   │   │   ├── rateLimitMiddleware.js         # Rate limiting middleware
+│   │   │   └── securityHeadersMiddleware.js   # Security HTTP headers
+│   │   │
+│   │   └── validation/
+│   │       └── validationMiddleware.js  # Request validation middleware
+│   │
+│   ├── models/
+│   │   └── Token.js                # Token model for JWT handling
+│   │
+│   ├── routes/
+│   │   ├── authRoutes.js           # Authentication endpoints
+│   │   ├── roleRoutes.js           # Role management endpoints
+│   │   └── userRoutes.js           # User management endpoints
+│   │
+│   ├── services/
+│   │   ├── role/
+│   │   │   ├── index.js            # Role service main file
+│   │   │   ├── roleHelper.js       # Role management helpers
+│   │   │   ├── permissionHelper.js # Permission management helpers
+│   │   │   ├── userRoleHelper.js   # User-role association helpers
+│   │   │   └── auditHelper.js      # Role audit logging
+│   │   │
+│   │   └── user/
+│   │       └── index.js            # User service
+│   │
+│   ├── utils/
+│   │   ├── apiError.js             # Error handling utility
+│   │   └── mailer.js               # Email sending utility
+│   │
+│   ├── app.js                      # Express application setup
+│   └── server.js                   # Server entry point
+│
+├── .env                            # Environment variables (not in git)
+├── .env.example                    # Example environment variables
+├── package.json                    # Dependencies and scripts
+└── README.md                       # Project documentation
+
+Additional folders that might be needed:
+
+auth-service/
+├── ...
+├── templates/                      # Email templates
+│   ├── verification-email.html
+│   ├── password-reset.html
+│   └── email-change.html
+│
+├── tests/                          # Unit and integration tests
+│   ├── unit/
+│   │   ├── services/
+│   │   ├── middlewares/
+│   │   └── utils/
+│   │
+│   └── integration/
+│       ├── auth.test.js
+│       ├── users.test.js
+│       └── roles.test.js
+│
+└── docs/                           # API documentation
+    └── api-spec.yaml              # OpenAPI/Swagger specification
+
+This structure follows the separation of concerns principle, organizing the code by functionality and role. It keeps related code together while maintaining clear boundaries between different parts of the application.
+
+so give me a terminal command to create all this call the root folder authentication-service
+
+Here's a terminal command to create the entire folder structure for your authentication service:
+
+bash
+
+mkdir -p authentication-service/{src/{config,db,middlewares/{auth,security,validation},models,routes,services/{role,user},utils},templates,tests/{unit/{services,middlewares,utils},integration},docs} && \
+touch authentication-service/{.env,.env.example,package.json,README.md} && \
+touch authentication-service/src/{app.js,server.js} && \
+touch authentication-service/src/config/index.js && \
+touch authentication-service/src/db/{postgres.js,redis.js} && \
+touch authentication-service/src/middlewares/auth/{authMiddleware.js,roleMiddleware.js} && \
+touch authentication-service/src/middlewares/security/{csrfMiddleware.js,inputSanitizationMiddleware.js,rateLimitMiddleware.js,securityHeadersMiddleware.js} && \
+touch authentication-service/src/middlewares/validation/validationMiddleware.js && \
+touch authentication-service/src/models/Token.js && \
+touch authentication-service/src/routes/{authRoutes.js,roleRoutes.js,userRoutes.js} && \
+touch authentication-service/src/services/role/{index.js,roleHelper.js,permissionHelper.js,userRoleHelper.js,auditHelper.js} && \
+touch authentication-service/src/services/user/index.js && \
+touch authentication-service/src/utils/{apiError.js,mailer.js} && \
+touch authentication-service/templates/{verification-email.html,password-reset.html,email-change.html} && \
+touch authentication-service/tests/unit/.gitkeep && \
+touch authentication-service/tests/integration/{auth.test.js,users.test.js,roles.test.js} && \
+touch authentication-service/docs/api-spec.yaml
+
+This command will:
+
+    Create all the directories in the folder structure
+    Create empty files for all the key components
+    Set up the basic project files like .env, package.json, and README.md
+
+After running this command, you'll have the complete folder structure ready to start implementing your authentication service.
+
+Now I need you to create prompts that will create the implementation of each file in such a way that ai can implement the same thing regardless of when I reach a limit etc so that it can easily continue from wherever it stopped
+
+Here's a set of modular prompts that will create the implementation for each file, allowing any AI to continue from wherever it stopped:
+General System Implementation Prompt
+
+Create a comprehensive implementation for the authentication service in Node.js. 
+The service should provide user authentication, authorization, and account management 
+features with security best practices. Use modular architecture with clear separation 
+of concerns. Implement proper error handling, validation, and security measures.
+
+Technologies to use:
+- Express.js for the API
+- PostgreSQL for primary database
+- Redis for caching and session storage
+- JWT for authentication
+- bcrypt for password hashing
+- Role-based access control
+
+The implementation should be production-ready with proper error handling, logging, 
+and security features.
+
+Server Entry Point
+
+Implement server.js as the entry point that initializes the Express application 
+from app.js and starts the server. Include graceful shutdown handling for signals 
+like SIGTERM and SIGINT. Implement proper error handling for uncaught exceptions 
+and unhandled rejections. The file should connect to databases before starting 
+the server and handle startup failures appropriately.
+
+Express Application Setup
+
+Implement app.js to set up the Express application with all middleware and routes. 
+Include security headers, CORS, rate limiting, request parsing, compression, logging, 
+session management with Redis, CSRF protection, and input sanitization. Set up the 
+health check endpoints and API routes with proper versioning. Implement the 404 handler 
+and global error handler. Export the configured Express app for use in server.js.
+
+Configuration
+
+Implement the configuration module at config/index.js to manage all application settings. 
+Load configuration from environment variables with secure defaults. Include settings for 
+server, database, Redis, JWT, cookies, password policy, security features, email, and rate 
+limiting. Add a validation function to check critical settings in production mode. Use 
+crypto to generate secure random values for development mode to avoid hardcoded secrets.
+
+Database Connections
+
+Implement database connection modules:
+
+1. For db/postgres.js:
+Create a PostgreSQL connection pool with proper error handling, reconnection strategies, 
+and transaction support. Implement methods for basic CRUD operations and health checks.
+Include connection validation and timeout handling.
+
+2. For db/redis.js:
+Create a Redis client with proper error handling and reconnection logic. Implement helper 
+methods for common operations like set with expiry, get with parsing, and health checks.
+Include fallback mechanisms for when Redis is unavailable.
+
+Token Model
+
+Implement the Token model in models/Token.js to handle JWT and refresh tokens. Include 
+functions for generating access tokens with JWT, creating and validating refresh tokens 
+stored in the database, token revocation, blacklisting, and token cleanup for expired tokens.
+Implement proper cryptographic security for tokens with token hashing and secure comparison.
+
+Authentication Middleware
+
+Implement authentication middleware in middlewares/auth/authMiddleware.js to validate 
+JWT tokens, attach user data to requests, and handle authentication errors. Include 
+optional authentication, token refresh, and user activity tracking. Handle token extraction 
+from different sources and implement token blacklist checking.
+
+Role and Permission Middleware
+
+Implement role-based authorization middleware in middlewares/auth/roleMiddleware.js 
+to authorize requests based on user roles and permissions. Include functions for 
+requiring specific roles, checking permissions, and resource ownership validation.
+Implement superadmin bypass options and caching for performance optimization.
+
+Security Middleware
+
+Implement security middleware components:
+
+1. For middlewares/security/securityHeadersMiddleware.js:
+Configure and apply security HTTP headers using Helmet. Implement CSP based on environment.
+
+2. For middlewares/security/csrfMiddleware.js:
+Implement CSRF protection with token generation and validation. Support different modes 
+of operation with Redis and session-based options.
+
+3. For middlewares/security/rateLimitMiddleware.js:
+Implement rate limiting middleware with different strategies for login, API, and sensitive 
+endpoints. Support Redis for distributed rate limiting.
+
+4. For middlewares/security/inputSanitizationMiddleware.js:
+Implement input sanitization middleware to prevent XSS, SQL injection, and other attacks.
+
+Validation Middleware
+
+Implement validation middleware in middlewares/validation/validationMiddleware.js using Joi 
+for schema validation of request body, query parameters, and URL parameters. Include common 
+validation schemas for authentication, user management, and role management. Add custom 
+validators for additional security checks and sanitization.
+
+API Error Handling
+
+Implement API error handling utilities in utils/apiError.js with a custom error class, 
+global error handler middleware, and error formatting functions. Include handling for 
+different types of errors (validation, authentication, database, etc.) with appropriate 
+status codes and response formats.
+
+Email Utility
+
+Implement an email sending utility in utils/mailer.js using Nodemailer with support for 
+different transport methods. Add template rendering, attachment handling, and error management.
+Include retry logic and logging for email operations.
+
+User Service
+
+Implement the user service in services/user/index.js to handle all user-related operations.
+Include user registration, authentication, profile management, password management, email 
+verification, and MFA functionality. Implement security features like account lockout after 
+failed login attempts, password history, and secure email change. Use caching for performance 
+and transactions for data consistency.
+
+Role Service
+
+Implement the role service with the following components:
+
+1. For services/role/index.js:
+Main service that coordinates role management operations.
+
+2. For services/role/roleHelper.js:
+Helper functions for role CRUD operations.
+
+3. For services/role/permissionHelper.js:
+Helper functions for permission management.
+
+4. For services/role/userRoleHelper.js:
+Helper functions for assigning/revoking roles to/from users.
+
+5. For services/role/auditHelper.js:
+Helper functions for logging role changes for audit purposes.
+
+Authentication Routes
+
+Implement authentication API routes in routes/authRoutes.js for login, logout, registration, 
+password management, and MFA operations. Include proper validation, rate limiting, and 
+error handling for each endpoint. Document the API with JSDoc comments.
+
+User Management Routes
+
+Implement user management API routes in routes/userRoutes.js for user profile management, 
+account settings, and user-specific operations. Include proper authorization, validation, 
+and error handling. Support filtering, pagination, and sorting for list operations.
+
+Role Management Routes
+
+Implement role management API routes in routes/roleRoutes.js for creating, updating, 
+and deleting roles and permissions. Include endpoints for assigning roles to users 
+and managing permissions for roles. Implement proper authorization controls to restrict 
+access to these endpoints.
+
+These modular prompts can be used individually or combined as needed, allowing any AI to continue implementation from any point. Each prompt focuses on a specific component with its key requirements, making it easier to generate coherent and consistent implementations across different sessions.
+
+Structure the prompt such that its aware of the imports necessary for each file
+
+Here's a restructured set of prompts with explicit imports for each file to ensure consistency across sessions:
+General System Implementation Prompt
+
+Create a comprehensive implementation for the authentication service in Node.js. 
+The service follows a modular architecture with these key files and their required imports:
+
+1. server.js - Entry point
+   Imports: app.js, config/index.js, other utilities for graceful shutdown
+
+2. app.js - Express application setup
+   Imports: express, middleware modules, route modules, config, database connections
+
+3. Various middleware modules for auth, security and validation
+   Each with specific imports for their functionality
+
+4. Service modules for user and role management
+   With database, utility, and model imports
+
+5. Route handlers for API endpoints
+   Importing services and middleware they depend on
+
+When implementing any file, make sure to include all necessary imports at the top, use 
+consistent error handling patterns, and maintain the same coding style throughout.
+
+Server Entry Point (server.js)
+
+Implement server.js as the entry point with these imports:
+- const app = require('./app');
+- const config = require('./config');
+- const db = require('./db/postgres');
+- const redisClient = require('./db/redis');
+
+The file should initialize the Express application from app.js and start the server.
+Include graceful shutdown handling for SIGTERM and SIGINT signals. Implement proper
+error handling for uncaught exceptions and unhandled rejections. Connect to databases
+before starting the server and handle startup failures appropriately.
+
+Express Application Setup (app.js)
+
+Implement app.js with these imports:
+- const express = require('express');
+- const cors = require('cors');
+- const compression = require('compression');
+- const cookieParser = require('cookie-parser');
+- const session = require('express-session');
+- const RedisStore = require('connect-redis');
+- const morgan = require('morgan');
+- const config = require('./config');
+- const redisClient = require('./db/redis');
+- const db = require('./db/postgres');
+- Security middleware imports from './middlewares/security/'
+- Route imports from './routes/'
+- Error handler from './utils/apiError'
+
+Set up the Express application with all middleware and routes. Include security headers,
+CORS, rate limiting, request parsing, compression, logging, session management with Redis,
+CSRF protection, and input sanitization. Set up health check endpoints and API routes.
+Implement the 404 handler and global error handler.
+
+Configuration (config/index.js)
+
+Implement the configuration module with these imports:
+- require('dotenv').config();
+- const crypto = require('crypto');
+- Any filesystem libraries if needed for dev secrets
+
+Load configuration from environment variables with secure defaults. Include settings for
+server, database, Redis, JWT, cookies, password policy, security features, email, and rate
+limiting. Add a validation function to check critical settings in production mode. Use
+crypto to generate secure random values for development mode.
+
+Database Connection - PostgreSQL (db/postgres.js)
+
+Implement the PostgreSQL module with these imports:
+- const { Pool } = require('pg');
+- const config = require('../config');
+
+Create a PostgreSQL connection pool with proper error handling, reconnection strategies,
+and transaction support. Implement methods for query execution with parameterized queries,
+transaction handling, and health checks. Include connection validation and timeout handling.
+
+Database Connection - Redis (db/redis.js)
+
+Implement the Redis client module with these imports:
+- const { createClient } = require('redis');
+- const config = require('../config');
+
+Create a Redis client with proper error handling and reconnection logic. Implement helper
+methods for common operations like set with expiry, get with parsing, and health checks.
+Include fallback mechanisms for when Redis is unavailable.
+
+Token Model (models/Token.js)
+
+Implement the Token model with these imports:
+- const jwt = require('jsonwebtoken');
+- const { v4: uuidv4 } = require('uuid');
+- const crypto = require('crypto');
+- const db = require('../db/postgres');
+- const config = require('../config');
+
+Implement functions for generating access tokens with JWT, creating and validating refresh
+tokens stored in the database, token revocation, blacklisting with Redis, and token cleanup.
+Use proper cryptographic security with token hashing and secure comparison.
+
+Authentication Middleware (middlewares/auth/authMiddleware.js)
+
+Implement authentication middleware with these imports:
+- const jwt = require('jsonwebtoken');
+- const { ApiError } = require('../../utils/apiError');
+- const config = require('../../config');
+- const Token = require('../../models/Token');
+- const redisClient = require('../../db/redis');
+- const db = require('../../db/postgres');
+
+Implement middleware to validate JWT tokens, attach user data to requests, and handle
+authentication errors. Include optional authentication, token refresh, and user activity
+tracking. Handle token extraction from different sources and implement blacklist checking.
+
+Role and Permission Middleware (middlewares/auth/roleMiddleware.js)
+
+Implement role middleware with these imports:
+- const { ApiError } = require('../../utils/apiError');
+- const roleService = require('../../services/role');
+- const redisClient = require('../../db/redis');
+- const config = require('../../config');
+
+Implement middleware for authorizing requests based on user roles and permissions. Include
+functions for requiring specific roles, checking permissions, and validating resource
+ownership. Implement superadmin bypass options and caching for performance.
+
+Security Headers Middleware (middlewares/security/securityHeadersMiddleware.js)
+
+Implement security headers middleware with these imports:
+- const helmet = require('helmet');
+- const config = require('../../config');
+
+Configure and apply security HTTP headers using Helmet. Implement Content Security Policy
+(CSP) based on the environment. Include functions to customize security headers based on
+request paths or application needs.
+
+CSRF Middleware (middlewares/security/csrfMiddleware.js)
+
+Implement CSRF middleware with these imports:
+- const crypto = require('crypto');
+- const { ApiError } = require('../../utils/apiError');
+- const config = require('../../config');
+- const redisClient = require('../../db/redis');
+
+Implement CSRF protection with token generation and validation. Support different
+implementation strategies including session-based, double submit cookie, and Redis-backed
+approaches. Include proper error handling and security checks.
+
+Rate Limiting Middleware (middlewares/security/rateLimitMiddleware.js)
+
+Implement rate limiting middleware with these imports:
+- const rateLimit = require('express-rate-limit');
+- const RedisStore = require('rate-limit-redis');
+- const crypto = require('crypto');
+- const config = require('../../config');
+- const redisClient = require('../../db/redis');
+- const { ApiError } = require('../../utils/apiError');
+
+Implement rate limiting strategies for login attempts, API endpoints, and sensitive
+operations. Support distributed rate limiting with Redis. Include progressive rate
+limiting for failed authentication attempts and IP blocking capabilities.
+
+Input Sanitization Middleware (middlewares/security/inputSanitizationMiddleware.js)
+
+Implement input sanitization middleware with these imports:
+- const sanitizeHtml = require('sanitize-html');
+- const { ApiError } = require('../../utils/apiError');
+- const config = require('../../config');
+
+Implement middleware to sanitize request data to prevent XSS, SQL injection, and NoSQL
+injection attacks. Include different sanitization levels for different types of input
+and proper error handling for detected attack attempts.
+
+Validation Middleware (middlewares/validation/validationMiddleware.js)
+
+Implement validation middleware with these imports:
+- const { ApiError } = require('../../utils/apiError');
+- const Joi = require('joi');
+- const sanitizeHtml = require('sanitize-html');
+- const config = require('../../config');
+- Any imports from input sanitization middleware for shared functions
+
+Implement middleware for validating request body, query parameters, and URL parameters
+using Joi schemas. Include common validation schemas for authentication, user management,
+and role management. Add custom validators for additional security checks.
+
+API Error Handling (utils/apiError.js)
+
+Implement API error handling with these imports:
+- Any core Node.js modules needed for error handling
+
+Create a custom ApiError class extending Error, global error handler middleware, and
+error formatting functions. Include handling for different error types with appropriate
+status codes and response formats. Implement consistent error logging.
+
+Email Utility (utils/mailer.js)
+
+Implement email utility with these imports:
+- const nodemailer = require('nodemailer');
+- const fs = require('fs').promises;
+- const path = require('path');
+- const config = require('../config');
+- Any template engine like handlebars or pug if used
+
+Create an email sending utility using Nodemailer with support for different transport
+methods. Implement template rendering, attachment handling, and proper error management.
+Include retry logic and logging for email operations.
+
+User Service (services/user/index.js)
+
+Implement user service with these imports:
+- const bcrypt = require('bcrypt');
+- const crypto = require('crypto');
+- const speakeasy = require('speakeasy');
+- const QRCode = require('qrcode');
+- const db = require('../../db/postgres');
+- const redisClient = require('../../db/redis');
+- const config = require('../../config');
+- const Token = require('../../models/Token');
+- const roleService = require('../role');
+- const { ApiError } = require('../../utils/apiError');
+- const mailer = require('../../utils/mailer');
+
+Implement user registration, authentication, profile management, password management,
+email verification, and MFA functionality. Include security features like account lockout,
+password history, and secure email change. Use caching and transactions.
+
+Role Service (services/role/index.js)
+
+Implement the main role service with these imports:
+- const db = require('../../db/postgres');
+- const redisClient = require('../../db/redis');
+- const roleHelper = require('./roleHelper');
+- const permissionHelper = require('./permissionHelper');
+- const userRoleHelper = require('./userRoleHelper');
+- const auditHelper = require('./auditHelper');
+- const { ApiError } = require('../../utils/apiError');
+- const config = require('../../config');
+
+Coordinate role management operations, set up role hierarchy and permissions, and
+implement caching strategies. Include methods for checking permissions, role assignments,
+and role existence. Define system roles and their inheritance.
+
+Role Helpers (services/role/roleHelper.js, etc.)
+
+Implement role helper modules with these imports:
+- const db = require('../../db/postgres');
+- const { ApiError } = require('../../utils/apiError');
+- Any shared utilities or config needed
+
+Create helper functions for role CRUD operations, permission management, user-role
+assignments, and audit logging. Each helper file should focus on its specific 
+responsibility within the role management system.
+
+Authentication Routes (routes/authRoutes.js)
+
+Implement authentication routes with these imports:
+- const express = require('express');
+- const router = express.Router();
+- const userService = require('../services/user');
+- const { authenticate, requireAuth } = require('../middlewares/auth/authMiddleware');
+- const { validateBody } = require('../middlewares/validation/validationMiddleware');
+- const { schemas } = require('../middlewares/validation/validationMiddleware');
+- const { loginRateLimiter } = require('../middlewares/security/rateLimitMiddleware');
+- const { ApiError } = require('../utils/apiError');
+
+Create routes for login, logout, registration, password management, email verification,
+and MFA operations. Apply appropriate middleware for validation, rate limiting, and
+authentication for each endpoint.
+
+User Management Routes (routes/userRoutes.js)
+
+Implement user routes with these imports:
+- const express = require('express');
+- const router = express.Router();
+- const userService = require('../services/user');
+- const { authenticate, requireAuth } = require('../middlewares/auth/authMiddleware');
+- const { authorize, requirePermission } = require('../middlewares/auth/roleMiddleware');
+- const { validateBody, validateParams } = require('../middlewares/validation/validationMiddleware');
+- const { schemas } = require('../middlewares/validation/validationMiddleware');
+- const { ApiError } = require('../utils/apiError');
+
+Create routes for user profile management, account settings, and user administration.
+Apply proper authorization, validation, and error handling for each endpoint.
+
+Role Management Routes (routes/roleRoutes.js)
+
+Implement role routes with these imports:
+- const express = require('express');
+- const router = express.Router();
+- const roleService = require('../services/role');
+- const { authenticate, requireAuth } = require('../middlewares/auth/authMiddleware');
+- const { authorize, requirePermission, superAdminOnly } = require('../middlewares/auth/roleMiddleware');
+- const { validateBody, validateParams } = require('../middlewares/validation/validationMiddleware');
+- const { schemas } = require('../middlewares/validation/validationMiddleware');
+- const { ApiError } = require('../utils/apiError');
+
+Create routes for role and permission management. Include endpoints for creating, updating,
+and deleting roles, assigning roles to users, and managing role permissions. Apply proper
+authorization controls to restrict access to these endpoints.
+
+These detailed prompts include all necessary imports for each file, ensuring that any AI can pick up implementation at any point while maintaining consistency and completeness. Each prompt clearly states the file's purpose and the specific modules it needs to import, making the implementation more robust and predictable.
+
+I want you to sorta batch in such a way that we have prompts that be in prompted in sequence so that the ai knows the context of what its trying to implement
+
+Here's a sequential batching approach for implementing the authentication service. Each prompt builds on the previous ones, ensuring the AI understands the full context as it progresses:
+Authentication Service Implementation - Sequential Prompts
+Batch 1: Project Setup and Core Infrastructure
+Prompt 1: Project Overview and Configuration
+
+I'm building an authentication service with Node.js/Express. Let's implement the core configuration first.
+
+Create the config/index.js file that will:
+1. Load environment variables using dotenv
+2. Generate secure random strings for development secrets
+3. Export a comprehensive configuration object with settings for:
+   - Server (port, environment)
+   - Database connections (PostgreSQL and Redis)
+   - JWT settings and secrets
+   - Cookie settings
+   - Password policies
+   - Security features
+   - Email service
+   - Rate limiting
+
+Include a validateConfig() method to check critical variables in production.
+All settings should have sensible defaults for development.
+
+The config needs to be usable by other modules, particularly database connections we'll implement next.
+
+Prompt 2: Database Connections
+
+Now that we have our configuration module, let's implement the database connections.
+
+First, create db/postgres.js with:
+1. A PostgreSQL connection pool using the 'pg' package
+2. Connection retry logic and error handling
+3. Helper methods for queries and transactions
+4. Connection status checking for health monitoring
+5. Proper connection closing for graceful shutdown
+
+Then, create db/redis.js with:
+1. A Redis client using the 'redis' package
+2. Connection error handling and retry mechanisms
+3. Helper methods like setWithExpiry and getAndParse
+4. Fallback behavior when Redis is unavailable
+5. Status checking for health monitoring
+
+Both modules should use our previously implemented configuration settings.
+
+Prompt 3: Server Initialization
+
+Now let's implement the server entry point and Express application setup.
+
+For server.js, implement:
+1. Importing our app, config, and database connections
+2. Connecting to databases before starting the HTTP server
+3. Graceful shutdown handling for SIGTERM and SIGINT
+4. Error handling for uncaught exceptions and unhandled rejections
+
+For app.js, create the initial structure:
+1. Setting up the Express application with core middleware
+2. Configuring session handling with Redis
+3. Setting up security headers and basic protections
+4. Adding placeholder routes (we'll implement actual routes later)
+5. Basic health check endpoints
+6. Global error handler
+
+These files tie together our configuration and database connections into a runnable service.
+
+Batch 2: Security and Middleware Components
+Prompt 4: Error Handling and Utilities
+
+Let's implement the error handling utilities and email service we'll need throughout the application.
+
+For utils/apiError.js:
+1. Create a custom ApiError class extending Error
+2. Implement a global error handler middleware for Express
+3. Add error formatting functions for consistent API responses
+4. Handle different types of errors (validation, auth, database, etc.)
+
+For utils/mailer.js:
+1. Set up Nodemailer with our config settings
+2. Create a sendEmail function that supports templates
+3. Implement error handling and retry logic
+4. Add logging for email operations
+
+These utilities will be used throughout the service for consistent error handling and communication.
+
+Prompt 5: Security Middleware
+
+Now let's implement our security middleware components.
+
+First, create middlewares/security/securityHeadersMiddleware.js:
+1. Configure Helmet for security headers
+2. Set up Content Security Policy based on environment
+3. Add custom security headers not covered by Helmet
+
+Next, create middlewares/security/csrfMiddleware.js:
+1. Implement token generation and validation
+2. Support different strategies (session-based, Redis-backed)
+3. Provide a conditional middleware that only applies to mutating requests
+
+Then, create middlewares/security/rateLimitMiddleware.js:
+1. Create a factory function for different rate limiting strategies
+2. Implement specific limiters for login, API, and sensitive endpoints
+3. Add Redis support for distributed rate limiting
+4. Implement progressive rate limiting for failed authentication
+
+Finally, create middlewares/security/inputSanitizationMiddleware.js:
+1. Implement HTML sanitization to prevent XSS
+2. Add SQL injection protection
+3. Implement NoSQL injection checks
+4. Create middleware to sanitize request body, query, and params
+
+These components provide essential security protections for our service.
+
+Prompt 6: Validation and Authentication Middleware
+
+Let's implement validation and authentication middleware components.
+
+For middlewares/validation/validationMiddleware.js:
+1. Set up Joi validation for request data
+2. Create middleware for validating body, query, and params
+3. Implement common validation schemas for auth, users, and roles
+4. Add custom validators for security checks
+
+For middlewares/auth/authMiddleware.js:
+1. Create middleware to extract and validate JWT tokens
+2. Implement functions to attach user data to requests
+3. Add token refresh and optional authentication middleware
+4. Implement activity tracking and session management
+
+For middlewares/auth/roleMiddleware.js:
+1. Create middleware for role-based authorization
+2. Implement permission checking with caching
+3. Add resource ownership validation
+4. Create superAdmin bypass options
+
+These middleware components will secure our API endpoints and validate incoming requests.
+
+Batch 3: Core Models and Services
+Prompt 7: Token Model
+
+Let's implement the Token model for handling authentication tokens.
+
+For models/Token.js:
+1. Create functions for generating JWT access tokens
+2. Implement refresh token creation and storage in the database
+3. Add token validation and revocation methods
+4. Implement token blacklisting with Redis support
+5. Add token cleanup for expired tokens
+
+This model will handle all token-related operations for our authentication system.
+
+Prompt 8: Role Service
+
+Now let's implement the role management service.
+
+For services/role/index.js:
+1. Define system roles and permissions
+2. Set up role hierarchy for permission inheritance
+3. Implement caching for role and permission checks
+4. Create methods for role and permission management
+5. Add user-role assignment functions
+
+Create supporting helper modules:
+- roleHelper.js for basic role operations
+- permissionHelper.js for permission management
+- userRoleHelper.js for user-role associations
+- auditHelper.js for change logging
+
+This service will handle all authorization-related functionality.
+
+Prompt 9: User Service
+
+Let's implement the user service that will handle all user-related operations.
+
+For services/user/index.js:
+1. Implement user registration with email verification
+2. Create secure authentication with bcrypt password comparison
+3. Add MFA support using TOTP and backup codes
+4. Implement password management (change, reset, history)
+5. Add user profile management functions
+6. Implement security features like account lockout
+7. Use Redis for caching frequently accessed user data
+8. Implement proper database transactions for critical operations
+
+This comprehensive service will handle all user management functionality for our authentication system.
+
+Batch 4: API Routes and Integration
+Prompt 10: Authentication Routes
+
+Now let's implement the authentication API endpoints.
+
+For routes/authRoutes.js:
+1. Create routes for registration, login, and logout
+2. Implement password reset and email verification endpoints
+3. Add MFA setup and validation routes
+4. Apply appropriate middleware for each endpoint:
+   - Rate limiting for login and sensitive operations
+   - Validation for all request data
+   - Authentication where required
+5. Use the user service for handling the business logic
+6. Return consistent API responses
+
+These routes will expose our authentication functionality to clients.
+
+Prompt 11: User and Role Management Routes
+
+Let's implement the user and role management API endpoints.
+
+For routes/userRoutes.js:
+1. Create routes for profile management
+2. Implement account settings and security features
+3. Add admin routes for user management
+4. Apply appropriate middleware for authorization
+
+For routes/roleRoutes.js:
+1. Create routes for role and permission management
+2. Implement endpoints for assigning roles to users
+3. Add authorization controls to restrict access
+4. Use the role service for business logic
+
+These routes complete our API by exposing user and role management capabilities.
+
+Prompt 12: Final Integration and Testing
+
+Let's complete our authentication service by integrating all components and preparing for testing.
+
+1. Update app.js to use all our implemented routes and middleware
+2. Ensure all components are properly connected
+3. Implement comprehensive error handling throughout the application
+4. Add detailed logs for debugging and monitoring
+5. Create basic tests for critical functionality
+6. Document API endpoints and usage examples
+
+This completes our authentication service implementation with all security features, user management, and role-based access control.
+
+This sequential approach ensures each prompt builds on the previous ones, providing the AI with enough context to understand what it's implementing and how it fits into the overall architecture. The batches are organized logically, starting with core infrastructure, then adding security and middleware components, followed by models and services, and finally integrating everything with API routes.
+
+Each prompt clearly states what files to create and what functionality to implement, making it easy to track progress and continue from any point. The AI will have a clear understanding of the context and dependencies at each step.
+
+
+Our most intelligent model yet Learn more
+Artifacts
+
+Content
+
+const app = require('./app'); const config = require('./config'); const db = require('./db/postgres'); const redisClient = require('./db/redis'); const Token = require('./models/Token'); const roleService = require('./services/role'); // Graceful shutdown function let isShuttingDown = false; const
+
+pasted
+
+// // src/app.js // const express = require('express'); // const cors = require('cors'); // const helmet = require('helmet'); // const cookieParser = require('cookie-parser'); // const compression = require('compression'); // const session = require('express-session'); // const RedisStore = require(
+
+pasted
+
+require('dotenv').config(); const crypto = require('crypto'); /** * Generate secure random string for development secrets * @param {number} length - Length of string to generate * @returns {string} Random string */ function generateSecureString(length = 32) { return crypto.randomBytes(length)
+
+pasted
+
+const { Pool } = require('pg'); const config = require('../config'); // Create connection pool with proper configuration const pool = new Pool({ host: config.DB_HOST, port: config.DB_PORT, database: config.DB_NAME, user: config.DB_USER, password: config.DB_PASSWORD, ssl: config.NODE_ENV
+
+pasted
+
+const jwt = require('jsonwebtoken'); const { v4: uuidv4 } = require('uuid'); const crypto = require('crypto'); const db = require('../db/postgres'); const config = require('../config'); /** * Token model for handling JWT and refresh tokens */ class Token { /** * Generate access token (JWT)
+
+pasted
+
+// src/services/role/index.js const roleHelper = require('./roleHelper'); const permissionHelper = require('./permissionHelper'); const userRoleHelper = require('./userRoleHelper'); const auditHelper = require('./auditHelper'); const { ApiError } = require('../../utils/apiError'); /** * Role Manag
+
+pasted
+
+// src/middlewares/security/rateLimitMiddleware.js const rateLimit = require('express-rate-limit'); const config = require('../../config'); /** * Create a rate limiter middleware with custom settings * @param {Object} options - Rate limiter options * @returns {Function} Express middleware */ co
+
+pasted
+
+// src/middlewares/security/rateLimitMiddleware.js const rateLimit = require('express-rate-limit'); const config = require('../../config'); /** * Create a rate limiter middleware with custom settings * @param {Object} options - Rate limiter options * @returns {Function} Express middleware */ co
+
+pasted
+
+// src/middlewares/validation/validationMiddleware.js const { ApiError } = require('../../utils/apiError'); const Joi = require('joi'); /** * Validate request body against a schema * @param {Object} schema - Joi schema for validation * @returns {function} Middleware function */ const validateBo
+
+pasted
+
+// src/app.js const express = require('express'); const cors = require('cors'); const compression = require('compression'); const cookieParser = require('cookie-parser'); const RedisStore = require('connect-redis'); const session = require('express-session'); // const RedisStore = require('connect-r
+
+pasted

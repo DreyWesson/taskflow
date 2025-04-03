@@ -1,0 +1,22 @@
+securitySchemes:
+  BearerAuth:
+    type: http
+    scheme: bearer
+    bearerFormat: JWT
+    description: JWT authorization token, preceded by 'Bearer'
+  ApiKeyAuth:
+    type: apiKey
+    in: header
+    name: X-API-Key
+    description: API key authorization
+  OAuth2:
+    type: oauth2
+    description: OAuth 2.0 authentication
+    flows:
+      password:
+        tokenUrl: /auth/token
+        refreshUrl: /auth/refresh
+        scopes:
+          read: Read access
+          write: Write access
+          admin: Admin access

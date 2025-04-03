@@ -1,0 +1,297 @@
+roles:
+  get:
+    tags:
+      - Roles
+    summary: Get all roles
+    description: Retrieve a list of roles with pagination
+    operationId: getRoles
+    security:
+      - BearerAuth: []
+    parameters:
+      - $ref: '../parameters.yaml#/parameters/pagination'
+      - $ref: '../parameters.yaml#/parameters/pageSize'
+      - $ref: '../parameters.yaml#/parameters/sortField'
+      - $ref: '../parameters.yaml#/parameters/sortOrder'
+    responses:
+      '200':
+        description: List of roles
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                data:
+                  type: array
+                  items:
+                    $ref: '../schemas/Role.yaml'
+                pagination:
+                  type: object
+                  properties:
+                    total:
+                      type: integer
+                      example: 50
+                    pages:
+                      type: integer
+                      example: 5
+                    current:
+                      type: integer
+                      example: 1
+                    pageSize:
+                      type: integer
+                      example: 10
+      '401':
+        $ref: '../responses.yaml#/responses/Unauthorized'
+      '403':
+        $ref: '../responses.yaml#/responses/Forbidden'
+      '500':
+        $ref: '../responses.yaml#/responses/ServerError'
+  
+  post:
+    tags:
+      - Roles
+    summary: Create role
+    description: Create a new role
+    operationId: createRole
+    security:
+      - BearerAuth: []
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+              - name
+              - description
+            properties:
+              name:
+                type: string
+                example: "editor"
+              description:
+                type: string
+                example: "Content editor with limited access"
+              permissions:
+                type: array
+                items:
+                  type: string
+                  enum:
+                    - read:users
+                    - write:users
+                    - read:roles
+                    - write:roles
+                    - admin:system
+                example: ["read:users", "read:roles"]
+    responses:
+      '201':
+        $ref: '../responses.yaml#/responses/Created'
+      '400':
+        $ref: '../responses.yaml#/responses/BadRequest'
+      '401':
+        $ref: '../responses.yaml#/responses/Unauthorized'
+      '403':
+        $ref: '../responses.yaml#/responses/Forbidden'
+      '409':
+        $ref: '../responses.yaml#/responses/Conflict'
+      '500':
+        $ref: '../responses.yaml#/responses/ServerError'
+
+rolesById:
+  get:
+    tags:
+      - Roles
+    summary: Get role by ID
+    description: Retrieve role details by ID
+    operationId: getRoleById
+    security:
+      - BearerAuth: []
+    parameters:
+      - $ref: '../parameters.yaml#/parameters/roleId'
+    responses:
+      '200':
+        description: Role details
+        content:
+          application/json:
+            schema:
+              $ref: '../schemas/Role.yaml'
+      '401':
+        $ref: '../responses.yaml#/responses/Unauthorized'
+      '403':
+        $ref: '../responses.yaml#/responses/Forbidden'
+      '404':
+        $ref: '../responses.yaml#/responses/NotFound'
+      '500':
+        $ref: '../responses.yaml#/responses/ServerError'
+  
+  put:
+    tags:
+      - Roles
+    summary: Update role
+    description: Update role details
+    operationId: updateRole
+    security:
+      - BearerAuth: []
+    parameters:
+      - $ref: '../parameters.yaml#/parameters/roleId'
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              name:
+                type: string
+                example: "senior-editor"
+              description:
+                type: string
+                example: "Senior content editor with additional privileges"
+              permissions:
+                type: array
+                items:
+                  type: string
+                  enum:
+                    - read:users
+                    - write:users
+                    - read:roles
+                    - write:roles
+                    - admin:system
+                example: ["read:users", "write:users", "read:roles"]
+    responses:
+      '200':
+        $ref: '../responses.yaml#/responses/Success'
+      '400':
+        $ref: '../responses.yaml#/responses/BadRequest'
+      '401':
+        $ref: '../responses.yaml#/responses/Unauthorized'
+      '403':
+        $ref: '../responses.yaml#/responses/Forbidden'
+      '404':
+        $ref: '../responses.yaml#/responses/NotFound'
+      '409':
+        $ref: '../responses.yaml#/responses/Conflict'
+      '500':
+        $ref: '../responses.yaml#/responses/ServerError'
+  
+  delete:
+    tags:
+      - Roles
+    summary: Delete role
+    description: Delete a role by ID
+    operationId: deleteRole
+    security:
+      - BearerAuth: []
+    parameters:
+      - $ref: '../parameters.yaml#/parameters/roleId'
+    responses:
+      '204':
+        $ref: '../responses.yaml#/responses/NoContent'
+      '401':
+        $ref: '../responses.yaml#/responses/Unauthorized'
+      '403':
+        $ref: '../responses.yaml#/responses/Forbidden'
+      '404':
+        $ref: '../responses.yaml#/responses/NotFound'
+      '500':
+        $ref: '../responses.yaml#/responses/ServerError'
+
+userRoles:
+  get:
+    tags:
+      - Roles
+      - Users
+    summary: Get user roles
+    description: Retrieve roles assigned to a specific user
+    operationId: getUserRoles
+    security:
+      - BearerAuth: []
+    parameters:
+      - $ref: '../parameters.yaml#/parameters/userId'
+    responses:
+      '200':
+        description: List of user roles
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                $ref: '../schemas/Role.yaml'
+      '401':
+        $ref: '../responses.yaml#/responses/Unauthorized'
+      '403':
+        $ref: '../responses.yaml#/responses/Forbidden'
+      '404':
+        $ref: '../responses.yaml#/responses/NotFound'
+      '500':
+        $ref: '../responses.yaml#/responses/ServerError'
+  
+  post:
+    tags:
+      - Roles
+      - Users
+    summary: Assign role to user
+    description: Assign a role to a specific user
+    operationId: assignRoleToUser
+    security:
+      - BearerAuth: []
+    parameters:
+      - $ref: '../parameters.yaml#/parameters/userId'
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+              - roleId
+            properties:
+              roleId:
+                type: string
+                format: uuid
+                example: "550e8400-e29b-41d4-a716-446655440001"
+    responses:
+      '201':
+        $ref: '../responses.yaml#/responses/Created'
+      '400':
+        $ref: '../responses.yaml#/responses/BadRequest'
+      '401':
+        $ref: '../responses.yaml#/responses/Unauthorized'
+      '403':
+        $ref: '../responses.yaml#/responses/Forbidden'
+      '404':
+        $ref: '../responses.yaml#/responses/NotFound'
+      '409':
+        $ref: '../responses.yaml#/responses/Conflict'
+      '500':
+        $ref: '../responses.yaml#/responses/ServerError'
+  
+  delete:
+    tags:
+      - Roles
+      - Users
+    summary: Remove role from user
+    description: Remove a role from a specific user
+    operationId: removeRoleFromUser
+    security:
+      - BearerAuth: []
+    parameters:
+      - $ref: '../parameters.yaml#/parameters/userId'
+      - name: roleId
+        in: query
+        required: true
+        description: Role ID to remove
+        schema:
+          type: string
+          format: uuid
+    responses:
+      '204':
+        $ref: '../responses.yaml#/responses/NoContent'
+      '400':
+        $ref: '../responses.yaml#/responses/BadRequest'
+      '401':
+        $ref: '../responses.yaml#/responses/Unauthorized'
+      '403':
+        $ref: '../responses.yaml#/responses/Forbidden'
+      '404':
+        $ref: '../responses.yaml#/responses/NotFound'
+      '500':
+        $ref: '../responses.yaml#/responses/ServerError'

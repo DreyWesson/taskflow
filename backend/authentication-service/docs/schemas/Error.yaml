@@ -1,0 +1,36 @@
+type: object
+required:
+  - status
+  - message
+properties:
+  status:
+    type: integer
+    description: HTTP status code
+    example: 400
+  code:
+    type: string
+    description: Error code
+    example: "INVALID_INPUT"
+  message:
+    type: string
+    description: Error message
+    example: "Invalid username or password"
+  details:
+    type: array
+    description: Detailed error information
+    items:
+      type: object
+      properties:
+        field:
+          type: string
+          description: Field that caused the error
+          example: "email"
+        message:
+          type: string
+          description: Error message for this field
+          example: "Email format is invalid"
+  timestamp:
+    type: string
+    format: date-time
+    description: Error timestamp
+    example: "2023-01-15T14:30:00Z"

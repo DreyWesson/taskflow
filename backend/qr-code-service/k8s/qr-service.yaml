@@ -1,0 +1,120 @@
+# k8s/qr-service.yaml
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: qr-service-config
+  namespace: oporify
+data:
+  NODE_ENV: "production"
+  PORT: "5000"
+  QR_CODE_EXPIRY: "86400"
+  CACHE_TTL: "300"
+  LOG_LEVEL: "info"
+  API_GATEWAY_URL: "http://api-gateway.oporify.svc.cluster.local"
+  EVENT_SERVICE_URL: "http://event-service.oporify.svc.cluster.local"
+  USER_SERVICE_URL: "http://user-service.oporify.svc.cluster.local"
+  RATE_LIMIT_WINDOW_MS: "900000"
+  RATE_LIMIT_MAX_REQUESTS: "100"
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: qr-service-secrets
+  namespace: oporify
+type: Opaque
+data:
+  JWT_SECRET: base64_encoded_jwt_secret
+  QR_SECRET_KEY: base64_encoded_qr_secret
+  REDIS_URL: base64_encoded_redis_url
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: qr-service
+  namespace: oporify
+  labels:
+    app: qr-service
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: qr-service
+  template:
+    metadata:
+      labels:
+        app: qr-service
+    spec:
+      containers:
+      - name: qr-service
+        image: oporify/qr-service:latest
+        ports:
+        - containerPort: 5000
+        envFrom:
+        - configMapRef:
+            name: qr-service-config
+        - secretRef:
+            name: qr-service-secrets
+        resources:
+          limits:
+            cpu: "500m"
+            memory: "512Mi"
+          requests:
+            cpu: "200m"
+            memory: "256Mi"
+        livenessProbe:
+          httpGet:
+            path: /health
+            port: 5000
+          initialDelaySeconds: 30
+          periodSeconds: 10
+        readinessProbe:
+          httpGet:
+            path: /health
+            port: 5000
+          initialDelaySeconds: 5
+          periodSeconds: 5
+        volumeMounts:
+        - name: logs
+          mountPath: /usr/src/app/logs
+      volumes:
+      - name: logs
+        emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: qr-service
+  namespace: oporify
+spec:
+  selector:
+    app: qr-service
+  ports:
+  - port: 80
+    targetPort: 5000
+  type: ClusterIP
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: qr-service-ingress
+  namespace: oporify
+  annotations:
+    kubernetes.io/ingress.class: "nginx"
+    nginx.ingress.kubernetes.io/ssl-redirect: "true"
+    cert-manager.io/cluster-issuer: "letsencrypt-prod"
+spec:
+  tls:
+  - hosts:
+    - qr-api.oporify.com
+    secretName: qr-service-tls
+  rules:
+  - host: qr-api.oporify.com
+    http:
+      paths:
+      - path: /
+        pathType: Prefix
+        backend:
+          service:
+            name: qr-service
+            port:
+              number: 80
