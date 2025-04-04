@@ -22,6 +22,11 @@ CREATE TABLE IF NOT EXISTS roles (
     id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
     name VARCHAR(50) NOT NULL UNIQUE,
     description TEXT,
+    permissions JSONB,
+    is_system BOOLEAN DEFAULT FALSE,
+    is_default BOOLEAN DEFAULT FALSE,
+    parent_role_id UUID REFERENCES roles(id),
+    metadata JSONB,
     created_at TIMESTAMP NOT NULL DEFAULT NOW(),
     updated_at TIMESTAMP NOT NULL DEFAULT NOW()
 );
@@ -94,10 +99,10 @@ CREATE INDEX idx_refresh_tokens_user_id ON refresh_tokens(user_id);
 CREATE INDEX idx_verification_tokens_user_id ON verification_tokens(user_id);
 
 -- Insert default roles
-INSERT INTO roles (name, description) 
+INSERT INTO roles (id, name, description, permissions) 
 VALUES 
-    ('admin', 'Administrator with full access'),
-    ('user', 'Regular user with limited access')
+    (uuid_generate_v4(), 'admin', 'Administrator with full access', '["*:*"]'::jsonb),
+    (uuid_generate_v4(), 'user', 'Regular user with limited access', '["read:user", "write:user"]'::jsonb)
 ON CONFLICT (name) DO NOTHING;
 
 -- Insert default permissions

@@ -1,5 +1,3 @@
-
-
 # Authentication Service
 
 A secure, scalable authentication service built with Node.js, Express, PostgreSQL, and Redis.
@@ -45,6 +43,30 @@ make logs
 
 This will start the service at [http://localhost:3000](http://localhost:3000) with the API documentation available at [http://localhost:3000/api-docs](http://localhost:3000/api-docs).
 
+### After Running `make up`
+
+1. **Check if services are running**:
+   ```bash
+   docker-compose ps
+   ```
+   You should see your auth-service, PostgreSQL, and Redis containers running.
+
+2. **Access your application**:
+   - The authentication service will be available at http://localhost:3000
+   - The Swagger documentation will be at http://localhost:3000/api-docs
+
+3. **View logs** to ensure everything started correctly:
+   ```bash
+   make logs
+   # or
+   docker-compose logs -f
+   ```
+
+4. **Start using your API** - you can now:
+   - Test endpoints through Swagger UI
+   - Make API requests to your authentication service
+   - Develop and modify your code (changes will be reflected due to volume mounting)
+
 ### Local Development without Docker
 
 If you prefer to run the service directly on your host:
@@ -59,6 +81,162 @@ npm install
 # Start the development server
 npm run dev
 ```
+
+## Authentication Guide
+
+### Registration and Login Flow
+
+1. **Register a new user**:
+   ```
+   POST /api/v1/auth/register
+   ```
+   ```json
+   {
+     "email": "user@example.com",
+     "password": "SecurePassword123",
+     "firstName": "John",
+     "lastName": "Doe"
+   }
+   ```
+
+2. **Verify email** (if enabled):
+   ```
+   POST /api/v1/auth/verify-email
+   ```
+   ```json
+   {
+     "token": "verification-token-from-email"
+   }
+   ```
+
+3. **Login**:
+   ```
+   POST /api/v1/auth/login
+   ```
+   ```json
+   {
+     "email": "user@example.com",
+     "password": "SecurePassword123"
+   }
+   ```
+   Response includes `accessToken` and `refreshToken`.
+
+4. **Using the tokens**:
+   - Include the access token in the Authorization header: `Authorization: Bearer your-access-token`
+   - The refresh token is stored as an HTTP-only cookie or can be sent manually
+
+5. **Refresh token** when access token expires:
+   ```
+   POST /api/v1/auth/refresh-token
+   ```
+   ```json
+   {
+     "refreshToken": "your-refresh-token"
+   }
+   ```
+   (Not needed if using HTTP-only cookies)
+
+6. **Logout**:
+   ```
+   POST /api/v1/auth/logout
+   ```
+   (Requires authentication)
+
+### Multi-Factor Authentication
+
+1. **Setup MFA**:
+   ```
+   POST /api/v1/auth/mfa/setup
+   ```
+   (Requires authentication)
+   
+   Response includes QR code to scan with authenticator app.
+
+2. **Confirm MFA setup**:
+   ```
+   POST /api/v1/auth/mfa/confirm
+   ```
+   ```json
+   {
+     "token": "123456"  // Token from authenticator app
+   }
+   ```
+   (Requires authentication)
+   
+   Response includes backup codes.
+
+3. **Login with MFA**:
+   - Regular login will return `requiresMfa: true` when MFA is enabled
+   - Complete login with:
+   ```
+   POST /api/v1/auth/mfa/verify
+   ```
+   ```json
+   {
+     "userId": "user-id-from-login-response",
+     "token": "123456"  // Token from authenticator app
+   }
+   ```
+
+4. **Login with backup code**:
+   ```
+   POST /api/v1/auth/mfa/verify-backup
+   ```
+   ```json
+   {
+     "userId": "user-id-from-login-response",
+     "backupCode": "backup-code"
+   }
+   ```
+
+### Password Management
+
+1. **Forgot password**:
+   ```
+   POST /api/v1/auth/forgot-password
+   ```
+   ```json
+   {
+     "email": "user@example.com"
+   }
+   ```
+
+2. **Reset password**:
+   ```
+   POST /api/v1/auth/reset-password
+   ```
+   ```json
+   {
+     "token": "reset-token-from-email",
+     "password": "NewSecurePassword123"
+   }
+   ```
+
+3. **Change password** (when logged in):
+   ```
+   POST /api/v1/auth/change-password
+   ```
+   ```json
+   {
+     "currentPassword": "CurrentPassword123",
+     "newPassword": "NewSecurePassword123"
+   }
+   ```
+   (Requires authentication)
+
+### Session Management
+
+1. **Get active sessions**:
+   ```
+   GET /api/v1/auth/sessions
+   ```
+   (Requires authentication)
+
+2. **Terminate a session**:
+   ```
+   DELETE /api/v1/auth/sessions/:sessionId
+   ```
+   (Requires authentication)
 
 ## Environment Variables
 
@@ -103,6 +281,101 @@ make k8s-status
 # Remove deployment
 make k8s-delete
 ```
+
+### Testing Kubernetes Locally
+
+To test the Kubernetes setup in development mode, you have several options:
+
+#### Option 1: Minikube
+
+1. **Install and start Minikube**:
+   ```bash
+   minikube start
+   ```
+
+2. **Build and load the Docker image into Minikube**:
+   ```bash
+   # Point your Docker CLI to Minikube
+   eval $(minikube docker-env)
+   
+   # Build the image
+   make docker-build
+   
+   # Update deployment to use local image
+   # Edit kubernetes/auth-service-deployment.yaml to use imagePullPolicy: Never
+   ```
+
+3. **Apply Kubernetes manifests**:
+   ```bash
+   make k8s-apply
+   ```
+
+4. **Check if it's working**:
+   ```bash
+   kubectl get pods
+   kubectl get services
+   
+   # Access the service
+   minikube service auth-service --url
+   ```
+
+#### Option 2: Kind (Kubernetes IN Docker)
+
+1. **Create a Kind cluster**:
+   ```bash
+   kind create cluster --name auth-cluster
+   ```
+
+2. **Build and load the image**:
+   ```bash
+   docker build -t auth-service:latest .
+   kind load docker-image auth-service:latest --name auth-cluster
+   ```
+
+3. **Update deployment to use this image and apply**:
+   ```bash
+   # Edit kubernetes/auth-service-deployment.yaml to use:
+   # image: auth-service:latest
+   # imagePullPolicy: Never
+   
+   make k8s-apply
+   ```
+
+4. **Check if it's working**:
+   ```bash
+   kubectl get pods
+   kubectl get services
+   ```
+
+#### Option 3: Docker Desktop Kubernetes
+
+If you're using Docker Desktop, you can enable its built-in Kubernetes:
+
+1. **Enable Kubernetes** in Docker Desktop preferences
+
+2. **Build your image**:
+   ```bash
+   make docker-build
+   ```
+
+3. **Apply Kubernetes manifests**:
+   ```bash
+   make k8s-apply
+   ```
+
+4. **Check if it's working**:
+   ```bash
+   kubectl get pods
+   kubectl get services
+   ```
+
+Remember that when testing Kubernetes locally, you'll need to set up port-forwarding to access your service:
+
+```bash
+kubectl port-forward service/auth-service 3000:80
+```
+
+Then you can access it at http://localhost:3000.
 
 ## Testing
 
@@ -183,6 +456,70 @@ The PostgreSQL database includes the following tables:
 - `security_events`: Security audit log
 - `mfa_settings`: Multi-factor authentication settings
 
+## Docker, Docker Compose, and Kubernetes Features
+
+### Docker and Docker Compose Setup
+
+1. **Dockerfile**: A production-ready Docker image configuration that:
+   - Uses Node.js Alpine for minimal image size
+   - Properly handles dependencies installation
+   - Configures security best practices
+
+2. **docker-compose.yml**: A complete development environment with:
+   - Your authentication service
+   - PostgreSQL database with persistent storage
+   - Redis for session storage and rate limiting
+   - Proper networking between services
+   - Environment variable configuration
+
+3. **Database Initialization**:
+   - SQL initialization script to create database tables
+   - Default roles and permissions setup
+   - Indexes for performance optimization
+
+4. **Development Tools**:
+   - `.dockerignore` file to keep images small
+   - `Makefile` for convenient command shortcuts
+
+### Kubernetes Configuration
+
+For production deployment, Kubernetes manifests include:
+
+1. **Deployment**: 
+   - Multiple replicas for high availability
+   - Resource limits and requests
+   - Rolling update strategy
+   - Security context settings
+   - Health probes
+
+2. **Service**:
+   - Internal ClusterIP for secure communication
+   - Proper port configuration
+
+3. **Configuration**:
+   - ConfigMap for non-sensitive configuration
+   - Secret for sensitive data (passwords, tokens)
+   - Environment variable mapping
+
+4. **Autoscaling**:
+   - Horizontal Pod Autoscaler (HPA)
+   - CPU and memory-based scaling
+   - Customized scaling behavior
+
+5. **Health Checks**:
+   - Readiness probe for availability
+   - Liveness probe for self-healing
+   - Detailed health endpoints for monitoring
+
+### Key Benefits
+
+- **Development/Production Parity**: Same environment everywhere
+- **Scalability**: Easily scale with increasing load
+- **High Availability**: Multiple replicas and self-healing
+- **Security**: Proper secrets management
+- **Resource Efficiency**: Appropriate resource allocation
+- **Easy Operations**: Common commands in the Makefile
+
 ## Making Changes
 
 ### Adding New Endpoints
@@ -228,110 +565,3 @@ This project is licensed under the MIT License - see the LICENSE file for detail
 - [Redis](https://redis.io/)
 - [Swagger/OpenAPI](https://swagger.io/)
 - [JWT](https://jwt.io/)
-
-
-
-
-
-
-
-
-
-
-
-Docker, Docker Compose, and Kubernetes Setup Guide
-I've created a comprehensive containerization and orchestration setup for your authentication service. Here's what I've implemented:
-Docker and Docker Compose Setup
-
-Dockerfile: A production-ready Docker image configuration that:
-
-Uses Node.js Alpine for minimal image size
-Properly handles dependencies installation
-Configures security best practices
-
-
-docker-compose.yml: A complete development environment with:
-
-Your authentication service
-PostgreSQL database with persistent storage
-Redis for session storage and rate limiting
-Proper networking between services
-Environment variable configuration
-
-
-Database Initialization:
-
-SQL initialization script to create database tables
-Default roles and permissions setup
-Indexes for performance optimization
-
-
-Development Tools:
-
-.dockerignore file to keep images small
-Makefile for convenient command shortcuts
-
-
-
-Kubernetes Configuration
-For production deployment, I've created Kubernetes manifests:
-
-Deployment:
-
-Multiple replicas for high availability
-Resource limits and requests
-Rolling update strategy
-Security context settings
-Health probes
-
-
-Service:
-
-Internal ClusterIP for secure communication
-Proper port configuration
-
-
-Configuration:
-
-ConfigMap for non-sensitive configuration
-Secret for sensitive data (passwords, tokens)
-Environment variable mapping
-
-
-Autoscaling:
-
-Horizontal Pod Autoscaler (HPA)
-CPU and memory-based scaling
-Customized scaling behavior
-
-
-Health Checks:
-
-Readiness probe for availability
-Liveness probe for self-healing
-Detailed health endpoints for monitoring
-
-
-
-Key Benefits
-
-Development/Production Parity: Same environment everywhere
-Scalability: Easily scale with increasing load
-High Availability: Multiple replicas and self-healing
-Security: Proper secrets management
-Resource Efficiency: Appropriate resource allocation
-Easy Operations: Common commands in the Makefile
-
-Getting Started
-
-For local development:
-```
-    make up
-```
-
-For Kubernetes deployment:
-```
-    make docker-build
-    make docker-push
-    make k8s-apply
-```
