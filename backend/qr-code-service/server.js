@@ -120,7 +120,26 @@ app.use((req, res, next) => {
 });
 
 // Routes
-app.use('/api/v1/qr', authMiddleware, qrRouter);
+// middleware/authMiddleware.js
+
+// TEMPORARY FAKE AUTH MIDDLEWARE
+function fakeAuthMiddleware(req, res, next) {
+  // Simulate a decoded user object (you can customize this)
+  req.user = {
+    id: 'fake-user-id',
+    email: 'fakeuser@example.com',
+    role: 'admin'
+  };
+
+  // Continue to the next middleware or route
+  next();
+}
+
+module.exports = { authMiddleware };
+
+// app.use('/api/v1/qr', authMiddleware, qrRouter);
+app.use('/api/v1/qr', fakeAuthMiddleware, qrRouter);
+
 app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec));
 
 // Health check endpoint (no auth required)

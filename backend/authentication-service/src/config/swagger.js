@@ -1,106 +1,90 @@
-const path = require('path');
-const swaggerJsdoc = require('swagger-jsdoc');
-const YAML = require('yamljs');
-const fs = require('fs');
+/**
+ * Swagger configuration for Authentication Service
+ * Main entry point for Swagger setup
+ */
+const swaggerJsDoc = require('swagger-jsdoc');
+const config = require('./index.js');
+const basicInfo = require('../../docs/basicInfo.js');
+const servers = require('../../docs/servers.js');
+const components = require('../../docs/components.js');
+const tags = require('../../docs/tags.js');
+const paths = require('../../docs/paths.js');
 
-// Define Swagger options
-const swaggerOptions = {
-  definition: {
-    openapi: '3.0.0',
-    info: {
-      title: 'Authentication Service API',
-      version: '1.0.0',
-      description: 'API documentation for the Authentication Service',
-    },
-  },
-  // Path to the API docs
-  apis: [
-    path.resolve(__dirname, '../../docs/swagger.yaml'),
-    path.resolve(__dirname, '../../docs/paths/*.yaml'),
-    path.resolve(__dirname, '../../docs/schemas/*.yaml'),
-    path.resolve(__dirname, '../../docs/security.yaml'),
-    path.resolve(__dirname, '../../docs/parameters.yaml'),
-    path.resolve(__dirname, '../../docs/responses.yaml'),
-    // Include JSDoc routes as well
-    path.resolve(__dirname, '../routes/*.js'),
-    path.resolve(__dirname, '../controllers/*.js'),
-    path.resolve(__dirname, '../models/*.js'),
-  ],
+// Swagger definition object
+const swaggerDefinition = {
+  openapi: '3.0.0',
+  info: basicInfo,
+  servers: servers(config),
+  components: components,
+  paths: paths,
+  tags: tags
+};
+
+// Options for swagger jsdoc
+const options = {
+  definition: swaggerDefinition,
+  apis: ['./routes/*.js'], // Path to the API routes
+  failOnErrors: true // Throw errors if documentation is invalid
 };
 
 // Initialize swagger-jsdoc
-const swaggerSpec = swaggerJsdoc(swaggerOptions);
+const swaggerSpec = swaggerJsDoc(options);
 
-
-// Function to generate and save the full Swagger specification as a file
-const generateSwaggerFile = (outputPath = path.resolve(__dirname, '../../dist/swagger.json')) => {
-  // Ensure directory exists
-  const dir = path.dirname(outputPath);
-  if (!fs.existsSync(dir)) {
-    fs.mkdirSync(dir, { recursive: true });
-  }
-
-  // Write the swagger specification to a file
-  fs.writeFileSync(
-    outputPath,
-    JSON.stringify(swaggerSpec, null, 2)
-  );
-  
-  console.log(`Swagger specification written to ${outputPath}`);
-  
-  // Also generate a YAML version
-  const yamlOutputPath = outputPath.replace('.json', '.yaml');
-  fs.writeFileSync(
-    yamlOutputPath,
-    YAML.stringify(swaggerSpec, 10, 2)
-  );
-  
-  console.log(`Swagger specification written to ${yamlOutputPath}`);
-};
-
-// Validate the Swagger specification
+/**
+ * Validate Swagger documentation for common issues
+ * @returns {boolean} True if validation passes
+ */
 const validateSwaggerSpec = () => {
-  // Basic validation - check for required fields
-  if (!swaggerSpec.openapi) {
-    console.error('Error: Missing OpenAPI version');
-    return false;
-  }
-  
-  if (!swaggerSpec.info || !swaggerSpec.info.title || !swaggerSpec.info.version) {
-    console.error('Error: Missing API info (title or version)');
-    return false;
-  }
-  
-  if (!swaggerSpec.paths || Object.keys(swaggerSpec.paths).length === 0) {
-    console.error('Warning: No API paths defined');
-  }
-  
-  // Check for duplicate operation IDs
-  const operationIds = new Set();
-  let hasDuplicates = false;
-  
-  Object.keys(swaggerSpec.paths).forEach(path => {
-    const pathObj = swaggerSpec.paths[path];
-    Object.keys(pathObj).forEach(method => {
-      if (method !== 'parameters') {  // Skip non-operation properties
-        const operation = pathObj[method];
-        if (operation.operationId) {
-          if (operationIds.has(operation.operationId)) {
-            console.error(`Error: Duplicate operation ID '${operation.operationId}'`);
-            hasDuplicates = true;
-          } else {
-            operationIds.add(operation.operationId);
-          }
+  try {
+    // Basic validation
+    if (!swaggerSpec || !swaggerSpec.paths || Object.keys(swaggerSpec.paths).length === 0) {
+      console.warn('Swagger specification appears empty or has no paths');
+      return false;
+    }
+    
+    // Check for required components
+    if (!swaggerSpec.components || !swaggerSpec.components.schemas) {
+      console.warn('Swagger specification is missing schemas definition');
+      return false;
+    }
+    
+    // Check for common issues
+    const paths = Object.keys(swaggerSpec.paths);
+    for (const path of paths) {
+      if (!path.startsWith('/')) {
+        console.warn(`Path "${path}" does not start with a forward slash`);
+      }
+      
+      const methods = Object.keys(swaggerSpec.paths[path]);
+      for (const method of methods) {
+        const operation = swaggerSpec.paths[path][method];
+        
+        // Check for operation ID
+        if (!operation.operationId) {
+          console.warn(`Operation ID missing for ${method.toUpperCase()} ${path}`);
+        }
+        
+        // Check for tags
+        if (!operation.tags || operation.tags.length === 0) {
+          console.warn(`Tags missing for ${method.toUpperCase()} ${path}`);
+        }
+        
+        // Check for responses
+        if (!operation.responses || Object.keys(operation.responses).length === 0) {
+          console.warn(`Responses missing for ${method.toUpperCase()} ${path}`);
         }
       }
-    });
-  });
-  
-  return !hasDuplicates;
+    }
+    
+    console.log('Swagger specification validation completed');
+    return true;
+  } catch (error) {
+    console.error('Swagger validation error:', error);
+    return false;
+  }
 };
 
 module.exports = {
   swaggerSpec,
-  generateSwaggerFile,
-  validateSwaggerSpec,
+  validateSwaggerSpec
 };

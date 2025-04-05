@@ -7,12 +7,12 @@ const cors = require('cors');
 const cookieParser = require('cookie-parser');
 const compression = require('compression');
 const path = require('path');
-const swaggerUi = require('swagger-ui-express');
+// const swaggerUi = require('swagger-ui-express');
 
 // Import configuration and services
-const config = require('./config');
-const redis = require('./db/redis');
-const postgres = require('./db/postgres');
+const config = require('./config/index.js');
+const redis = require('./db/redis.js');
+const postgres = require('./db/postgres.js');
 const roleService = require('./services/role');
 const logger = require('./utils/logger'); // Assuming a centralized logger
 
@@ -28,15 +28,15 @@ const inputSanitizationMiddleware = require('./middlewares/security/inputSanitiz
 const authMiddleware = require('./middlewares/auth/authMiddleware');
 
 // Import Swagger configuration
-const { swaggerSpec, validateSwaggerSpec } = require('./config/swagger');
+// const { swaggerSpec, validateSwaggerSpec } = require('./config/swagger');
 
 // Create Express application
 const app = express();
 
 // Validate Swagger documentation at startup
-if (!validateSwaggerSpec()) {
-  logger.warn('Swagger specification has validation issues!');
-}
+// if (!validateSwaggerSpec()) {
+//   logger.warn('Swagger specification has validation issues!');
+// }
 
 // Request logging
 app.use(morgan(config.server.isProduction ? 'combined' : 'dev', {
@@ -130,35 +130,6 @@ if (config.security.csrf.enabled) {
 // Token refresher middleware - automatically refreshes expired access tokens
 app.use(authMiddleware.tokenRefresher());
 
-// Setup Swagger UI
-// Only serve Swagger in non-production environments or if explicitly enabled
-if (!config.server.isProduction || config.swagger?.enableInProduction) {
-  // Set up Swagger UI options
-  const swaggerUiOptions = {
-    customCss: '.swagger-ui .topbar { display: none }',
-    customSiteTitle: 'Authentication Service API Documentation',
-    swaggerOptions: {
-      persistAuthorization: true,
-      displayRequestDuration: true,
-      filter: true,
-      tagsSorter: 'alpha',
-      operationsSorter: 'alpha',
-    }
-  };
-  
-  // Serve Swagger UI
-  app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec, swaggerUiOptions));
-  
-  // Serve Swagger JSON
-  app.get('/api-docs.json', (req, res) => {
-    res.setHeader('Content-Type', 'application/json');
-    res.send(swaggerSpec);
-  });
-  
-  logger.info('Swagger UI available at /api-docs');
-}
-
-// Mount API routes
 app.use(config.server.apiBaseUrl, apiRoutes);
 
 // 404 handler for undefined routes

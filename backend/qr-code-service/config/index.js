@@ -1,5 +1,6 @@
 // config.js
 require('dotenv').config();
+const crypto = require('crypto');
 
 const config = {
   NODE_ENV: process.env.NODE_ENV || 'development',
@@ -15,6 +16,7 @@ const config = {
   
   // Security Settings
   QR_SECRET_KEY: process.env.QR_SECRET_KEY,
+  QR_ENCRYPTION_KEY: process.env.QR_ENCRYPTION_KEY || crypto.randomBytes(32).toString('hex'),
   
   // Logging
   LOG_LEVEL: process.env.LOG_LEVEL || 'info',
