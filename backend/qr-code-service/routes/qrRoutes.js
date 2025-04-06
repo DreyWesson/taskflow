@@ -1,7 +1,5 @@
-// routes/qrRoutes.js
 const express = require('express');
-const router = express.Router();
-const qrController = require('../controllers/qrController');
+const { QRController, EventController } = require('../controllers/qrController');
 const { checkRole } = require('../middleware/authMiddleware');
 
 /**
@@ -11,22 +9,39 @@ const { checkRole } = require('../middleware/authMiddleware');
  *   description: QR code generation and validation
  */
 
-// Generate a single QR code
-router.post('/generate', qrController.generateQRCode);
+// Create route handler factory
+const createRoutes = (redisClient) => {
+  const express = require("express");
+  const router = express.Router();
 
-// Validate a QR code
-router.post('/validate', qrController.validateQRCode);
+  // Initialize controllers
+  const qrController = new QRController(redisClient);
+  const eventController = new EventController(redisClient);
 
-// Generate batch QR codes
-router.post('/batch', qrController.generateBatchQRCodes);
+  // QR Code Operations
+  router.post("/generate", qrController.generateQRCode.bind(qrController));
+  router.post("/validate", qrController.validateQRCode.bind(qrController));
+  router.post("/batch", qrController.generateBatchQRCodes.bind(qrController));
+  router.get("/:qrId", qrController.getQRCodeById.bind(qrController));
+  
+  // Fallback Code Operations
+  router.post("/validate/fallback", qrController.validateFallbackCode.bind(qrController));
+  router.get("/fallback/:eventId/:fallbackCode", qrController.getGuestByFallbackCode.bind(qrController));
 
-// Get a specific QR code by ID
-router.get('/:qrId', qrController.getQRCodeById);
+  // QR Type Configuration
+  router.post(
+    "/events/:eventId/configure",
+    eventController.configureQRTypes.bind(eventController)
+  );
+  router.get(
+    "/events/:eventId/types",
+    eventController.getQRTypes.bind(eventController)
+  );
+  router.get(
+    "/events/:eventId/stats",
+    eventController.getEventStats.bind(eventController)
+  );
 
-// Process check-in with a QR code
-router.post('/check-in', checkRole('event-staff'), qrController.processCheckIn);
-
-// Get QR code statistics for an event
-router.get('/event/:eventId/stats', checkRole(['event-owner', 'admin']), qrController.getEventQRStats);
-
-module.exports = router;
+  return router;
+};
+module.exports = createRoutes;

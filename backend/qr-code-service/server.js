@@ -1,4 +1,3 @@
-// server.js
 const express = require('express');
 const cors = require('cors');
 const helmet = require('helmet');
@@ -8,12 +7,13 @@ const swaggerJsdoc = require('swagger-jsdoc');
 const swaggerUi = require('swagger-ui-express');
 const winston = require('winston');
 const morgan = require('morgan');
-const { createClient } = require('redis');
+// const { createClient } = require('redis');
 const config = require('./config');
-const qrRouter = require('./routes/qrRoutes');
+const createQrRoutes = require('./routes/qrRoutes');
 const { errorHandler } = require('./middleware/errorMiddleware');
 const { authMiddleware } = require('./middleware/authMiddleware');
 const { getHealth } = require('./controllers/healthController');
+const Redis = require('ioredis');
 
 // Initialize logger
 const logger = winston.createLogger({
@@ -36,18 +36,15 @@ const logger = winston.createLogger({
 });
 
 // Initialize Redis client
-const redisClient = createClient({
-  url: config.REDIS_URL
+const redisClient = new Redis(config.REDIS_URL);
+
+redisClient.on('connect', () => {
+  logger.info('Redis client connected');
 });
 
-(async () => {
-  try {
-    await redisClient.connect();
-    logger.info('Redis client connected');
-  } catch (err) {
-    logger.error('Redis connection error:', err);
-  }
-})();
+redisClient.on('error', (err) => {
+  logger.error('Redis connection error:', err);
+});
 
 // Initialize Express app
 const app = express();
@@ -98,7 +95,7 @@ const swaggerOptions = {
       },
     ],
   },
-  apis: ['./routes/*.js', './models/*.js', './controllers/*.js'],
+  apis: ['./routes/*.js', './models/*.js', './controllers/*.js', './docs/swagger-docs.js'],
 };
 
 const swaggerSpec = swaggerJsdoc(swaggerOptions);
@@ -121,7 +118,6 @@ app.use((req, res, next) => {
 
 // Routes
 // middleware/authMiddleware.js
-
 // TEMPORARY FAKE AUTH MIDDLEWARE
 function fakeAuthMiddleware(req, res, next) {
   // Simulate a decoded user object (you can customize this)
@@ -130,16 +126,12 @@ function fakeAuthMiddleware(req, res, next) {
     email: 'fakeuser@example.com',
     role: 'admin'
   };
-
   // Continue to the next middleware or route
   next();
 }
 
-module.exports = { authMiddleware };
-
-// app.use('/api/v1/qr', authMiddleware, qrRouter);
-app.use('/api/v1/qr', fakeAuthMiddleware, qrRouter);
-
+// Use the QR routes with the Redis client
+app.use('/api/v1/qr', fakeAuthMiddleware, createQrRoutes(redisClient));
 app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec));
 
 // Health check endpoint (no auth required)
