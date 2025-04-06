@@ -23,58 +23,140 @@ const config = require("../config");
 const NodeCache = require('node-cache'); // Add this to your dependencies
 
 class QRController {
+  // constructor(redisClient) {
+  //   this.redis = redisClient;
+    
+  //   // In-memory cache for ultra-hot data (30 sec TTL default)
+  //   this.memCache = new NodeCache({ stdTTL: 30, checkperiod: 60 });
+    
+  //   // QR code generation cache (5 min TTL)
+  //   this.qrImageCache = new NodeCache({ stdTTL: 300, checkperiod: 120 });
+    
+  //   // Add debug command logging
+  //   const originalPipeline = this.redis.pipeline;
+  //   this.redis.pipeline = function () {
+  //     const pipeline = originalPipeline.apply(this, arguments);
+
+  //     // Wrap the exec method to log commands
+  //     const originalExec = pipeline.exec;
+  //     pipeline.exec = async function () {
+  //       // Safely log commands with null checks
+  //       if (pipeline && pipeline.queue) {
+  //         console.log(
+  //           "Executing pipeline commands:",
+  //           pipeline.queue.map((cmd) => ({
+  //             command: cmd.command,
+  //             args: cmd.args,
+  //           }))
+  //         );
+  //       } else {
+  //         console.log("Executing pipeline commands: queue not available");
+  //       }
+
+  //       try {
+  //         const results = await originalExec.apply(this, arguments);
+  //         return results;
+  //       } catch (error) {
+  //         console.error("Pipeline execution error:", error);
+
+  //         // Safely log failed commands with null checks
+  //         if (pipeline && pipeline.queue) {
+  //           console.error(
+  //             "Failed commands:",
+  //             pipeline.queue.map((cmd) => ({
+  //               command: cmd.command,
+  //               args: cmd.args,
+  //             }))
+  //           );
+  //         } else {
+  //           console.error("Failed commands: queue not available");
+  //         }
+
+  //         throw error;
+  //       }
+  //     };
+
+  //     return pipeline;
+  //   };
+
+  //   // Ensure encryption key exists
+  //   if (!config.QR_ENCRYPTION_KEY) {
+  //     console.warn(
+  //       "QR_ENCRYPTION_KEY not set in config, generating temporary key"
+  //     );
+  //     this.masterKey = crypto.randomBytes(32).toString("hex");
+  //   } else {
+  //     this.masterKey = config.QR_ENCRYPTION_KEY;
+  //   }
+  // }
   constructor(redisClient) {
     this.redis = redisClient;
     
     // In-memory cache for ultra-hot data (30 sec TTL default)
-    this.memCache = new NodeCache({ stdTTL: 30, checkperiod: 60 });
+    this.memCache = new NodeCache({ 
+      stdTTL: 30, 
+      checkperiod: 60,
+      maxKeys: 5000 // Add maximum keys limit to prevent unbounded growth
+    });
     
     // QR code generation cache (5 min TTL)
-    this.qrImageCache = new NodeCache({ stdTTL: 300, checkperiod: 120 });
+    this.qrImageCache = new NodeCache({ 
+      stdTTL: 300, 
+      checkperiod: 120,
+      maxKeys: 1000 // Add maximum keys limit
+    });
     
-    // Add debug command logging
+    // Add debug command logging with proper safeguards
     const originalPipeline = this.redis.pipeline;
     this.redis.pipeline = function () {
       const pipeline = originalPipeline.apply(this, arguments);
+      
+      // Skip patching if pipeline is not an object
+      if (!pipeline || typeof pipeline !== 'object') {
+        console.warn("Failed to create Redis pipeline, returning original");
+        return pipeline;
+      }
 
       // Wrap the exec method to log commands
       const originalExec = pipeline.exec;
-      pipeline.exec = async function () {
-        // Safely log commands with null checks
-        if (pipeline && pipeline.queue) {
-          console.log(
-            "Executing pipeline commands:",
-            pipeline.queue.map((cmd) => ({
-              command: cmd.command,
-              args: cmd.args,
-            }))
-          );
-        } else {
-          console.log("Executing pipeline commands: queue not available");
-        }
-
-        try {
-          const results = await originalExec.apply(this, arguments);
-          return results;
-        } catch (error) {
-          console.error("Pipeline execution error:", error);
-
-          // Safely log failed commands with null checks
-          if (pipeline && pipeline.queue) {
-            console.error(
-              "Failed commands:",
+      if (typeof originalExec === 'function') {
+        pipeline.exec = async function () {
+          // Safely log commands with null checks
+          if (pipeline && pipeline.queue && Array.isArray(pipeline.queue)) {
+            console.log(
+              "Executing pipeline commands:",
               pipeline.queue.map((cmd) => ({
                 command: cmd.command,
                 args: cmd.args,
               }))
             );
           } else {
-            console.error("Failed commands: queue not available");
+            console.log("Executing pipeline with unavailable queue structure");
           }
 
-          throw error;
-        }
-      };
+          try {
+            const results = await originalExec.apply(this, arguments);
+            return results;
+          } catch (error) {
+            console.error("Pipeline execution error:", error);
+
+            // Safely log failed commands with null checks
+            if (pipeline && pipeline.queue && Array.isArray(pipeline.queue)) {
+              console.error(
+                "Failed commands:",
+                pipeline.queue.map((cmd) => ({
+                  command: cmd.command,
+                  args: cmd.args,
+                }))
+              );
+            } else {
+              console.error("Failed commands: queue not available");
+            }
+
+            throw error;
+          }
+        };
+      }
 
       return pipeline;
     };
@@ -94,6 +176,189 @@ class QRController {
    * Generate QR Code with Fallback Code
    * Updated with performance optimizations
    */
+  // async generateQRCode(req, res, next) {
+  //   try {
+  //     const { eventId, guestId, qrType, coupleName, baseUrl, customOptions } =
+  //       req.body;
+
+  //     if (!eventId) {
+  //       throw new ApiError(400, "Event ID is required");
+  //     }
+
+  //     // Get event-specific config with Redis caching
+  //     const eventConfig = await this.getEventConfig(eventId);
+
+  //     // Make sure we have a valid array of QR types
+  //     let qrTypes;
+  //     if (
+  //       eventConfig &&
+  //       eventConfig.qrTypes &&
+  //       Array.isArray(eventConfig.qrTypes)
+  //     ) {
+  //       qrTypes = eventConfig.qrTypes;
+  //     } else if (DEFAULT_QR_TYPES) {
+  //       // Convert the object to an array of values
+  //       qrTypes = Object.values(DEFAULT_QR_TYPES);
+  //     } else {
+  //       // Fallback to an empty array if everything fails
+  //       qrTypes = [];
+  //       console.error("No QR types available!");
+  //     }
+
+  //     // Validate if specific type requested
+  //     if (
+  //       qrType &&
+  //       qrTypes.length > 0 &&
+  //       !qrTypes.some((t) => t && t.name === qrType)
+  //     ) {
+  //       const availableTypes = qrTypes
+  //         .filter((t) => t && t.name)
+  //         .map((t) => t.name)
+  //         .join(", ");
+  //       throw new ApiError(
+  //         400,
+  //         `Invalid QR type '${qrType}'. Available: ${availableTypes || "none"}`
+  //       );
+  //     }
+
+  //     const qrId = uuidv4();
+
+  //     // Create base payload
+  //     const payload = {
+  //       qrId,
+  //       eventId,
+  //       isUniversal: !qrType,
+  //       ...(qrType && { qrType }),
+  //       ...(guestId && { guestId }),
+  //       timestamp: Date.now(),
+  //     };
+
+  //     // Initialize status tracking
+  //     const status = {};
+
+  //     // Process QR types and their expiration settings
+  //     if (qrTypes && qrTypes.length > 0) {
+  //       for (const type of qrTypes) {
+  //         if (!type || !type.name) continue;
+
+  //         let expirySeconds = null;
+
+  //         if (type.expiresAfter) {
+  //           expirySeconds = parseDuration(type.expiresAfter);
+  //         }
+
+  //         status[type.name] = {
+  //           used: false,
+  //           usedCount: 0,
+  //           ...(expirySeconds && {
+  //             expiresAt: new Date(
+  //               Date.now() + expirySeconds * 1000
+  //             ).toISOString(),
+  //           }),
+  //         };
+  //       }
+  //     } else {
+  //       // If no QR types, at least create a default status
+  //       status["default"] = {
+  //         used: false,
+  //         usedCount: 0,
+  //       };
+  //     }
+
+  //     // Create URL if needed for redirect actions
+  //     let url;
+  //     if (qrTypes && qrTypes.length > 0 && (qrType === "rsvp" || !qrType)) {
+  //       const typeConfig =
+  //         qrTypes.find((t) => t && t.name === "rsvp") || qrTypes[0];
+  //       if (
+  //         typeConfig &&
+  //         typeConfig.action === QR_ACTIONS.REDIRECT &&
+  //         typeConfig.redirectUrl
+  //       ) {
+  //         url = `${
+  //           baseUrl || `https://${coupleName || eventId}.oporify.com`
+  //         }${this.interpolateUrl(typeConfig.redirectUrl, { guestId })}`;
+  //       }
+  //     }
+
+  //     // Generate QR image and fallback code in parallel for performance
+  //     const [fallbackCode, securePayload] = await Promise.all([
+  //       this.generateFallbackCode(qrId, guestId, eventId),
+  //       this.createSecurePayload(payload, eventId)
+  //     ]);
+
+  //     // Create full QR data object
+  //     const qrData = {
+  //       ...payload,
+  //       status,
+  //       url,
+  //       fallbackCode,
+  //       createdAt: new Date().toISOString(),
+  //     };
+
+  //     // Find longest expiry for storage
+  //     const longestExpiry =
+  //       qrTypes && qrTypes.length > 0 ? this.findLongestExpiry(qrTypes) : null;
+
+  //     // Generate the QR code image with caching
+  //     const qrCodeData = await this.generateQRImage(securePayload, customOptions);
+      
+  //     // Use pipeline for all Redis operations
+  //     const pipeline = this.redis.pipeline();
+
+  //     // Store main QR data with optional TTL
+  //     if (longestExpiry) {
+  //       pipeline.set(`qr:${qrId}`, JSON.stringify(qrData), "EX", longestExpiry);
+  //     } else {
+  //       pipeline.set(`qr:${qrId}`, JSON.stringify(qrData));
+  //     }
+
+  //     // Add to event indices
+  //     pipeline.sadd(`event:${eventId}:qrcodes`, qrId);
+
+  //     // Add to guest index if guest-specific
+  //     if (guestId) {
+  //       pipeline.sadd(`event:${eventId}:guest:${guestId}:qrcodes`, qrId);
+  //       pipeline.sadd(`guest:${guestId}:qrcodes`, qrId);
+  //     }
+
+  //     // Log generation
+  //     pipeline.hincrby(`event:${eventId}:stats`, "qrCodesGenerated", 1);
+
+  //     // Execute all Redis commands in a single round-trip
+  //     await pipeline.exec();
+
+  //     // Prepare available actions from QR types
+  //     let availableActions = [];
+  //     if (qrTypes && Array.isArray(qrTypes)) {
+  //       availableActions = qrTypes
+  //         .filter((t) => t && t.name)
+  //         .map((t) => ({
+  //           name: t.name,
+  //           description: t.description || "",
+  //           ...(t.maxUses !== undefined &&
+  //             t.maxUses !== null && { maxUses: t.maxUses }),
+  //         }));
+  //     }
+
+  //     // Return response with fallback code
+  //     res.status(200).json({
+  //       qrId,
+  //       eventId,
+  //       qrType: qrType || "universal",
+  //       ...(guestId && { guestId }),
+  //       qrCodeData,
+  //       fallbackCode,
+  //       availableActions,
+  //       expiresAt: longestExpiry
+  //         ? new Date(Date.now() + longestExpiry * 1000).toISOString()
+  //         : null,
+  //     });
+  //   } catch (error) {
+  //     console.error("Error in generateQRCode:", error);
+  //     next(error);
+  //   }
+  // }
   async generateQRCode(req, res, next) {
     try {
       const { eventId, guestId, qrType, coupleName, baseUrl, customOptions } =
@@ -221,6 +486,11 @@ class QRController {
       // Generate the QR code image with caching
       const qrCodeData = await this.generateQRImage(securePayload, customOptions);
       
+      // Check if Redis connection is valid before creating pipeline
+      if (!this.redis || typeof this.redis.pipeline !== 'function') {
+        throw new ApiError(500, "Redis connection is invalid");
+      }
+      
       // Use pipeline for all Redis operations
       const pipeline = this.redis.pipeline();
 
@@ -282,6 +552,74 @@ class QRController {
    * Generate a short, unique fallback code for a QR code
    * Optimized version with pipelining
    */
+  // async generateFallbackCode(qrId, guestId, eventId) {
+  //   // Characters to use (excluding similar-looking ones like 0/O, 1/I, etc.)
+  //   const CHARS = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
+    
+  //   // Create a hash of the inputs
+  //   const input = `${qrId}:${guestId || ''}:${eventId}:${this.masterKey.substring(0, 8)}`;
+  //   const hash = crypto
+  //     .createHash('sha256')
+  //     .update(input)
+  //     .digest('hex');
+    
+  //   // Use first 4 bytes (8 hex chars) of hash to create a 6-character code
+  //   // This gives us 4 bytes = 32 bits of entropy
+  //   const hexValue = hash.substring(0, 8);
+  //   const decValue = parseInt(hexValue, 16);
+    
+  //   // Convert to our character set (base-32 encoding with chosen characters)
+  //   let code = '';
+  //   let value = decValue;
+  //   const base = CHARS.length;
+    
+  //   // Generate 6 characters
+  //   for (let i = 0; i < 6; i++) {
+  //     const index = value % base;
+  //     code = CHARS[index] + code;
+  //     value = Math.floor(value / base);
+  //   }
+    
+  //   // Format as XXX-XXX for readability
+  //   const formattedCode = `${code.substring(0, 3)}-${code.substring(3, 6)}`;
+    
+  //   // Create a pipeline for checking operations
+  //   const checkPipeline = this.redis.pipeline();
+    
+  //   // Check if code exists first
+  //   checkPipeline.sismember(`event:${eventId}:fallback_codes`, formattedCode);
+    
+  //   // Get QR TTL for expiry matching
+  //   checkPipeline.ttl(`qr:${qrId}`);
+    
+  //   // Execute checks in one round-trip
+  //   const [codeExistsResult, ttlResult] = await checkPipeline.exec();
+  //   const codeExists = codeExistsResult[1] === 1;
+  //   const ttl = ttlResult[1] > 0 ? ttlResult[1] : null;
+    
+  //   if (codeExists) {
+  //     // Very unlikely collision - add a character and try again
+  //     return this.generateFallbackCode(qrId + '1', guestId, eventId);
+  //   }
+    
+  //   // Now perform all storage operations in a single pipeline
+  //   const storePipeline = this.redis.pipeline();
+    
+  //   // Store the code in a set for the event (for uniqueness checking)
+  //   storePipeline.sadd(`event:${eventId}:fallback_codes`, formattedCode);
+    
+  //   // Create a mapping between the code and the QR ID with expiry if available
+  //   if (ttl) {
+  //     storePipeline.set(`fallback:${eventId}:${formattedCode}`, qrId, 'EX', ttl);
+  //   } else {
+  //     storePipeline.set(`fallback:${eventId}:${formattedCode}`, qrId);
+  //   }
+    
+  //   // Execute storage operations in one round-trip
+  //   await storePipeline.exec();
+    
+  //   return formattedCode;
+  // }
   async generateFallbackCode(qrId, guestId, eventId) {
     // Characters to use (excluding similar-looking ones like 0/O, 1/I, etc.)
     const CHARS = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
@@ -313,48 +651,197 @@ class QRController {
     // Format as XXX-XXX for readability
     const formattedCode = `${code.substring(0, 3)}-${code.substring(3, 6)}`;
     
-    // Create a pipeline for checking operations
-    const checkPipeline = this.redis.pipeline();
-    
-    // Check if code exists first
-    checkPipeline.sismember(`event:${eventId}:fallback_codes`, formattedCode);
-    
-    // Get QR TTL for expiry matching
-    checkPipeline.ttl(`qr:${qrId}`);
-    
-    // Execute checks in one round-trip
-    const [codeExistsResult, ttlResult] = await checkPipeline.exec();
-    const codeExists = codeExistsResult[1] === 1;
-    const ttl = ttlResult[1] > 0 ? ttlResult[1] : null;
-    
-    if (codeExists) {
-      // Very unlikely collision - add a character and try again
-      return this.generateFallbackCode(qrId + '1', guestId, eventId);
+    try {
+      // Create a pipeline for checking operations
+      const checkPipeline = this.redis.pipeline();
+      
+      // Check if code exists first
+      checkPipeline.sismember(`event:${eventId}:fallback_codes`, formattedCode);
+      
+      // Get QR TTL for expiry matching
+      checkPipeline.ttl(`qr:${qrId}`);
+      
+      // Execute checks in one round-trip
+      const results = await checkPipeline.exec();
+      
+      if (!results || !Array.isArray(results) || results.length < 2) {
+        throw new Error("Invalid pipeline results");
+      }
+      
+      const codeExistsResult = results[0];
+      const ttlResult = results[1];
+      
+      if (!codeExistsResult || !ttlResult || 
+          !Array.isArray(codeExistsResult) || !Array.isArray(ttlResult)) {
+        throw new Error("Malformed pipeline results");
+      }
+      
+      const codeExists = codeExistsResult[1] === 1;
+      const ttl = ttlResult[1] > 0 ? ttlResult[1] : null;
+      
+      if (codeExists) {
+        // Very unlikely collision - add a character and try again
+        return this.generateFallbackCode(qrId + '1', guestId, eventId);
+      }
+      
+      // Now perform all storage operations in a single pipeline
+      const storePipeline = this.redis.pipeline();
+      
+      // Store the code in a set for the event (for uniqueness checking)
+      storePipeline.sadd(`event:${eventId}:fallback_codes`, formattedCode);
+      
+      // Create a mapping between the code and the QR ID with expiry if available
+      if (ttl) {
+        storePipeline.set(`fallback:${eventId}:${formattedCode}`, qrId, 'EX', ttl);
+      } else {
+        storePipeline.set(`fallback:${eventId}:${formattedCode}`, qrId);
+      }
+      
+      // Execute storage operations in one round-trip
+      await storePipeline.exec();
+      
+      return formattedCode;
+    } catch (error) {
+      console.error("Error generating fallback code:", error);
+      // Fallback to just using the formatted code without checking or storing
+      return formattedCode;
     }
-    
-    // Now perform all storage operations in a single pipeline
-    const storePipeline = this.redis.pipeline();
-    
-    // Store the code in a set for the event (for uniqueness checking)
-    storePipeline.sadd(`event:${eventId}:fallback_codes`, formattedCode);
-    
-    // Create a mapping between the code and the QR ID with expiry if available
-    if (ttl) {
-      storePipeline.set(`fallback:${eventId}:${formattedCode}`, qrId, 'EX', ttl);
-    } else {
-      storePipeline.set(`fallback:${eventId}:${formattedCode}`, qrId);
-    }
-    
-    // Execute storage operations in one round-trip
-    await storePipeline.exec();
-    
-    return formattedCode;
   }
 
   /**
    * Validate a fallback code and perform the same action as scanning the QR code
    * Optimized with pipelining
    */
+  // async validateFallbackCode(req, res, next) {
+  //   try {
+  //     const { eventId, fallbackCode, intendedAction, locationId } = req.body;
+      
+  //     if (!eventId || !fallbackCode) {
+  //       throw new ApiError(400, 'Event ID and fallback code are required');
+  //     }
+      
+  //     // Remove any spaces or dashes for flexibility in input
+  //     const cleanCode = fallbackCode.replace(/[-\s]/g, '').toUpperCase();
+      
+  //     // Re-add the dash for lookup
+  //     const formattedCode = `${cleanCode.substring(0, 3)}-${cleanCode.substring(3, 6)}`;
+      
+  //     // Apply rate limiting
+  //     if (!(await this.checkRateLimit('validate_fallback', req.ip))) {
+  //       throw new ApiError(429, 'Rate limit exceeded. Try again later.');
+  //     }
+      
+  //     // Start a pipeline for initial lookups
+  //     const lookupPipeline = this.redis.pipeline();
+      
+  //     // Look up the QR ID associated with this fallback code
+  //     lookupPipeline.get(`fallback:${eventId}:${formattedCode}`);
+      
+  //     // Execute initial lookup
+  //     const [qrIdResult] = await lookupPipeline.exec();
+  //     const qrId = qrIdResult[1];
+      
+  //     if (!qrId) {
+  //       throw new ApiError(404, 'Invalid or expired fallback code');
+  //     }
+      
+  //     // Check cache for QR data first
+  //     const cacheKey = `cache:qr:${qrId}`;
+  //     let qrData;
+      
+  //     // Try in-memory cache first
+  //     const memCacheKey = `qr:${qrId}`;
+  //     if (this.memCache.has(memCacheKey)) {
+  //       qrData = this.memCache.get(memCacheKey);
+  //     } else {
+  //       // Try Redis cache
+  //       const cachedData = await this.redis.get(cacheKey);
+  //       if (cachedData) {
+  //         qrData = JSON.parse(cachedData);
+  //         // Warm the memory cache
+  //         this.memCache.set(memCacheKey, qrData);
+  //       } else {
+  //         // Fetch from main storage
+  //         const storedData = await this.redis.get(`qr:${qrId}`);
+  //         if (!storedData) {
+  //           throw new ApiError(404, 'QR code not found or expired');
+  //         }
+  //         qrData = JSON.parse(storedData);
+          
+  //         // Update both caches
+  //         this.memCache.set(memCacheKey, qrData);
+  //         await this.redis.set(cacheKey, storedData, "EX", 5);
+  //       }
+  //     }
+      
+  //     const { guestId } = qrData;
+      
+  //     // Get event config for action validation
+  //     const eventConfig = await this.getEventConfig(eventId);
+  //     const qrTypes = eventConfig.qrTypes || Object.values(DEFAULT_QR_TYPES);
+      
+  //     // Determine which action to take
+  //     let processedAction = intendedAction;
+      
+  //     // If no action specified, determine based on context
+  //     if (!processedAction) {
+  //       processedAction = this.determineDefaultAction(qrData, qrTypes);
+  //     }
+  //     // Check for auto-fallback (e.g., check-in → attendance)
+  //     else {
+  //       processedAction = this.determineFallbackAction(processedAction, qrData, qrTypes);
+  //     }
+      
+  //     // Get the configuration for this action
+  //     const actionConfig = qrTypes.find(t => t.name === processedAction);
+  //     if (!actionConfig) {
+  //       throw new ApiError(400, `Invalid action: ${processedAction}`);
+  //     }
+      
+  //     // Validate if action is allowed
+  //     this.validateAction(processedAction, actionConfig, qrData);
+      
+  //     // Update QR status
+  //     const [qrUpdateErr, updatedData] = await this.updateQRStatus(
+  //       qrId,
+  //       qrData,
+  //       processedAction,
+  //       actionConfig
+  //     );
+      
+  //     if (qrUpdateErr) {
+  //       throw new ApiError(500, 'Failed to update status');
+  //     }
+      
+  //     // Record analytics and execute action in parallel for performance
+  //     const [result] = await Promise.all([
+  //       this.executeQRAction(processedAction, actionConfig, {
+  //         qrId,
+  //         eventId,
+  //         guestId,
+  //         locationId,
+  //       }),
+  //       this.recordAnalytics(eventId, guestId, processedAction, locationId)
+  //     ]);
+      
+  //     // Update both caches
+  //     this.memCache.set(memCacheKey, updatedData);
+  //     await this.redis.set(cacheKey, JSON.stringify(updatedData), 'EX', 5);
+      
+  //     // Return success response with guest info
+  //     res.status(200).json({
+  //       success: true,
+  //       action: processedAction,
+  //       qrId,
+  //       guestId,
+  //       fallbackCode: formattedCode,
+  //       timestamp: new Date().toISOString(),
+  //       ...result,
+  //     });
+  //   } catch (error) {
+  //     next(error);
+  //   }
+  // }
   async validateFallbackCode(req, res, next) {
     try {
       const { eventId, fallbackCode, intendedAction, locationId } = req.body;
@@ -1163,279 +1650,602 @@ throw new Error(`QR code generation failed: ${error.message}`);
 * Create a secure, encrypted payload for QR codes
 * With caching for event keys
 */
+// async createSecurePayload(payload, eventId) {
+// // Get event encryption key with memory caching
+// const eventKeyCacheKey = `eventKey:${eventId}`;
+// let eventKey;
+
+// if (this.memCache.has(eventKeyCacheKey)) {
+// eventKey = this.memCache.get(eventKeyCacheKey);
+// } else {
+// eventKey = await this.getEventEncryptionKey(eventId);
+// // Cache for 5 minutes
+// this.memCache.set(eventKeyCacheKey, eventKey, 300);
+// }
+
+// // Add timestamp, nonce, and version for security
+// const enhancedPayload = {
+// ...payload,
+// nonce: crypto.randomBytes(8).toString("hex"),
+// version: "1.0",
+// };
+
+// // Create a signature
+// const signature = crypto
+// .createHmac("sha256", this.masterKey)
+// .update(JSON.stringify(enhancedPayload))
+// .digest("hex");
+
+// // Create the signed payload
+// const signedPayload = {
+// data: enhancedPayload,
+// signature,
+// };
+
+// // Encrypt the data
+// const encrypted = this.encryptData(signedPayload, eventKey);
+
+// // Return the final payload
+// return JSON.stringify({
+// v: "1", // Version
+// d: encrypted, // Encrypted data
+// i: payload.qrId, // QR ID for lookups
+// });
+// }
 async createSecurePayload(payload, eventId) {
-// Get event encryption key with memory caching
-const eventKeyCacheKey = `eventKey:${eventId}`;
-let eventKey;
+  // Get event encryption key with memory caching
+  const eventKeyCacheKey = `eventKey:${eventId}`;
+  let eventKey;
 
-if (this.memCache.has(eventKeyCacheKey)) {
-eventKey = this.memCache.get(eventKeyCacheKey);
-} else {
-eventKey = await this.getEventEncryptionKey(eventId);
-// Cache for 5 minutes
-this.memCache.set(eventKeyCacheKey, eventKey, 300);
-}
+  if (this.memCache.has(eventKeyCacheKey)) {
+    eventKey = this.memCache.get(eventKeyCacheKey);
+  } else {
+    eventKey = await this.getEventEncryptionKey(eventId);
+    // Cache for 5 minutes
+    this.memCache.set(eventKeyCacheKey, eventKey, 300);
+  }
 
-// Add timestamp, nonce, and version for security
-const enhancedPayload = {
-...payload,
-nonce: crypto.randomBytes(8).toString("hex"),
-version: "1.0",
-};
+  // Ensure the key is exactly 32 bytes (required for AES-256)
+  if (eventKey.length < 32) {
+    // Pad the key if needed
+    eventKey = eventKey.padEnd(32, '0');
+  } else if (eventKey.length > 32) {
+    // Or truncate it
+    eventKey = eventKey.substring(0, 32);
+  }
 
-// Create a signature
-const signature = crypto
-.createHmac("sha256", this.masterKey)
-.update(JSON.stringify(enhancedPayload))
-.digest("hex");
+  // Add timestamp, nonce, and version for security
+  const enhancedPayload = {
+    ...payload,
+    nonce: crypto.randomBytes(8).toString("hex"),
+    version: "1.0",
+  };
 
-// Create the signed payload
-const signedPayload = {
-data: enhancedPayload,
-signature,
-};
+  // Create a signature
+  const signature = crypto
+    .createHmac("sha256", this.masterKey)
+    .update(JSON.stringify(enhancedPayload))
+    .digest("hex");
 
-// Encrypt the data
-const encrypted = this.encryptData(signedPayload, eventKey);
+  // Create the signed payload
+  const signedPayload = {
+    data: enhancedPayload,
+    signature,
+  };
 
-// Return the final payload
-return JSON.stringify({
-v: "1", // Version
-d: encrypted, // Encrypted data
-i: payload.qrId, // QR ID for lookups
-});
+  // Encrypt the data
+  const encrypted = this.encryptData(signedPayload, eventKey);
+
+  // Return the final payload
+  return JSON.stringify({
+    v: "1", // Version
+    d: encrypted, // Encrypted data
+    i: payload.qrId, // QR ID for lookups
+  });
 }
 
 /**
 * Decrypt and verify a QR payload
 * Optimized with in-memory caching
 */
-async decryptQRPayload(qrPayload) {
-try {
-// Parse the QR payload
-let parsedPayload;
-try {
-parsedPayload = JSON.parse(qrPayload);
-} catch (error) {
-console.error("JSON parse error:", error);
-throw new ApiError(400, "Invalid QR payload format: " + error.message);
-}
+// async decryptQRPayload(qrPayload) {
+// try {
+// // Parse the QR payload
+// let parsedPayload;
+// try {
+// parsedPayload = JSON.parse(qrPayload);
+// } catch (error) {
+// console.error("JSON parse error:", error);
+// throw new ApiError(400, "Invalid QR payload format: " + error.message);
+// }
 
-// Validate format
-if (!parsedPayload.v || !parsedPayload.d || !parsedPayload.i) {
-throw new ApiError(
-  400,
-  "Invalid QR payload structure: missing required fields"
-);
-}
+// // Validate format
+// if (!parsedPayload.v || !parsedPayload.d || !parsedPayload.i) {
+// throw new ApiError(
+//   400,
+//   "Invalid QR payload structure: missing required fields"
+// );
+// }
 
-// Get the QR data to find the event ID
-const qrId = parsedPayload.i;
+// // Get the QR data to find the event ID
+// const qrId = parsedPayload.i;
 
-// Try in-memory cache first
-const memCacheKey = `qr:${qrId}`;
-let qrDataObj;
+// // Try in-memory cache first
+// const memCacheKey = `qr:${qrId}`;
+// let qrDataObj;
 
-if (this.memCache.has(memCacheKey)) {
-qrDataObj = this.memCache.get(memCacheKey);
-} else {
-// Check Redis cache
-const cacheKey = `cache:qr:${qrId}`;
-const cachedData = await this.redis.get(cacheKey);
+// if (this.memCache.has(memCacheKey)) {
+// qrDataObj = this.memCache.get(memCacheKey);
+// } else {
+// // Check Redis cache
+// const cacheKey = `cache:qr:${qrId}`;
+// const cachedData = await this.redis.get(cacheKey);
 
-if (cachedData) {
-  qrDataObj = JSON.parse(cachedData);
-  this.memCache.set(memCacheKey, qrDataObj);
-} else {
-  // Get from main storage
-  const qrData = await this.redis.get(`qr:${qrId}`);
+// if (cachedData) {
+//   qrDataObj = JSON.parse(cachedData);
+//   this.memCache.set(memCacheKey, qrDataObj);
+// } else {
+//   // Get from main storage
+//   const qrData = await this.redis.get(`qr:${qrId}`);
   
-  if (!qrData) {
-    throw new ApiError(404, "QR code not found or expired");
-  }
+//   if (!qrData) {
+//     throw new ApiError(404, "QR code not found or expired");
+//   }
   
-  try {
-    qrDataObj = JSON.parse(qrData);
+//   try {
+//     qrDataObj = JSON.parse(qrData);
     
-    // Update both caches
-    this.memCache.set(memCacheKey, qrDataObj);
-    await this.redis.set(cacheKey, qrData, "EX", 5);
+//     // Update both caches
+//     this.memCache.set(memCacheKey, qrDataObj);
+//     await this.redis.set(cacheKey, qrData, "EX", 5);
+//   } catch (error) {
+//     console.error("Error parsing QR data from Redis:", error);
+//     throw new ApiError(500, "Internal server error: corrupted QR data");
+//   }
+// }
+// }
+
+// const { eventId } = qrDataObj;
+// if (!eventId) {
+// throw new ApiError(500, "Invalid QR data: missing event ID");
+// }
+
+// // Get event encryption key with memory caching
+// const eventKeyCacheKey = `eventKey:${eventId}`;
+// let eventKey;
+
+// if (this.memCache.has(eventKeyCacheKey)) {
+// eventKey = this.memCache.get(eventKeyCacheKey);
+// } else {
+// eventKey = await this.getEventEncryptionKey(eventId);
+// // Cache the key
+// this.memCache.set(eventKeyCacheKey, eventKey, 300);
+// }
+
+// if (!eventKey) {
+// throw new ApiError(500, "Could not retrieve encryption key for event");
+// }
+
+// // Decrypt the data
+// let decrypted;
+// try {
+// decrypted = this.decryptData(parsedPayload.d, eventKey);
+// } catch (error) {
+// console.error("Decryption error:", error);
+// throw new ApiError(
+//   401,
+//   "QR payload decryption failed: " + error.message
+// );
+// }
+
+// // Verify signature
+// const { data, signature } = decrypted;
+// if (!data || !signature) {
+// throw new ApiError(401, "Invalid decrypted data structure");
+// }
+
+// try {
+// const expectedSignature = crypto
+//   .createHmac("sha256", this.masterKey)
+//   .update(JSON.stringify(data))
+//   .digest("hex");
+
+// if (signature !== expectedSignature) {
+//   throw new ApiError(401, "Invalid QR code signature");
+// }
+// } catch (error) {
+// if (error instanceof ApiError) {
+//   throw error;
+// }
+// throw new ApiError(
+//   401,
+//   "Signature verification failed: " + error.message
+// );
+// }
+
+// return data;
+// } catch (error) {
+// if (error instanceof ApiError) {
+// throw error;
+// }
+// throw new ApiError(
+// 400,
+// `QR payload verification failed: ${error.message}`
+// );
+// }
+// }
+
+/**
+ * Decrypt and verify a QR payload
+ * Optimized with in-memory caching
+ */
+async decryptQRPayload(qrPayload) {
+  try {
+    // Parse the QR payload
+    let parsedPayload;
+    try {
+      parsedPayload = JSON.parse(qrPayload);
+    } catch (error) {
+      console.error("JSON parse error:", error);
+      throw new ApiError(400, "Invalid QR payload format: " + error.message);
+    }
+
+    // Validate format
+    if (!parsedPayload.v || !parsedPayload.d || !parsedPayload.i) {
+      throw new ApiError(
+        400,
+        "Invalid QR payload structure: missing required fields"
+      );
+    }
+
+    // Get the QR data to find the event ID
+    const qrId = parsedPayload.i;
+
+    // Try in-memory cache first
+    const memCacheKey = `qr:${qrId}`;
+    let qrDataObj;
+
+    if (this.memCache.has(memCacheKey)) {
+      qrDataObj = this.memCache.get(memCacheKey);
+    } else {
+      // Check Redis cache
+      const cacheKey = `cache:qr:${qrId}`;
+      const cachedData = await this.redis.get(cacheKey);
+
+      if (cachedData) {
+        try {
+          qrDataObj = JSON.parse(cachedData);
+          this.memCache.set(memCacheKey, qrDataObj);
+        } catch (parseError) {
+          console.error("Error parsing cached QR data:", parseError);
+          throw new ApiError(500, "Internal server error: corrupted cached QR data");
+        }
+      } else {
+        // Get from main storage
+        const qrData = await this.redis.get(`qr:${qrId}`);
+        
+        if (!qrData) {
+          throw new ApiError(404, "QR code not found or expired");
+        }
+        
+        try {
+          qrDataObj = JSON.parse(qrData);
+          
+          // Update both caches
+          this.memCache.set(memCacheKey, qrDataObj);
+          await this.redis.set(cacheKey, qrData, "EX", 5);
+        } catch (error) {
+          console.error("Error parsing QR data from Redis:", error);
+          throw new ApiError(500, "Internal server error: corrupted QR data");
+        }
+      }
+    }
+
+    const { eventId } = qrDataObj;
+    if (!eventId) {
+      throw new ApiError(500, "Invalid QR data: missing event ID");
+    }
+
+    // Get event encryption key with memory caching
+    const eventKeyCacheKey = `eventKey:${eventId}`;
+    let eventKey;
+
+    if (this.memCache.has(eventKeyCacheKey)) {
+      eventKey = this.memCache.get(eventKeyCacheKey);
+    } else {
+      eventKey = await this.getEventEncryptionKey(eventId);
+      // Cache the key
+      this.memCache.set(eventKeyCacheKey, eventKey, 300);
+    }
+
+    if (!eventKey) {
+      throw new ApiError(500, "Could not retrieve encryption key for event");
+    }
+
+    // Decrypt the data
+    let decrypted;
+    try {
+      decrypted = this.decryptData(parsedPayload.d, eventKey);
+    } catch (error) {
+      console.error("Decryption error:", error);
+      
+      // If decryption fails with one key, try with master key as fallback
+      try {
+        decrypted = this.decryptData(parsedPayload.d, this.masterKey.substring(0, 32));
+        console.log("Successfully decrypted with master key fallback");
+      } catch (fallbackError) {
+        console.error("Master key fallback decryption failed:", fallbackError);
+        throw new ApiError(
+          401,
+          "QR payload decryption failed: " + error.message
+        );
+      }
+    }
+
+    // Verify signature
+    const { data, signature } = decrypted;
+    if (!data || !signature) {
+      throw new ApiError(401, "Invalid decrypted data structure");
+    }
+
+    try {
+      const expectedSignature = crypto
+        .createHmac("sha256", this.masterKey)
+        .update(JSON.stringify(data))
+        .digest("hex");
+
+      if (signature !== expectedSignature) {
+        throw new ApiError(401, "Invalid QR code signature");
+      }
+    } catch (error) {
+      if (error instanceof ApiError) {
+        throw error;
+      }
+      throw new ApiError(
+        401,
+        "Signature verification failed: " + error.message
+      );
+    }
+
+    return data;
   } catch (error) {
-    console.error("Error parsing QR data from Redis:", error);
-    throw new ApiError(500, "Internal server error: corrupted QR data");
+    if (error instanceof ApiError) {
+      throw error;
+    }
+    throw new ApiError(
+      400,
+      `QR payload verification failed: ${error.message}`
+    );
   }
-}
-}
-
-const { eventId } = qrDataObj;
-if (!eventId) {
-throw new ApiError(500, "Invalid QR data: missing event ID");
-}
-
-// Get event encryption key with memory caching
-const eventKeyCacheKey = `eventKey:${eventId}`;
-let eventKey;
-
-if (this.memCache.has(eventKeyCacheKey)) {
-eventKey = this.memCache.get(eventKeyCacheKey);
-} else {
-eventKey = await this.getEventEncryptionKey(eventId);
-// Cache the key
-this.memCache.set(eventKeyCacheKey, eventKey, 300);
-}
-
-if (!eventKey) {
-throw new ApiError(500, "Could not retrieve encryption key for event");
-}
-
-// Decrypt the data
-let decrypted;
-try {
-decrypted = this.decryptData(parsedPayload.d, eventKey);
-} catch (error) {
-console.error("Decryption error:", error);
-throw new ApiError(
-  401,
-  "QR payload decryption failed: " + error.message
-);
-}
-
-// Verify signature
-const { data, signature } = decrypted;
-if (!data || !signature) {
-throw new ApiError(401, "Invalid decrypted data structure");
-}
-
-try {
-const expectedSignature = crypto
-  .createHmac("sha256", this.masterKey)
-  .update(JSON.stringify(data))
-  .digest("hex");
-
-if (signature !== expectedSignature) {
-  throw new ApiError(401, "Invalid QR code signature");
-}
-} catch (error) {
-if (error instanceof ApiError) {
-  throw error;
-}
-throw new ApiError(
-  401,
-  "Signature verification failed: " + error.message
-);
-}
-
-return data;
-} catch (error) {
-if (error instanceof ApiError) {
-throw error;
-}
-throw new ApiError(
-400,
-`QR payload verification failed: ${error.message}`
-);
-}
 }
 
 /**
 * Get or generate an event-specific encryption key
 * Optimized with memory caching
 */
+// async getEventEncryptionKey(eventId) {
+// const keyName = `event:${eventId}:encryption_key`;
+
+// // Check in-memory cache first
+// const cacheKey = `eventEncryptionKey:${eventId}`;
+// if (this.memCache.has(cacheKey)) {
+// return this.memCache.get(cacheKey);
+// }
+
+// // Try to get existing key from Redis
+// let encryptionKey = await this.redis.get(keyName);
+
+// if (!encryptionKey) {
+// // Generate a new key derived from the master key and event ID
+// encryptionKey = crypto
+// .createHmac("sha256", this.masterKey)
+// .update(
+//   `${eventId}:${Date.now()}:${crypto.randomBytes(8).toString("hex")}`
+// )
+// .digest("hex");
+
+// // Store it for future use
+// await this.redis.set(keyName, encryptionKey);
+// }
+
+// // Store in memory cache (5 min TTL)
+// this.memCache.set(cacheKey, encryptionKey, 300);
+
+// return encryptionKey;
+// }
 async getEventEncryptionKey(eventId) {
-const keyName = `event:${eventId}:encryption_key`;
+  const keyName = `event:${eventId}:encryption_key`;
 
-// Check in-memory cache first
-const cacheKey = `eventEncryptionKey:${eventId}`;
-if (this.memCache.has(cacheKey)) {
-return this.memCache.get(cacheKey);
-}
+  // Check in-memory cache first
+  const cacheKey = `eventEncryptionKey:${eventId}`;
+  if (this.memCache.has(cacheKey)) {
+    return this.memCache.get(cacheKey);
+  }
 
-// Try to get existing key from Redis
-let encryptionKey = await this.redis.get(keyName);
+  // Try to get existing key from Redis
+  let encryptionKey = await this.redis.get(keyName);
 
-if (!encryptionKey) {
-// Generate a new key derived from the master key and event ID
-encryptionKey = crypto
-.createHmac("sha256", this.masterKey)
-.update(
-  `${eventId}:${Date.now()}:${crypto.randomBytes(8).toString("hex")}`
-)
-.digest("hex");
+  if (!encryptionKey) {
+    // Generate a new key derived from the master key and event ID
+    encryptionKey = crypto
+      .createHmac("sha256", this.masterKey)
+      .update(
+        `${eventId}:${Date.now()}:${crypto.randomBytes(8).toString("hex")}`
+      )
+      .digest("hex")
+      .substring(0, 32); // Ensure it's 32 bytes (256 bits)
 
-// Store it for future use
-await this.redis.set(keyName, encryptionKey);
-}
+    // Store it for future use
+    await this.redis.set(keyName, encryptionKey);
+  }
 
-// Store in memory cache (5 min TTL)
-this.memCache.set(cacheKey, encryptionKey, 300);
+  // Make sure key is exactly 32 bytes
+  if (encryptionKey.length !== 32) {
+    if (encryptionKey.length > 32) {
+      encryptionKey = encryptionKey.substring(0, 32);
+    } else {
+      encryptionKey = encryptionKey.padEnd(32, '0');
+    }
+  }
 
-return encryptionKey;
+  // Store in memory cache (5 min TTL)
+  this.memCache.set(cacheKey, encryptionKey, 300);
+
+  return encryptionKey;
 }
 
 /**
 * Encrypt data using an event-specific key
 */
-encryptData(data, eventKey) {
-// Convert data to string
-const dataString =
-typeof data === "object" ? JSON.stringify(data) : String(data);
+// encryptData(data, eventKey) {
+// // Convert data to string
+// const dataString =
+// typeof data === "object" ? JSON.stringify(data) : String(data);
 
-// Generate a random initialization vector
-const iv = crypto.randomBytes(16);
+// // Generate a random initialization vector
+// const iv = crypto.randomBytes(16);
 
-// Create cipher
-const encryptionKey = Buffer.from(eventKey, "hex");
-const cipher = crypto.createCipheriv("aes-256-gcm", encryptionKey, iv);
+// // Create cipher
+// const encryptionKey = Buffer.from(eventKey, "hex");
+// const cipher = crypto.createCipheriv("aes-256-gcm", encryptionKey, iv);
 
-// Encrypt the data
-let encrypted = cipher.update(dataString, "utf8", "base64");
-encrypted += cipher.final("base64");
+// // Encrypt the data
+// let encrypted = cipher.update(dataString, "utf8", "base64");
+// encrypted += cipher.final("base64");
 
-// Get the authentication tag
-const authTag = cipher.getAuthTag().toString("base64");
+// // Get the authentication tag
+// const authTag = cipher.getAuthTag().toString("base64");
 
-// Return encrypted data with IV and tag
-return {
-iv: iv.toString("base64"),
-data: encrypted,
-tag: authTag,
-};
-}
+// // Return encrypted data with IV and tag
+// return {
+// iv: iv.toString("base64"),
+// data: encrypted,
+// tag: authTag,
+// };
+// }
 
 /**
 * Decrypt data using an event-specific key
 */
+// decryptData(encryptedData, eventKey) {
+// try {
+// // Parse the encrypted data
+// const { iv, data, tag } = encryptedData;
+
+// // Convert base64 strings back to buffers
+// const ivBuffer = Buffer.from(iv, "base64");
+// const tagBuffer = Buffer.from(tag, "base64");
+// const encryptionKey = Buffer.from(eventKey, "hex");
+
+// // Create decipher
+// const decipher = crypto.createDecipheriv(
+// "aes-256-gcm",
+// encryptionKey,
+// ivBuffer
+// );
+// decipher.setAuthTag(tagBuffer);
+
+// // Decrypt the data
+// let decrypted = decipher.update(data, "base64", "utf8");
+// decrypted += decipher.final("utf8");
+
+// // Parse as JSON if possible
+// try {
+// return JSON.parse(decrypted);
+// } catch (e) {
+// return decrypted;
+// }
+// } catch (error) {
+// throw new Error(`Decryption failed: ${error.message}`);
+// }
+// }
+encryptData(data, eventKey) {
+  try {
+    // Convert data to string
+    const dataString =
+      typeof data === "object" ? JSON.stringify(data) : String(data);
+
+    // Generate a random initialization vector
+    const iv = crypto.randomBytes(16);
+
+    // Create cipher - ensure key is Buffer of exact length
+    const encryptionKey = Buffer.from(eventKey).slice(0, 32);
+    
+    // Verify the key length is exactly 32 bytes (256 bits)
+    if (encryptionKey.length !== 32) {
+      console.warn(`Key length incorrect: ${encryptionKey.length} bytes, expected 32`);
+      // Adjust key length if necessary
+      const adjustedKey = Buffer.alloc(32);
+      encryptionKey.copy(adjustedKey);
+      encryptionKey = adjustedKey;
+    }
+    
+    const cipher = crypto.createCipheriv("aes-256-gcm", encryptionKey, iv);
+
+    // Encrypt the data
+    let encrypted = cipher.update(dataString, "utf8", "base64");
+    encrypted += cipher.final("base64");
+
+    // Get the authentication tag
+    const authTag = cipher.getAuthTag().toString("base64");
+
+    // Return encrypted data with IV and tag
+    return {
+      iv: iv.toString("base64"),
+      data: encrypted,
+      tag: authTag,
+    };
+  } catch (error) {
+    console.error("Encryption error:", error);
+    throw new Error(`Encryption failed: ${error.message}`);
+  }
+}
+
+/**
+ * Decrypt data using an event-specific key
+ */
 decryptData(encryptedData, eventKey) {
-try {
-// Parse the encrypted data
-const { iv, data, tag } = encryptedData;
+  try {
+    // Parse the encrypted data
+    const { iv, data, tag } = encryptedData;
 
-// Convert base64 strings back to buffers
-const ivBuffer = Buffer.from(iv, "base64");
-const tagBuffer = Buffer.from(tag, "base64");
-const encryptionKey = Buffer.from(eventKey, "hex");
+    // Convert base64 strings back to buffers
+    const ivBuffer = Buffer.from(iv, "base64");
+    const tagBuffer = Buffer.from(tag, "base64");
+    
+    // Ensure key is exactly 32 bytes (256 bits)
+    const encryptionKey = Buffer.from(eventKey).slice(0, 32);
+    
+    // Verify the key length
+    if (encryptionKey.length !== 32) {
+      console.warn(`Decryption key length incorrect: ${encryptionKey.length} bytes, expected 32`);
+      // Adjust key length if necessary
+      const adjustedKey = Buffer.alloc(32);
+      encryptionKey.copy(adjustedKey);
+      encryptionKey = adjustedKey;
+    }
 
-// Create decipher
-const decipher = crypto.createDecipheriv(
-"aes-256-gcm",
-encryptionKey,
-ivBuffer
-);
-decipher.setAuthTag(tagBuffer);
+    // Create decipher
+    const decipher = crypto.createDecipheriv(
+      "aes-256-gcm",
+      encryptionKey,
+      ivBuffer
+    );
+    decipher.setAuthTag(tagBuffer);
 
-// Decrypt the data
-let decrypted = decipher.update(data, "base64", "utf8");
-decrypted += decipher.final("utf8");
+    // Decrypt the data
+    let decrypted = decipher.update(data, "base64", "utf8");
+    decrypted += decipher.final("utf8");
 
-// Parse as JSON if possible
-try {
-return JSON.parse(decrypted);
-} catch (e) {
-return decrypted;
-}
-} catch (error) {
-throw new Error(`Decryption failed: ${error.message}`);
-}
+    // Parse as JSON if possible
+    try {
+      return JSON.parse(decrypted);
+    } catch (e) {
+      return decrypted;
+    }
+  } catch (error) {
+    throw new Error(`Decryption failed: ${error.message}`);
+  }
 }
 
 /**
