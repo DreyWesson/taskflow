@@ -454,4 +454,92 @@ If you encounter issues integrating the QR Code Service, contact:
 
 
 
+docker rm $(docker ps -aq)
+docker volume rm $(docker volume ls -q)
+docker network rm $(docker network ls -q)
 
+
+QR Service Database Tools Guide
+Here's how you can interact with Redis and PostgreSQL to inspect what's being stored by your QR service:
+Redis CLI
+To access Redis and explore its contents:
+
+```
+# Connect to the Redis container
+docker exec -it qr-service-redis redis-cli
+
+# List all keys (be careful with large databases)
+KEYS *
+
+# View event-specific QR codes
+SMEMBERS event:<event-id>:qrcodes
+
+# Check QR code data
+GET qr:<qr-id>
+
+# Get event configuration
+GET event:<event-id>:config
+
+# View statistics for an event
+HGETALL event:<event-id>:stats
+
+# See recent check-ins (time series data)
+XRANGE event:<event-id>:checkins - + COUNT 10
+
+# List fallback codes for an event
+SMEMBERS event:<event-id>:fallback_codes
+```
+
+PostgreSQL CLI
+To access PostgreSQL and query the database:
+
+```
+# Connect to the PostgreSQL container
+docker exec -it qr-service-postgres psql -U postgres qrcode_db
+
+# List all tables
+\dt
+
+# View QR codes
+SELECT * FROM "QRCodes" LIMIT 10;
+
+# Check all events
+SELECT * FROM "Events";
+
+# View guests for a specific event
+SELECT * FROM "Guests" WHERE "eventId" = '<event-id>';
+
+# Check check-ins
+SELECT * FROM "CheckIns" LIMIT 20;
+
+# Complex query: Get check-ins by hour
+SELECT 
+  date_trunc('hour', timestamp) AS hour, 
+  COUNT(*) AS count 
+FROM "CheckIns" 
+GROUP BY hour 
+ORDER BY hour;
+
+# Exit PostgreSQL cli
+\q
+```
+
+
+Docker Compose Commands
+To manage and monitor your containers:
+# View logs for specific services
+docker-compose logs -f qr-service-redis
+docker-compose logs -f qr-service-postgres
+
+# Restart services when needed
+docker-compose restart qr-service-redis
+docker-compose restart qr-service-postgres
+
+# Backup PostgreSQL database
+docker exec -t qr-service-postgres pg_dump -U postgres qrcode_db > qrcode_backup.sql
+
+# Backup Redis data
+docker exec -t qr-service-redis redis-cli SAVE
+docker cp qr-service-redis:/data/dump.rdb redis_backup.rdb
+
+This guide should help you explore and verify the data being stored by your QR code service. Always be careful when accessing production databases, and consider implementing read-only roles for exploration.

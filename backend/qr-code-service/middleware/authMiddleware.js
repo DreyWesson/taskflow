@@ -1,4 +1,3 @@
-// middleware/authMiddleware.js
 const jwt = require('jsonwebtoken');
 const config = require('../config');
 const { ApiError } = require('../utils/apiError');
@@ -11,13 +10,10 @@ const authMiddleware = async (req, res, next) => {
   try {
     // 1. Get the token from the Authorization header
     const authHeader = req.headers.authorization;
-    
     if (!authHeader || !authHeader.startsWith('Bearer ')) {
       throw new ApiError(401, 'No token provided or invalid format');
     }
-    
     const token = authHeader.split(' ')[1];
-    
     if (!token) {
       throw new ApiError(401, 'No token provided');
     }
@@ -32,7 +28,6 @@ const authMiddleware = async (req, res, next) => {
         email: decoded.email,
         roles: decoded.roles || []
       };
-      
       next();
     } catch (error) {
       if (error.name === 'TokenExpiredError') {
@@ -71,10 +66,39 @@ const checkRole = (requiredRoles) => {
       
       // Special case for event-specific roles
       if (
-        !hasRequiredRole && 
-        (roles.includes('event-owner') || roles.includes('event-staff')) && 
+        !hasRequiredRole &&
+        (roles.includes('event-owner') || roles.includes('event-staff')) &&
         req.params.eventId
       ) {
+        // Check if we have PostgreSQL access to verify event permissions locally
+        if (req.db && req.db.models && req.db.models.Event) {
+          try {
+            // Try to check permissions in our local database first
+            // This example assumes you have a user_events join table or similar
+            // You'll need to adjust this based on your actual database schema
+            const userEvent = await req.db.sequelize.query(
+              `SELECT role FROM user_events WHERE user_id = :userId AND event_id = :eventId`,
+              {
+                replacements: { 
+                  userId: req.user.id,
+                  eventId: req.params.eventId 
+                },
+                type: req.db.sequelize.QueryTypes.SELECT
+              }
+            );
+            
+            if (userEvent && userEvent.length > 0) {
+              const eventRoles = userEvent.map(ue => ue.role);
+              if (eventRoles.some(role => roles.includes(role))) {
+                return next();
+              }
+            }
+          } catch (dbError) {
+            req.logger.error(`Error checking local event permissions: ${dbError.message}`);
+            // Continue to external service check if local check fails
+          }
+        }
+        
         // Check with the User Service if the user has the required role for this event
         try {
           const response = await axios.get(
@@ -87,8 +111,8 @@ const checkRole = (requiredRoles) => {
           );
           
           if (
-            response.data && 
-            response.data.roles && 
+            response.data &&
+            response.data.roles &&
             response.data.roles.some(role => roles.includes(role))
           ) {
             return next();

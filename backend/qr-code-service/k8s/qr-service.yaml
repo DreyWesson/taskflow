@@ -1,4 +1,3 @@
-# k8s/qr-service.yaml
 apiVersion: v1
 kind: ConfigMap
 metadata:
@@ -6,7 +5,7 @@ metadata:
   namespace: oporify
 data:
   NODE_ENV: "production"
-  PORT: "5000"
+  PORT: "5005"
   QR_CODE_EXPIRY: "86400"
   CACHE_TTL: "300"
   LOG_LEVEL: "info"
@@ -15,6 +14,10 @@ data:
   USER_SERVICE_URL: "http://user-service.oporify.svc.cluster.local"
   RATE_LIMIT_WINDOW_MS: "900000"
   RATE_LIMIT_MAX_REQUESTS: "100"
+  DB_HOST: "qr-postgres"
+  DB_PORT: "5432"
+  DB_NAME: "qrcode_db"
+  DB_USER: "postgres"
 ---
 apiVersion: v1
 kind: Secret
@@ -26,14 +29,13 @@ data:
   JWT_SECRET: base64_encoded_jwt_secret
   QR_SECRET_KEY: base64_encoded_qr_secret
   REDIS_URL: base64_encoded_redis_url
+  DB_PASSWORD: base64_encoded_db_password
 ---
 apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: qr-service
   namespace: oporify
-  labels:
-    app: qr-service
 spec:
   replicas: 2
   selector:
@@ -48,7 +50,7 @@ spec:
       - name: qr-service
         image: oporify/qr-service:latest
         ports:
-        - containerPort: 5000
+        - containerPort: 5005
         envFrom:
         - configMapRef:
             name: qr-service-config
@@ -64,13 +66,13 @@ spec:
         livenessProbe:
           httpGet:
             path: /health
-            port: 5000
+            port: 5005
           initialDelaySeconds: 30
           periodSeconds: 10
         readinessProbe:
           httpGet:
             path: /health
-            port: 5000
+            port: 5005
           initialDelaySeconds: 5
           periodSeconds: 5
         volumeMounts:
@@ -90,8 +92,73 @@ spec:
     app: qr-service
   ports:
   - port: 80
-    targetPort: 5000
+    targetPort: 5005
   type: ClusterIP
+---
+# PostgreSQL StatefulSet
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: qr-postgres
+  namespace: oporify
+spec:
+  serviceName: qr-postgres
+  replicas: 1
+  selector:
+    matchLabels:
+      app: qr-postgres
+  template:
+    metadata:
+      labels:
+        app: qr-postgres
+    spec:
+      containers:
+      - name: postgres
+        image: postgres:14-alpine
+        ports:
+        - containerPort: 5432
+        env:
+        - name: POSTGRES_USER
+          value: postgres
+        - name: POSTGRES_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: qr-service-secrets
+              key: DB_PASSWORD
+        - name: POSTGRES_DB
+          value: qrcode_db
+        volumeMounts:
+        - name: postgres-data
+          mountPath: /var/lib/postgresql/data
+        resources:
+          limits:
+            cpu: "1"
+            memory: "1Gi"
+          requests:
+            cpu: "500m"
+            memory: "512Mi"
+  volumeClaimTemplates:
+  - metadata:
+      name: postgres-data
+    spec:
+      accessModes: [ "ReadWriteOnce" ]
+      resources:
+        requests:
+          storage: 10Gi
+---
+# PostgreSQL Service
+apiVersion: v1
+kind: Service
+metadata:
+  name: qr-postgres
+  namespace: oporify
+spec:
+  selector:
+    app: qr-postgres
+  ports:
+  - port: 5432
+    targetPort: 5432
+  clusterIP: None
 ---
 apiVersion: networking.k8s.io/v1
 kind: Ingress

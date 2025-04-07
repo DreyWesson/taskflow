@@ -15,10 +15,10 @@ COPY . .
 
 # Set environment variables
 ENV NODE_ENV=production
-ENV PORT=5000
+ENV PORT=5005
 
 # Expose the port the app runs on
-EXPOSE 5000
+EXPOSE 5005
 
 # Start the application
 CMD ["node", "server.js"]
