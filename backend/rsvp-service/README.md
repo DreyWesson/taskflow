@@ -1,0 +1,342 @@
+# RSVP Service
+
+A flexible RSVP microservice that integrates with a QR code service for event management.
+
+## Features
+
+- Accept RSVP data from multiple sources:
+  - Direct form submissions
+  - Third-party forms (Google Forms, Typeform, etc. via webhooks)
+  - Batch imports (Excel, CSV)
+- Integration with QR code service for guest check-in
+- Support for various RSVP workflows (accept, decline, maybe)
+- Tracking of additional guest information (meal preferences, plus-ones, etc.)
+- Admin operations for batch processing
+
+## Tech Stack
+
+- Node.js/Express backend
+- PostgreSQL database
+- Redis for caching and rate limiting
+- Docker for containerization
+
+## Architecture
+
+The RSVP service follows a microservice architecture with the following components:
+
+1. **Data Ingestion Layer** - Adapters for different input sources (CSV, Excel, forms)
+2. **Core RSVP Processing Module** - Business logic for handling RSVP operations
+3. **QR Service Integration** - Communication with the QR service
+4. **RESTful API** - Endpoints for client applications
+5. **Admin API** - Endpoints for batch operations
+
+## Setup and Installation
+
+### Prerequisites
+
+- Node.js v16+
+- PostgreSQL
+- Redis
+- Docker (optional)
+
+### Local Development
+
+1. Clone the repository
+```
+git clone https://github.com/your-org/rsvp-service.git
+cd rsvp-service
+```
+
+2. Install dependencies
+```
+npm install
+```
+
+3. Create a `.env` file based on `.env.example`
+```
+cp .env.example .env
+```
+
+4. Update the environment variables in `.env` with your configuration
+
+5. Start the development server
+```
+npm run dev
+```
+
+### Docker Deployment
+
+1. Build and start the containers
+```
+docker-compose up -d
+```
+
+2. Check the logs
+```
+docker-compose logs -f rsvp-service
+```
+
+## API Documentation
+
+### RSVP Endpoints
+
+- `POST /api/events/:eventId/rsvp` - Submit a new RSVP
+- `PUT /api/events/:eventId/guests/:guestId/rsvp` - Update an existing RSVP
+- `GET /api/events/:eventId/guests/:guestId/rsvp` - Get RSVP details for a guest
+- `GET /api/qr/:qrCodeId/verify` - Verify a QR code
+- `POST /api/events/:eventId/webhooks/:source` - Process webhook from third-party form
+- `GET /api/events/:eventId/stats` - Get event statistics
+
+### Admin Endpoints
+
+- `POST /api/admin/events/:eventId/import/csv` - Import guests from CSV
+- `POST /api/admin/events/:eventId/import/excel` - Import guests from Excel
+- `POST /api/admin/excel/sheets` - Get Excel sheet names
+- `POST /api/admin/file/preview` - Get file preview
+- `POST /api/admin/events/:eventId/webhooks` - Configure webhook
+- `GET /api/admin/events/:eventId/webhooks` - List webhook configurations
+- `POST /api/admin/events/:eventId/regenerate-qr` - Regenerate QR codes for an event
+- `GET /api/admin/events/:eventId/import-logs` - Get import logs
+
+## License
+
+This project is licensed under the MIT License - see the LICENSE file for details.
+
+
+
+
+# RSVP Service Microservice Architecture
+
+This document outlines the architecture of the RSVP Service and its integration with other microservices.
+
+## Overall System Architecture
+
+The complete system consists of three primary microservices:
+
+1. **RSVP Service** - Handles guest registration, RSVP processing, and event management
+2. **QR Code Service** - Manages QR code generation, validation, and tracking
+3. **Auth Service** - Provides centralized authentication, authorization, and user management
+
+```
+┌─────────────────┐     ┌─────────────────┐     ┌─────────────────┐
+│                 │     │                 │     │                 │
+│   RSVP Service  │────▶│   QR Service    │     │   Auth Service  │
+│                 │◀────│                 │     │                 │
+└────────┬────────┘     └─────────────────┘     └────────▲────────┘
+         │                                               │
+         └───────────────────────────────────────────────┘
+                             Integration
+```
+
+## Service Boundaries
+
+Each service is responsible for its own domain:
+
+### RSVP Service
+- Event creation and management
+- Guest registration and RSVP tracking
+- Data import/export
+- Webhook integrations for third-party forms
+- Storing references to QR codes
+
+### QR Code Service
+- QR code generation based on parameters
+- QR code validation and verification
+- QR code rendering and formatting
+- Maintaining QR code data
+
+### Auth Service
+- User authentication and token issuance
+- Permission management
+- Role-based access control
+- Token validation
+
+## Database Isolation
+
+Each service maintains its own database:
+
+- **RSVP Service Database**: Stores events, guests, RSVPs, and references to QR codes
+- **QR Service Database**: Stores QR code data, templates, and usage statistics
+- **Auth Service Database**: Stores users, roles, permissions, and audit logs
+
+## Communication Patterns
+
+Services communicate through well-defined APIs:
+
+1. **Synchronous API calls**:
+   - RSVP Service → QR Service: For QR code generation and verification
+   - RSVP Service → Auth Service: For token validation and permission checks
+
+2. **Data References**:
+   - The RSVP Service stores references to entities in other services (e.g., QR codes) but not the complete data
+
+## Data Consistency
+
+To maintain data consistency across service boundaries:
+
+1. **Transactional Boundaries**:
+   - Transactions do not span across services
+   - Each service is responsible for its own data integrity
+
+2. **Eventual Consistency**:
+   - When creating a guest with a QR code, we first complete the guest transaction
+   - Then asynchronously request QR code generation
+   - If QR generation fails, we retry or alert administrators
+
+## Authentication Flow
+
+1. Users authenticate with the Auth Service and receive a JWT token
+2. This token is included in requests to the RSVP Service
+3. The RSVP Service validates this token with the Auth Service
+4. Permissions in the token determine what actions the user can perform
+
+## Error Handling Across Services
+
+1. **Circuit Breaking**: Services detect when downstream services are unavailable and fail gracefully
+2. **Retries**: Automatic retries for transient failures in service communication
+3. **Fallbacks**: When the QR or Auth service is unavailable, appropriate fallback behaviors are defined
+
+## Deployment Considerations
+
+Each service can be deployed and scaled independently:
+
+- **Containerization**: All services are containerized using Docker
+- **Orchestration**: Services can be deployed on Kubernetes or similar platforms
+- **Service Discovery**: Services locate each other through configuration or service discovery
+- **Environment Separation**: Clean separation of development, testing, and production environments
+
+
+
+
+
+
+
+# Multi-Tenant RSVP Microservice
+
+A robust, multi-tenant RSVP microservice built with Node.js, Express, TypeScript, and PostgreSQL. This service is designed with a focus on scalability, maintainability, and extensibility.
+
+## Features
+
+- **Multi-Tenant Architecture**: Isolates data between different organizations
+- **RESTful API**: Clean API design with proper error handling
+- **PostgreSQL Database**: With Sequelize ORM for data management
+- **TypeScript**: For type safety and better developer experience
+- **Docker Support**: Easy deployment with Docker and docker-compose
+- **Modular Design**: Separation of concerns for better maintainability
+
+## Project Structure
+
+The project follows a clean, modular structure:
+
+- **config**: Configuration files for the application
+- **controllers**: Request handlers for API endpoints
+- **integrations**: Placeholder for future external service integrations
+- **middleware**: Express middleware for authentication, tenant isolation, etc.
+- **models**: Sequelize models for database entities
+- **repositories**: Data access layer for database operations
+- **routes**: API route definitions
+- **services**: Business logic layer
+- **types**: TypeScript type definitions
+- **utils**: Utility functions
+
+## Prerequisites
+
+- Node.js (v16+)
+- npm or yarn
+- PostgreSQL (v12+) or Docker
+
+## Getting Started
+
+### Using Docker (Recommended)
+
+1. Clone the repository
+2. Run the following command to start the service with PostgreSQL:
+   ```bash
+   docker-compose up
+   ```
+
+### Manual Setup
+
+1. Clone the repository
+2. Install dependencies:
+   ```bash
+   npm install
+   ```
+3. Create a `.env` file based on `.env.example`
+4. Start the development server:
+   ```bash
+   npm run dev
+   ```
+
+## API Endpoints
+
+### Event Endpoints
+
+- **GET /api/events/:eventSlug** - Get event details
+
+### Guest Endpoints
+
+- **GET /api/events/:eventSlug/guests** - List guests for an event
+
+### RSVP Endpoints
+
+- **POST /api/events/:eventSlug/rsvp** - Submit a new RSVP
+- **PUT /api/events/:eventSlug/rsvp/:guestId** - Update an existing RSVP
+
+## Multi-Tenancy Design
+
+The service implements multi-tenancy at the organization level:
+
+1. Each event belongs to an organization (tenant)
+2. The eventSlug in API requests is used to resolve the tenant context
+3. All database queries are automatically scoped to the current tenant
+4. Middleware ensures proper tenant isolation
+
+## Future Extensions
+
+The service is designed to be extended with:
+
+1. Authentication and authorization
+2. QR code generation for invitations
+3. Email notifications
+4. Guest import functionality
+5. Admin dashboard
+6. Event analytics
+
+## Development
+
+### Running Tests
+
+```bash
+npm test
+```
+
+### Linting
+
+```bash
+npm run lint
+```
+
+### Building for Production
+
+```bash
+npm run build
+```
+
+## Deployment
+
+For production deployment:
+
+1. Build the Docker image:
+   ```bash
+   docker build -t rsvp-service .
+   ```
+
+2. Run the container:
+   ```bash
+   docker run -p 3000:3000 -e NODE_ENV=production -e DB_HOST=your-db-host [other env vars] rsvp-service
+   ```
+
+## License
+
+MIT

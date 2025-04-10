@@ -1,3 +1,5 @@
+version: '3.8'
+
 services:
   qr-service:
     build: .
@@ -41,7 +43,7 @@ services:
     networks:
       oporify-network:
         aliases:
-          - redis 
+          - redis
 
   postgres:
     image: postgres:14-alpine

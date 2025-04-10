@@ -1575,9 +1575,7 @@ class QRController {
           return event.config;
         }
       } else {
-        console.warn(
-          "PostgreSQL not available - skipping database operation"
-        );
+        console.warn("PostgreSQL not available - skipping database operation");
         // Provide fallback behavior if needed
       }
     } catch (dbError) {
@@ -1635,20 +1633,48 @@ class QRController {
       return this.qrImageCache.get(cacheKey);
     }
 
+    // const defaultOptions = {
+    //   errorCorrectionLevel: "H",
+    //   type: "image/png",
+    //   margin: 1,
+    //   width: 300,
+    //   color: {
+    //     dark: "#000000",
+    //     light: "#FFFFFF",
+    //   },
+    //   ...options,
+    // };
     const defaultOptions = {
-      errorCorrectionLevel: "H",
+      errorCorrectionLevel: "H", // Highest error correction
       type: "image/png",
-      margin: 1,
-      width: 300,
+      margin: 1, // Thin margin
+      width: 300, // Compact size
       color: {
-        dark: "#000000",
-        light: "#FFFFFF",
+        dark: "#000000", // Pure black for dark modules
+        light: "#FFFFFF", // Pure white background
       },
-      ...options,
+      scale: 5, // Good resolution
+      rendererOpts: {
+        quality: 1, // Maximum quality
+      },
+    };
+    // To add a logo or custom design in the center
+    const logoOptions = {
+      // Optional logo placement
+      logo: "/path/to/small/logo.png",
+      logoWidth: 50,
+      logoHeight: 50,
+      logoBackgroundTransparent: true,
+    };
+
+    const allOptions = { 
+      ...defaultOptions, 
+      ...logoOptions, 
+      ...options 
     };
 
     try {
-      const qrCodeData = await QRCode.toDataURL(data, defaultOptions);
+      const qrCodeData = await QRCode.toDataURL(data, allOptions);
 
       // Cache the generated QR code
       this.qrImageCache.set(cacheKey, qrCodeData);

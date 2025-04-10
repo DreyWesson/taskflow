@@ -1,0 +1,773 @@
+// Full Event Schema with all components
+{
+  // Core Event Details
+  id: "uuid",
+  organizationId: "uuid",  // tenant identifier
+  title: "Deborah & Damilare",  // event title (e.g., couple names)
+  slug: "deborah-damilare-wedding",  // unique URL slug
+  eventType: "Wedding",  // type of event (Wedding, Birthday, Corporate, etc.)
+  description: "Join us as we begin our forever journey together.",
+  
+  // Carousel of Cover Images
+  coverImages: [
+    {
+      id: "img1",
+      url: "url/to/image1.jpg",
+      caption: "Our engagement photo",
+      order: 1
+    },
+    {
+      id: "img2",
+      url: "url/to/image2.jpg",
+      caption: "Where we first met",
+      order: 2
+    }
+  ],
+  
+  // Theming
+  themeColor: "#6d28d9",  // primary color for UI elements
+  fontFamily: "Cormorant Garamond",  // font for headings
+  accentColor: "#f3f4f6",  // secondary color
+  
+  // Date & Time
+  startDate: "2025-04-25T00:00:00Z",  // overall event start (first day)
+  endDate: "2025-04-27T23:59:59Z",    // overall event end (last day)
+  timezone: "Africa/Lagos",
+  
+  // Response Deadlines
+  rsvpDeadline: "2025-03-26T23:59:59Z",  // "Please respond by March 26, 2025"
+  
+  // Event Story
+  story: "Deborah and Damilare's journey began three years ago when they met at a mutual friend's birthday celebration. What started as a casual conversation blossomed into a beautiful relationship based on mutual respect, shared values, and genuine love. After two wonderful years together, Damilare proposed during a sunset beach walk in Zanzibar. Now they invite you to join them as they begin their forever journey together.",
+  
+  // Event Schedule (multiple dates/activities) with Attire & QR Code info
+  schedule: [
+    {
+      id: "uuid1",
+      title: "Pre-Wedding Events",
+      date: "2025-04-25T00:00:00Z",
+      formattedDate: "Friday, April 25, 2025",
+      locationName: "Beachfront Restaurant",
+      locationAddress: "Ocean Drive, Victoria Island, Lagos",
+      locationCoordinates: {
+        latitude: 6.4281,
+        longitude: 3.4219
+      },
+      description: "Welcome Dinner",
+      startTime: "19:00",
+      endTime: "22:00",
+      
+      // Attire for this specific day
+      attire: {
+        title: "Casual Elegant",
+        description: "Smart casual attire for a beachside welcome dinner",
+        orderDeadline: null,  // No deadline for casual attire
+        dressCodeOptions: [
+          {
+            id: "opt1",
+            name: "Women",
+            description: "Sundresses or smart casual",
+            color: null,
+            image: "url/to/women-casual.jpg"
+          },
+          {
+            id: "opt2",
+            name: "Men",
+            description: "Linen shirts and slacks",
+            color: null,
+            image: "url/to/men-casual.jpg"
+          }
+        ]
+      },
+      
+      // QR Code configuration for this day
+      qrCode: {
+        enabled: true,
+        types: ["check-in"],  // check-in, ticket, both
+        status: "generated",  // pending, generated
+        codes: [
+          {
+            type: "check-in",
+            url: "url/to/check-in-code.png",
+            generatedAt: "2025-03-15T14:30:00Z"
+          }
+        ],
+        settings: {
+          includeGuestName: true,
+          includeEventDetails: true,
+          allowMultipleScan: false
+        }
+      }
+    },
+    {
+      id: "uuid2",
+      title: "Wedding Day",
+      date: "2025-04-26T00:00:00Z",
+      formattedDate: "Saturday, April 26, 2025",
+      locationName: "Main Wedding Venue",
+      locationAddress: "Venue address, Lagos",
+      locationCoordinates: {
+        latitude: 6.4350,
+        longitude: 3.4300
+      },
+      description: "Wedding Ceremony and Reception", 
+      startTime: "10:00",
+      endTime: "22:00",
+      
+      // Aso-ebi for the main wedding
+      attire: {
+        title: "Aso-ebi & Formal Wear",
+        description: "We've selected beautiful fabrics for our celebration. Choose from traditional Aso-ebi options for both the bride's and groom's sides, or select formal suits for men.",
+        orderDeadline: "2025-04-01T23:59:59Z",  // "Order by April 1st"
+        dressCodeOptions: [
+          {
+            id: "color1",
+            name: "Bride's Side Women",
+            color: "#663399",  // purple
+            description: "Purple fabric",
+            image: "url/to/bride-side-women.jpg"
+          },
+          {
+            id: "color2",
+            name: "Bride's Side Men",
+            color: "#000080",  // navy
+            description: "Navy fabric",
+            image: "url/to/bride-side-men.jpg"
+          },
+          {
+            id: "color3",
+            name: "Groom's Side Women",
+            color: "#8B4513",  // brown
+            description: "Brown fabric",
+            image: "url/to/groom-side-women.jpg"
+          },
+          {
+            id: "color4",
+            name: "Groom's Side Men",
+            color: "#006400",  // green
+            description: "Green fabric",
+            image: "url/to/groom-side-men.jpg"
+          },
+          {
+            id: "color5",
+            name: "Formal Men's Suits",
+            color: "#000000",  // black
+            description: "Black suit option",
+            image: "url/to/formal-suits.jpg"
+          }
+        ]
+      },
+      
+      // QR Code for main wedding day
+      qrCode: {
+        enabled: true,
+        types: ["check-in", "ticket"],
+        status: "generated",
+        codes: [
+          {
+            type: "check-in",
+            url: "url/to/check-in-code.png",
+            generatedAt: "2025-03-15T14:35:00Z"
+          },
+          {
+            type: "ticket",
+            url: "url/to/ticket-code.png",
+            generatedAt: "2025-03-15T14:36:00Z"
+          }
+        ],
+        settings: {
+          includeGuestName: true,
+          includeEventDetails: true,
+          allowMultipleScan: false,
+          assignedSeating: true
+        }
+      }
+    },
+    {
+      id: "uuid3",
+      title: "Post-Wedding Brunch",
+      date: "2025-04-27T00:00:00Z",
+      formattedDate: "Sunday, April 27, 2025",
+      locationName: "Brunch Location",
+      locationAddress: "Venue address, Lagos",
+      locationCoordinates: {
+        latitude: 6.4400,
+        longitude: 3.4100
+      },
+      description: "Post-Wedding Brunch",
+      startTime: "11:00",
+      endTime: "14:00",
+      
+      // Casual attire for brunch
+      attire: {
+        title: "Casual Sunday",
+        description: "Relaxed attire for our farewell brunch",
+        orderDeadline: null,
+        dressCodeOptions: [
+          {
+            id: "opt1",
+            name: "All Guests",
+            description: "Casual comfortable clothing",
+            color: null,
+            image: "url/to/casual-sunday.jpg"
+          }
+        ]
+      },
+      
+      // QR Code for brunch
+      qrCode: {
+        enabled: true,
+        types: ["check-in"],
+        status: "pending",  // Not yet generated
+        codes: [],  // Empty until generated
+        settings: {
+          includeGuestName: true,
+          includeEventDetails: true,
+          allowMultipleScan: true
+        }
+      }
+    }
+  ],
+  
+  // Event Information Sections
+  sections: [
+    {
+      id: "uuid1",
+      type: "accommodations",
+      title: "Hotels",
+      description: "We've arranged special rates at these hotels near our venues. Be sure to mention the \"Deborah & Damilare Wedding\" when booking.",
+      order: 1,
+      isEnabled: true,
+      items: [
+        {
+          id: "hotel1",
+          name: "Radisson Blu Hotel",
+          location: "Victoria Island, Lagos",
+          price: "₦65,000 per night",
+          distance: "5 min to venue",
+          description: "Near: Beachfront Restaurant, Radisson Blu Hotel",
+          bookingUrl: "https://example.com/booking",
+          bookingPhone: "+2341234567890",
+          image: "url/to/radisson.jpg"
+        },
+        {
+          id: "hotel2",
+          name: "Eko Hotel & Suites",
+          location: "Victoria Island, Lagos",
+          price: "₦65,000 per night",
+          distance: "10 min to venue",
+          description: "Additional hotel details",
+          bookingUrl: "https://example.com/booking",
+          bookingPhone: "+2341234567891",
+          image: "url/to/eko.jpg"
+        }
+      ]
+    },
+    {
+      id: "uuid2",
+      type: "registry",
+      title: "Gift Registry",
+      description: "Your presence at our wedding is the greatest gift, but if you'd like to honor us with a present, here are some suggestions that would help us build our new home together.",
+      order: 2,
+      isEnabled: true,
+      categories: [
+        {
+          id: "cat1",
+          name: "Kitchen Appliances",
+          icon: "kitchen",
+          items: [
+            "Stand Mixer (KitchenAid)",
+            "Air Fryer (Ninja)",
+            "Coffee Machine (Nespresso)",
+            "Blender Set (Vitamix)"
+          ]
+        },
+        {
+          id: "cat2",
+          name: "Home Decor",
+          icon: "home",
+          items: [
+            "Luxury Bedding Set (Egyptian Cotton)",
+            "Art Pieces for Living Room",
+            "Indoor Plants & Planters",
+            "Scented Candle Collection"
+          ]
+        },
+        {
+          id: "cat3",
+          name: "Experiences",
+          icon: "experience",
+          items: [
+            "Honeymoon Fund Contribution",
+            "Cooking Class for Two",
+            "Weekend Getaway Voucher",
+            "Wine Tasting Experience"
+          ]
+        },
+        {
+          id: "cat4",
+          name: "Dining",
+          icon: "dining",
+          items: [
+            "Fine Dining Set (12-piece)",
+            "Crystal Glassware Collection",
+            "Serving Platters & Bowls",
+            "Table Linen Sets"
+          ]
+        }
+      ],
+      registryStores: [
+        {
+          name: "Shoprite Nigeria",
+          registryId: "DEB2024",
+          category: "Kitchen and Home"
+        },
+        {
+          name: "SPAR Nigeria",
+          registryId: "DD2025",
+          category: "Home décor and Kitchenware"
+        },
+        {
+          name: "Digital Registry",
+          registryId: "",
+          category: "",
+          url: "https://example.com/registry"
+        }
+      ],
+      monetaryContribution: {
+        enabled: true,
+        title: "Monetary Contribution",
+        description: "We've set up a monetary registry for those who wish to contribute to our new beginning together.",
+        deadline: "2025-04-01T23:59:59Z",  // "Contribute by April 1st"
+        options: [
+          { amount: 50, currency: "USD", label: "$50" },
+          { amount: 100, currency: "USD", label: "$100" },
+          { amount: 200, currency: "USD", label: "$200" }
+        ],
+        allowCustomAmount: true,
+        paymentMethods: [
+          {
+            type: "bankTransfer",
+            details: {
+              bankName: "First Bank",
+              accountName: "Deborah & Damilare Wedding",
+              accountNumber: "1234567890"
+            }
+          },
+          {
+            type: "paypal",
+            details: {
+              email: "wedding@example.com"
+            }
+          }
+        ]
+      }
+    },
+    {
+      id: "uuid3",
+      type: "transportation",
+      title: "Transport",
+      description: "Getting around Lagos can be challenging for visitors. Here are some transportation options and tips for navigating the city during our wedding weekend.",
+      order: 3,
+      isEnabled: true,
+      options: [
+        {
+          title: "Ride-Sharing Services",
+          description: "Uber and Bolt are widely available and reliable for getting around Lagos.",
+          icon: "car"
+        },
+        {
+          title: "Airport Transfers",
+          description: "We've arranged hotel shuttles from Murtala Muhammed International Airport. Contact us for details.",
+          icon: "airport"
+        },
+        {
+          title: "Wedding Day Shuttle",
+          description: "Complimentary shuttle service will run between recommended hotels and venues on the wedding day.",
+          icon: "shuttle",
+          scheduleUrl: "url/to/shuttle-schedule.pdf"
+        }
+      ]
+    },
+    {
+      id: "uuid4",
+      type: "attractions",
+      title: "Local Attractions",
+      description: "Make the most of your trip to Lagos! Here are some local attractions and activities to enjoy before or after our wedding.",
+      order: 4,
+      isEnabled: true,
+      attractions: [
+        {
+          name: "Lekki Conservation Centre",
+          description: "Nature reserve with Africa's longest canopy walkway",
+          distance: "30 min from St. Paul's Cathedral",
+          image: "url/to/lekki.jpg",
+          website: "https://example.com/lekki",
+          coordinates: {
+            latitude: 6.4423,
+            longitude: 3.5352
+          }
+        },
+        {
+          name: "Nike Art Gallery",
+          description: "Five-story gallery showcasing Nigerian art",
+          distance: "20 min from Radisson Blu",
+          image: "url/to/nike.jpg",
+          website: "https://example.com/nike-gallery",
+          coordinates: {
+            latitude: 6.4462,
+            longitude: 3.4824
+          }
+        },
+        {
+          name: "Tarkwa Bay Beach",
+          description: "Secluded beach accessible by boat",
+          distance: "45 min boat ride from Victoria Island",
+          image: "url/to/tarkwa.jpg",
+          website: "https://example.com/tarkwa",
+          coordinates: {
+            latitude: 6.3990,
+            longitude: 3.3921
+          }
+        }
+      ]
+    },
+    {
+      id: "uuid5",
+      type: "faq",
+      title: "FAQ",
+      description: "Answers to frequently asked questions about our wedding",
+      order: 5,
+      isEnabled: true,
+      questions: [
+        {
+          question: "Is there a dress code?",
+          answer: "Yes, please see the dress code information for each event day."
+        },
+        {
+          question: "Can I bring a plus one?",
+          answer: "We have allocated plus ones where possible. Please check your invitation for details."
+        },
+        {
+          question: "Will the ceremony be indoors or outdoors?",
+          answer: "The ceremony will be outdoors, weather permitting, with the reception indoors."
+        },
+        {
+          question: "Are children welcome?",
+          answer: "While we love your little ones, our wedding is an adult-only event. We appreciate your understanding."
+        }
+      ]
+    }
+  ],
+  
+  // Guest Form Fields (for RSVP collection)
+  "guestFormFields": {
+    "steps": [
+      {
+        "id": "step1",
+        "title": "Basic Information",
+        "fields": [
+          {
+            "id": "name",
+            "type": "text",
+            "label": "Your Name",
+            "placeholder": "Enter your full name",
+            "required": true
+          },
+          {
+            "id": "contactPreference",
+            "type": "radio",
+            "label": "How would you like to be contacted?",
+            "options": [
+              { "value": "email", "label": "Email", "icon": "mail" },
+              { "value": "whatsapp", "label": "WhatsApp", "icon": "message" }
+            ],
+            "defaultValue": "email",
+            "required": true
+          },
+          {
+            "id": "email",
+            "type": "email",
+            "label": "Email Address",
+            "description": "For confirmation and updates",
+            "placeholder": "Enter your email",
+            "required": true,
+            "conditionalDisplay": { "field": "contactPreference", "value": "email" }
+          },
+          {
+            "id": "phone",
+            "type": "tel",
+            "label": "Phone Number",
+            "description": "For WhatsApp communication",
+            "placeholder": "Enter your phone number",
+            "required": true,
+            "conditionalDisplay": { "field": "contactPreference", "value": "whatsapp" }
+          },
+          {
+            "id": "attendance",
+            "type": "radio-button",
+            "label": "Will you attend our celebration?",
+            "options": [
+              { "value": "yes", "label": "Yes" },
+              { "value": "maybe", "label": "Maybe" },
+              { "value": "no", "label": "No" }
+            ],
+            "required": true
+          }
+        ]
+      },
+      {
+        "id": "step2",
+        "title": "Connection",
+        "conditionalDisplay": { "field": "attendance", "value": ["yes", "maybe"] },
+        "fields": [
+          {
+            "id": "coupleConnection",
+            "type": "radio-button",
+            "label": "Who are you connected to?",
+            "options": [
+              { "value": "bride", "label": "Deborah (Bride)", "icon": "bride" },
+              { "value": "groom", "label": "Damilare (Groom)", "icon": "groom" },
+              { "value": "both", "label": "Both", "icon": "couple" }
+            ],
+            "required": true
+          },
+          {
+            "id": "relationshipCategory",
+            "type": "radio-button",
+            "label": "What is your relationship to the couple?",
+            "options": [
+              { "value": "immediateFamily", "label": "Immediate Family", "icon": "family" },
+              { "value": "extendedFamily", "label": "Extended Family", "icon": "relatives" },
+              { "value": "weddingParty", "label": "Wedding Party", "icon": "party" },
+              { "value": "friendsVIPs", "label": "Friends & VIPs", "icon": "friends" },
+              { "value": "vendorsStaff", "label": "Vendors & Staff", "icon": "vendor" }
+            ],
+            "required": true
+          },
+          {
+            "id": "specificRelationship",
+            "type": "chip-select",
+            "label": "",
+            "conditionalOptions": {
+              "relationshipCategory": {
+                "immediateFamily": [
+                  { "value": "parent", "label": "Parent" },
+                  { "value": "sibling", "label": "Sibling" },
+                  { "value": "child", "label": "Child" }
+                ],
+                "extendedFamily": [
+                  { "value": "grandparent", "label": "Grandparent" },
+                  { "value": "auntUncle", "label": "Aunt/Uncle" },
+                  { "value": "cousin", "label": "Cousin" },
+                  { "value": "nieceNephew", "label": "Niece/Nephew" },
+                  { "value": "inlaw", "label": "In-law" },
+                  { "value": "distantRelative", "label": "Distant Relative" }
+                ],
+                "weddingParty": [
+                  { "value": "bridesmaid", "label": "Bridesmaid" },
+                  { "value": "groomsman", "label": "Groomsman" },
+                  { "value": "maidOfHonor", "label": "Maid of Honor" },
+                  { "value": "bestMan", "label": "Best Man" },
+                  { "value": "flowerGirl", "label": "Flower Girl" },
+                  { "value": "ringBearer", "label": "Ring Bearer" },
+                  { "value": "pageboy", "label": "Page Boy" }
+                ],
+                "friendsVIPs": [
+                  { "value": "closeFriend", "label": "Close Friend" },
+                  { "value": "colleague", "label": "Colleague" },
+                  { "value": "schoolmate", "label": "Schoolmate" },
+                  { "value": "neighbor", "label": "Neighbor" },
+                  { "value": "mentor", "label": "Mentor" }
+                ],
+                "vendorsStaff": [
+                  { "value": "photographer", "label": "Photographer" },
+                  { "value": "caterer", "label": "Caterer" },
+                  { "value": "planner", "label": "Planner" },
+                  { "value": "venue", "label": "Venue Staff" },
+                  { "value": "entertainer", "label": "Entertainer" }
+                ]
+              }
+            },
+            "required": true
+          },
+          {
+            "id": "additionalGuests",
+            "type": "counter",
+            "label": "Additional Guests",
+            "min": 0,
+            "max": 5,
+            "default": 0,
+            "description": "Number of guests accompanying you"
+          }
+        ]
+      },
+      {
+        "id": "step3",
+        "title": "Preferences",
+        "conditionalDisplay": { "field": "attendance", "value": ["yes", "maybe"] },
+        "fields": [
+          {
+            "id": "mealCategory",
+            "type": "chip-select",
+            "label": "Select a meal category",
+            "options": [
+              { "value": "soups", "label": "Swallows & Soups", "icon": "soup" },
+              { "value": "rice", "label": "Rice Dishes", "icon": "rice" },
+              { "value": "meat", "label": "Meat & Protein", "icon": "meat" },
+              { "value": "local", "label": "Local Delicacies", "icon": "local" },
+              { "value": "appetizers", "label": "Small Chops & Appetizers", "icon": "appetizer" },
+              { "value": "continental", "label": "Continental Options", "icon": "continental" }
+            ],
+            "multiSelect": true,
+            "maxSelections": 3,
+            "required": true
+          },
+          {
+            "id": "dietaryRestrictions",
+            "type": "textarea",
+            "label": "Dietary Restrictions",
+            "placeholder": "Please let us know if you have any allergies or dietary restrictions",
+            "required": false
+          },
+          {
+            "id": "eventAttendance",
+            "type": "checkbox-group",
+            "label": "Which events will you attend?",
+            "options": [
+              { "value": "welcomeDinner", "label": "Welcome Dinner (April 25)" },
+              { "value": "ceremony", "label": "Wedding Ceremony (April 26)" },
+              { "value": "reception", "label": "Wedding Reception (April 26)" },
+              { "value": "brunch", "label": "Post-Wedding Brunch (April 27)" }
+            ],
+            "defaultValue": ["ceremony", "reception"],
+            "required": true
+          },
+          {
+            "id": "songRequests",
+            "type": "textarea",
+            "label": "Song Requests",
+            "placeholder": "Any songs you'd like to hear at the reception?",
+            "required": false
+          },
+          {
+            "id": "comments",
+            "type": "textarea",
+            "label": "Additional Comments",
+            "placeholder": "Anything else you'd like us to know?",
+            "required": false
+          }
+        ]
+      }
+    ],
+    
+    // Template for sub-guest forms
+    "subGuestFormTemplate": {
+      "fields": [
+        {
+          "id": "name",
+          "type": "text",
+          "label": "Guest Name",
+          "placeholder": "Enter guest's full name",
+          "required": true
+        },
+        {
+          "id": "relationship",
+          "type": "select",
+          "label": "Relationship to you",
+          "options": [
+            { "value": "spouse", "label": "Spouse/Partner" },
+            { "value": "child", "label": "Child" },
+            { "value": "parent", "label": "Parent" },
+            { "value": "sibling", "label": "Sibling" },
+            { "value": "friend", "label": "Friend" },
+            { "value": "other", "label": "Other" }
+          ],
+          "required": true
+        },
+        {
+          "id": "age",
+          "type": "select",
+          "label": "Age Group",
+          "options": [
+            { "value": "adult", "label": "Adult (18+)" },
+            { "value": "teen", "label": "Teen (13-17)" },
+            { "value": "child", "label": "Child (3-12)" },
+            { "value": "infant", "label": "Infant (0-2)" }
+          ],
+          "required": true
+        },
+        {
+          "id": "mealCategory",
+          "type": "chip-select",
+          "label": "Meal Preference",
+          "options": [
+            { "value": "soups", "label": "Swallows & Soups", "icon": "soup" },
+            { "value": "rice", "label": "Rice Dishes", "icon": "rice" },
+            { "value": "meat", "label": "Meat & Protein", "icon": "meat" },
+            { "value": "local", "label": "Local Delicacies", "icon": "local" },
+            { "value": "appetizers", "label": "Small Chops & Appetizers", "icon": "appetizer" },
+            { "value": "continental", "label": "Continental Options", "icon": "continental" }
+          ],
+          "multiSelect": true,
+          "maxSelections": 2,
+          "required": true
+        },
+        {
+          "id": "dietaryRestrictions",
+          "type": "textarea",
+          "label": "Dietary Restrictions",
+          "placeholder": "Any allergies or dietary restrictions?",
+          "required": false
+        }
+      ]
+    }
+  },
+  
+  // Settings & Configuration
+  settings: {
+    privacy: {
+      requirePassword: false,
+      accessPassword: "",
+      showGuestList: true
+    },
+    rsvp: {
+      allowPlusOnes: true,
+      maxGuestsPerInvitation: 2,
+      allowComments: true,
+      showDietaryRestrictions: true,
+      rsvpConfirmationEmail: true,
+      autoResponderMessage: "Thank you for your RSVP! We look forward to celebrating with you."
+    },
+    design: {
+      fontPairing: "elegant", // elegant, modern, classic, etc.
+      buttonStyle: "rounded", // rounded, square, pill
+      animations: true
+    },
+    sharing: {
+      enableSharing: true,
+      allowSocialSharing: true,
+      customSharingMessage: "Join us for our special day!"
+    },
+    notifications: {
+      hostNotifications: true,
+      notificationEmail: "couple@example.com",
+      sendReminderEmails: true,
+      reminderDays: [30, 14, 7, 1]
+    },
+    customDomain: "",
+    analytics: {
+      enableTracking: true,
+      googleAnalyticsId: "",
+      facebookPixelId: ""
+    }
+  },
+  
+  // Metadata
+  createdAt: "2024-11-15T12:00:00Z",
+  updatedAt: "2025-01-20T14:30:00Z",
+  publishedAt: "2025-01-21T09:00:00Z",
+  status: "published",  // draft, published, archived
+  visibility: "public",  // public, private, password-protected
+  createdBy: "user_id_123"
+}
