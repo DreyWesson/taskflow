@@ -55,8 +55,10 @@ Event.init(
       allowNull: true,
     },
     location: {
-      type: DataTypes.STRING(1024),
+      // type: DataTypes.STRING(1024),
+      type: DataTypes.JSONB,
       allowNull: true,
+      comment: 'Structured location data including address, coordinates, and Google Maps URL'
     },
     // Theme settings
     themeColor: {

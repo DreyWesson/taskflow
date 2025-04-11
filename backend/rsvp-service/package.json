@@ -1,41 +1,62 @@
 {
-    "name": "rsvp-service",
-    "version": "1.0.0",
-    "description": "Multi-tenant RSVP microservice",
-    "main": "src/server.js",
-    "scripts": {
-        "start": "node src/server.js",
-        "dev": "nodemon src/server.js",
-        "lint": "eslint .",
-        "test": "jest",
-        "db:migrate": "sequelize-cli db:migrate",
-        "db:seed": "sequelize-cli db:seed:all",
-        "db:create": "sequelize-cli db:create",
-        "db:drop": "sequelize-cli db:drop",
-        "db:sync": "node src/scripts/sync-database.js"
-    },
-    "dependencies": {
-        "cors": "^2.8.5",
-        "dotenv": "^16.3.1",
-        "express": "^4.18.2",
-        "express-validator": "^7.0.1",
-        "helmet": "^7.1.0",
-        "morgan": "^1.10.0",
-        "pg": "^8.11.3",
-        "pg-hstore": "^2.3.4",
-        "sequelize": "^6.35.1",
-        "uuid": "^9.0.1",
-        "winston": "^3.11.0"
-    },
-    "devDependencies": {
-        "eslint": "^8.54.0",
-        "eslint-config-airbnb-base": "^15.0.0",
-        "eslint-plugin-import": "^2.29.0",
-        "jest": "^29.7.0",
-        "nodemon": "^3.0.1",
-        "sequelize-cli": "^6.6.2"
-    },
-    "engines": {
-        "node": ">=18.0.0"
-    }
+  "name": "rsvp-service",
+  "version": "1.0.0",
+  "description": "Multi-tenant RSVP microservice",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "nodemon src/server.js",
+    "dev:mock": "nodemon dev.js",
+    "lint": "eslint .",
+    "test": "jest",
+
+    "db:migrate": "sequelize-cli db:migrate",
+    "db:seed": "sequelize-cli db:seed:all",
+    "db:create": "sequelize-cli db:create",
+    "db:drop": "sequelize-cli db:drop",
+    "db:sync": "node src/scripts/sync-database.js",
+
+    "dev:org": "node dev/index.js organization",
+    "dev:event": "node dev/index.js event",
+    "dev:guest": "node dev/index.js guest",
+    "dev:rsvp": "node dev/index.js rsvp",
+    "dev:schedule-item": "node dev/index.js schedule-item",
+    "dev:form-config": "node dev/index.js form-config"
+  },
+  "dependencies": {
+    "async_hooks": "^1.0.0",
+    "body-parser": "^1.20.2",
+    "compression": "^1.7.4",
+    "cors": "^2.8.5",
+    "crypto": "^1.0.1",
+    "dotenv": "^16.3.1",
+    "express": "^4.18.2",
+    "express-validator": "^7.0.1",
+    "helmet": "^7.1.0",
+    "joi": "^17.9.2",
+    "morgan": "^1.10.0",
+    "pg": "^8.11.3",
+    "pg-hstore": "^2.3.4",
+    "sequelize": "^6.35.1",
+    "slugify": "^1.6.6",
+    "swagger-jsdoc": "^6.2.8",
+    "swagger-ui-express": "^5.0.0",
+    "uuid": "^9.0.1",
+    "winston": "^3.11.0"
+  },
+  "devDependencies": {
+    "chai": "^4.3.7",
+    "eslint": "^8.54.0",
+    "eslint-config-airbnb-base": "^15.0.0",
+    "eslint-plugin-import": "^2.29.0",
+    "jest": "^29.7.0",
+    "mocha": "^10.2.0",
+    "nodemon": "^3.0.1",
+    "sequelize-cli": "^6.6.2",
+    "sinon": "^15.2.0",
+    "supertest": "^6.3.3"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
 }
