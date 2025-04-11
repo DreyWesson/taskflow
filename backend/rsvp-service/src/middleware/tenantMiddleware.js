@@ -1,5 +1,5 @@
 const requestContext = require('../utils/RequestContext');
-const { models } = require('../models');
+const models = require('../models');
 const { NotFoundError, ForbiddenError } = require('../errors');
 
 /**

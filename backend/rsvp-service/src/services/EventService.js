@@ -1,9 +1,9 @@
-const BaseService = require('./BaseService');
-const { eventRepository } = require('../repositories');
-const Joi = require('joi');
-const slugify = require('slugify');
-const { ConflictError } = require('../errors');
-const requestContext = require('../utils/RequestContext');
+const BaseService = require("./BaseService");
+const { eventRepository } = require("../repositories");
+const Joi = require("joi");
+const slugify = require("slugify");
+const { ConflictError } = require("../errors");
+const requestContext = require("../utils/RequestContext");
 
 /**
  * Service for Event functionality
@@ -20,21 +20,23 @@ class EventService extends BaseService {
    */
   async create(data) {
     const validatedData = this.validate(data, this.createSchema);
-    
+
     // Generate slug if not provided
     if (!validatedData.slug) {
       validatedData.slug = this.generateSlug(validatedData.title);
     }
-    
+
     // Verify slug uniqueness
     const existingEvent = await this.repository.findOne({
-      where: { slug: validatedData.slug }
+      where: { slug: validatedData.slug },
     });
-    
+
     if (existingEvent) {
-      throw new ConflictError(`Event with slug "${validatedData.slug}" already exists`);
+      throw new ConflictError(
+        `Event with slug "${validatedData.slug}" already exists`
+      );
     }
-    
+
     return this.repository.create(validatedData);
   }
 
@@ -46,21 +48,23 @@ class EventService extends BaseService {
    */
   async update(id, data) {
     const validatedData = this.validate(data, this.updateSchema);
-    
+
     // Check slug uniqueness if slug is being updated
     if (validatedData.slug) {
       const existingEvent = await this.repository.findOne({
-        where: { 
+        where: {
           slug: validatedData.slug,
-          id: { [models.Sequelize.Op.ne]: id }
-        }
+          id: { [models.Sequelize.Op.ne]: id },
+        },
       });
-      
+
       if (existingEvent) {
-        throw new ConflictError(`Event with slug "${validatedData.slug}" already exists`);
+        throw new ConflictError(
+          `Event with slug "${validatedData.slug}" already exists`
+        );
       }
     }
-    
+
     return this.repository.update(id, validatedData);
   }
 
@@ -117,7 +121,7 @@ class EventService extends BaseService {
    * @returns {Promise<Object>} Updated event
    */
   async publishEvent(id) {
-    return this.repository.update(id, { status: 'published' });
+    return this.repository.update(id, { status: "published" });
   }
 
   /**
@@ -126,7 +130,7 @@ class EventService extends BaseService {
    * @returns {Promise<Object>} Updated event
    */
   async unpublishEvent(id) {
-    return this.repository.update(id, { status: 'draft' });
+    return this.repository.update(id, { status: "draft" });
   }
 
   /**
@@ -135,7 +139,7 @@ class EventService extends BaseService {
    * @returns {Promise<Object>} Updated event
    */
   async archiveEvent(id) {
-    return this.repository.update(id, { status: 'archived' });
+    return this.repository.update(id, { status: "archived" });
   }
 
   /**
@@ -147,7 +151,7 @@ class EventService extends BaseService {
     return slugify(title, {
       lower: true,
       strict: true,
-      trim: true
+      trim: true,
     });
   }
 
@@ -157,27 +161,37 @@ class EventService extends BaseService {
   get createSchema() {
     return Joi.object({
       title: Joi.string().required().max(100),
-      slug: Joi.string().pattern(/^[a-z0-9-]+$/).max(50),
+      slug: Joi.string()
+        .pattern(/^[a-z0-9-]+$/)
+        .max(50),
       eventType: Joi.string().required(),
-      description: Joi.string().allow(null, ''),
+      description: Joi.string().allow(null, ""),
       location: Joi.object({
-        name: Joi.string().allow(null, ''),
-        address: Joi.string().allow(null, ''),
+        name: Joi.string().allow(null, ""),
+        address: Joi.string().allow(null, ""),
         coordinates: Joi.object({
           latitude: Joi.number(),
-          longitude: Joi.number()
-        }).allow(null)
+          longitude: Joi.number(),
+        }).allow(null),
       }).allow(null),
-      themeColor: Joi.string().regex(/^#[0-9A-F]{6}$/i).allow(null, ''),
-      accentColor: Joi.string().regex(/^#[0-9A-F]{6}$/i).allow(null, ''),
-      fontFamily: Joi.string().allow(null, ''),
+      themeColor: Joi.string()
+        .regex(/^#[0-9A-F]{6}$/i)
+        .allow(null, ""),
+      accentColor: Joi.string()
+        .regex(/^#[0-9A-F]{6}$/i)
+        .allow(null, ""),
+      fontFamily: Joi.string().allow(null, ""),
       startDate: Joi.date().iso().required(),
-      endDate: Joi.date().iso().min(Joi.ref('startDate')),
-      timezone: Joi.string().default('UTC'),
+      endDate: Joi.date().iso().min(Joi.ref("startDate")),
+      timezone: Joi.string().default("UTC"),
       rsvpDeadline: Joi.date().iso(),
       settings: Joi.object().default({}),
-      status: Joi.string().valid('draft', 'published', 'archived').default('draft'),
-      visibility: Joi.string().valid('public', 'private', 'password-protected').default('private')
+      status: Joi.string()
+        .valid("draft", "published", "archived")
+        .default("draft"),
+      visibility: Joi.string()
+        .valid("public", "private", "password-protected")
+        .default("private"),
     });
   }
 
@@ -187,26 +201,32 @@ class EventService extends BaseService {
   get updateSchema() {
     return Joi.object({
       title: Joi.string().max(100),
-      slug: Joi.string().pattern(/^[a-z0-9-]+$/).max(50),
+      slug: Joi.string()
+        .pattern(/^[a-z0-9-]+$/)
+        .max(50),
       eventType: Joi.string(),
-      description: Joi.string().allow(null, ''),
+      description: Joi.string().allow(null, ""),
       location: Joi.object({
-        name: Joi.string().allow(null, ''),
-        address: Joi.string().allow(null, ''),
+        name: Joi.string().allow(null, ""),
+        address: Joi.string().allow(null, ""),
         coordinates: Joi.object({
           latitude: Joi.number(),
-          longitude: Joi.number()
-        }).allow(null)
+          longitude: Joi.number(),
+        }).allow(null),
       }).allow(null),
-      themeColor: Joi.string().regex(/^#[0-9A-F]{6}$/i).allow(null, ''),
-      accentColor: Joi.string().regex(/^#[0-9A-F]{6}$/i).allow(null, ''),
-      fontFamily: Joi.string().allow(null, ''),
+      themeColor: Joi.string()
+        .regex(/^#[0-9A-F]{6}$/i)
+        .allow(null, ""),
+      accentColor: Joi.string()
+        .regex(/^#[0-9A-F]{6}$/i)
+        .allow(null, ""),
+      fontFamily: Joi.string().allow(null, ""),
       startDate: Joi.date().iso(),
-      endDate: Joi.date().iso().min(Joi.ref('startDate')),
+      endDate: Joi.date().iso().min(Joi.ref("startDate")),
       timezone: Joi.string(),
       rsvpDeadline: Joi.date().iso(),
-      status: Joi.string().valid('draft', 'published', 'archived'),
-      visibility: Joi.string().valid('public', 'private', 'password-protected')
+      status: Joi.string().valid("draft", "published", "archived"),
+      visibility: Joi.string().valid("public", "private", "password-protected"),
     });
   }
 
@@ -222,7 +242,7 @@ class EventService extends BaseService {
       collectSongRequests: Joi.boolean(),
       passwordProtection: Joi.object({
         enabled: Joi.boolean(),
-        password: Joi.string()
+        password: Joi.string(),
       }),
       customQuestions: Joi.array().items(
         Joi.object({
@@ -230,15 +250,25 @@ class EventService extends BaseService {
           type: Joi.string().required(),
           label: Joi.string().required(),
           required: Joi.boolean().default(false),
-          options: Joi.array().items(Joi.string())
+          options: Joi.array().items(Joi.string()),
         })
       ),
       emailSettings: Joi.object({
         sendThankYou: Joi.boolean(),
         sendReminders: Joi.boolean(),
-        reminderDays: Joi.number().integer().min(1)
-      })
+        reminderDays: Joi.number().integer().min(1),
+      }),
     }).min(1);
+  }
+
+  /**
+   * Find and count all events with filters
+   * @param {Object} filters - Filters to apply
+   * @param {Object} options - Query options including pagination
+   * @returns {Promise<Object>} Object with count and rows properties
+   */
+  async findAndCountAllWithFilters(filters = {}, options = {}) {
+    return this.repository.findAndCountAll(filters, options);
   }
 }
 

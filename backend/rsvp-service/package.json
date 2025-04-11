@@ -8,20 +8,25 @@
     "dev": "nodemon src/server.js",
     "dev:mock": "nodemon dev.js",
     "lint": "eslint .",
-    "test": "jest",
-
     "db:migrate": "sequelize-cli db:migrate",
     "db:seed": "sequelize-cli db:seed:all",
     "db:create": "sequelize-cli db:create",
     "db:drop": "sequelize-cli db:drop",
     "db:sync": "node src/scripts/sync-database.js",
-
     "dev:org": "node dev/index.js organization",
     "dev:event": "node dev/index.js event",
     "dev:guest": "node dev/index.js guest",
     "dev:rsvp": "node dev/index.js rsvp",
     "dev:schedule-item": "node dev/index.js schedule-item",
-    "dev:form-config": "node dev/index.js form-config"
+    "dev:form-config": "node dev/index.js form-config",
+    "test": "jest",
+    "test:watch": "jest --watch",
+    "test:coverage": "jest --coverage",
+    "test:integration": "jest --testMatch=\"**/__tests__/**/*.integration.js\"",
+    "test:unit": "jest --testMatch=\"**/__tests__/**/*.unit.js\"",
+    "db:test:create": "NODE_ENV=test sequelize-cli db:create",
+    "db:test:sync": "NODE_ENV=test node src/scripts/sync-database.js",
+    "test:middleware": "jest tests/middleware"
   },
   "dependencies": {
     "async_hooks": "^1.0.0",
@@ -31,6 +36,7 @@
     "crypto": "^1.0.1",
     "dotenv": "^16.3.1",
     "express": "^4.18.2",
+    "express-rate-limit": "^7.5.0",
     "express-validator": "^7.0.1",
     "helmet": "^7.1.0",
     "joi": "^17.9.2",
@@ -42,7 +48,8 @@
     "swagger-jsdoc": "^6.2.8",
     "swagger-ui-express": "^5.0.0",
     "uuid": "^9.0.1",
-    "winston": "^3.11.0"
+    "winston": "^3.11.0",
+    "xss-clean": "^0.1.4"
   },
   "devDependencies": {
     "chai": "^4.3.7",

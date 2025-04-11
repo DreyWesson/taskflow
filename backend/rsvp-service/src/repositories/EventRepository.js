@@ -1,6 +1,6 @@
-const BaseRepository = require('./BaseRepository');
-const models = require('../models');
-const { NotFoundError } = require('../errors');
+const BaseRepository = require("./BaseRepository");
+const models = require("../models");
+const { NotFoundError } = require("../errors");
 
 /**
  * Repository for Event model
@@ -22,8 +22,8 @@ class EventRepository extends BaseRepository {
       ...options,
       where: {
         ...options.where,
-        slug
-      }
+        slug,
+      },
     });
 
     const event = await this.model.findOne(scopedOptions);
@@ -47,42 +47,42 @@ class EventRepository extends BaseRepository {
       include: [
         {
           model: models.Organization,
-          as: 'organization',
-          attributes: ['id', 'name', 'slug', 'isActive']
+          as: "organization",
+          attributes: ["id", "name", "slug", "isActive"],
         },
         {
           model: models.EventImage,
-          as: 'images'
+          as: "images",
         },
         {
           model: models.ScheduleItem,
-          as: 'scheduleItems'
+          as: "scheduleItems",
         },
         {
           model: models.EventSection,
-          as: 'sections',
+          as: "sections",
           where: { isEnabled: true },
-          required: false
+          required: false,
         },
         {
           model: models.FormConfig,
-          as: 'formConfigs',
+          as: "formConfigs",
           where: { isActive: true },
           required: false,
-          limit: 1
+          limit: 1,
         },
         {
           model: models.Attire,
-          as: 'attires',
+          as: "attires",
           where: { scheduleItemId: null }, // Only event-level attires
-          required: false
+          required: false,
         },
         {
           model: models.RegistryItem,
-          as: 'registryItems',
-          required: false
-        }
-      ]
+          as: "registryItems",
+          required: false,
+        },
+      ],
     });
 
     if (!event) {
@@ -91,7 +91,9 @@ class EventRepository extends BaseRepository {
 
     // Verify organization is active
     if (!event.organization.isActive) {
-      throw new NotFoundError(`Event with slug "${slug}" belongs to an inactive organization`);
+      throw new NotFoundError(
+        `Event with slug "${slug}" belongs to an inactive organization`
+      );
     }
 
     return event;
@@ -106,13 +108,13 @@ class EventRepository extends BaseRepository {
    */
   async updateSettings(id, settings, options = {}) {
     const event = await this.findById(id, options);
-    
+
     // Merge existing settings with new settings
     const updatedSettings = {
       ...(event.settings || {}),
-      ...settings
+      ...settings,
     };
-    
+
     return this.update(id, { settings: updatedSettings }, options);
   }
 
@@ -127,25 +129,25 @@ class EventRepository extends BaseRepository {
    */
   async findAllWithFilters(filters = {}, options = {}) {
     const where = {};
-    
+
     if (filters.status) {
       where.status = filters.status;
     }
-    
+
     if (filters.visibility) {
       where.visibility = filters.visibility;
     }
-    
+
     if (filters.eventType) {
       where.eventType = filters.eventType;
     }
-    
+
     return this.findAll({
       ...options,
       where: {
         ...options.where,
-        ...where
-      }
+        ...where,
+      },
     });
   }
 
@@ -156,69 +158,102 @@ class EventRepository extends BaseRepository {
    */
   async getEventStatistics(id) {
     const event = await this.findById(id);
-    
+
     // Count guests
     const totalGuests = await models.Guest.count({
-      where: { eventId: id }
+      where: { eventId: id },
     });
-    
+
     // Count RSVPs by status
     const rsvpStats = await models.RSVP.findAll({
       attributes: [
-        'status',
-        [models.sequelize.fn('COUNT', models.sequelize.col('id')), 'count']
+        "status",
+        [models.sequelize.fn("COUNT", models.sequelize.col("id")), "count"],
       ],
       where: { eventId: id },
-      group: ['status']
+      group: ["status"],
     });
-    
+
     // Format RSVP stats
     const rsvpCounts = {
       attending: 0,
       notAttending: 0,
       pending: 0,
-      total: 0
+      total: 0,
     };
-    
-    rsvpStats.forEach(stat => {
+
+    rsvpStats.forEach((stat) => {
       const status = stat.status;
-      const count = parseInt(stat.get('count'), 10);
-      
+      const count = parseInt(stat.get("count"), 10);
+
       rsvpCounts.total += count;
-      
-      if (status === 'attending') {
+
+      if (status === "attending") {
         rsvpCounts.attending += count;
-      } else if (status === 'not_attending') {
+      } else if (status === "not_attending") {
         rsvpCounts.notAttending += count;
-      } else if (status === 'pending') {
+      } else if (status === "pending") {
         rsvpCounts.pending += count;
       }
     });
-    
+
     // Plus-one counts
-    const plusOneCounts = await models.RSVP.sum('plusOneCount', {
-      where: { 
-        eventId: id,
-        status: 'attending'
-      }
-    }) || 0;
-    
+    const plusOneCounts =
+      (await models.RSVP.sum("plusOneCount", {
+        where: {
+          eventId: id,
+          status: "attending",
+        },
+      })) || 0;
+
     return {
       event: {
         id: event.id,
         title: event.title,
-        status: event.status
+        status: event.status,
       },
       guests: {
-        total: totalGuests
+        total: totalGuests,
       },
       rsvp: rsvpCounts,
       attendees: {
         confirmed: rsvpCounts.attending,
         plusOnes: plusOneCounts,
-        total: rsvpCounts.attending + plusOneCounts
-      }
+        total: rsvpCounts.attending + plusOneCounts,
+      },
     };
+  }
+
+  /**
+   * Find and count all events with filters
+   * @param {Object} filters - Filters to apply
+   * @param {Object} options - Query options including pagination
+   * @returns {Promise<Object>} Object with count and rows properties
+   */
+  async findAndCountAll(filters = {}, options = {}) {
+    const where = {};
+
+    if (filters.status) {
+      where.status = filters.status;
+    }
+
+    if (filters.visibility) {
+      where.visibility = filters.visibility;
+    }
+
+    if (filters.eventType) {
+      where.eventType = filters.eventType;
+    }
+
+    const findOptions = {
+      ...options,
+      where: {
+        ...options.where,
+        ...where,
+      },
+    };
+
+    return this.model.findAndCountAll(this.applyTenantScope(findOptions));
   }
 }
 

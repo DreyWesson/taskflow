@@ -373,7 +373,7 @@ const mockRsvp = {
 // Start the server and initialize mock data
 async function startDev() {
   try {
-    const PORT = process.env.PORT || 3008;
+    const PORT = 3008;
 
     // Test database connection
     await sequelize.authenticate();

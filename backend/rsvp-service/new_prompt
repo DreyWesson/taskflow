@@ -1,0 +1,302 @@
+# Route Enhancement Prompt
+
+When given a new Express.js route implementation, enhance it using our established architecture pattern by:
+
+1. Create a controller method for each route handler
+2. Create or update validation schemas as needed
+3. Implement proper error handling and tenant context management
+
+Follow these guidelines when enhancing routes:
+
+## Controller Implementation
+- Extract route handler logic into dedicated controller methods
+- Each method should follow the pattern:
+  - Set tenant context (eventId/organizationId) at the beginning
+  - Call appropriate service methods for business logic
+  - Format response consistently with status and data properties
+  - Wrap everything in try/catch and pass errors to next()
+
+## Route Configuration
+- Use middleware in this order:
+  - resolveOrganizationTenant() - For organization context
+  - resolveEventTenant() - For event context
+  - verifyTenantAccess() - For authorization
+  - validate(schema) - For request validation
+  - controller method - For request handling
+
+## Validation
+- Create appropriate Joi validation schemas
+- Use custom validation logic for complex validations
+- Follow our naming pattern: createXSchema, updateXSchema, etc.
+
+## Error Handling
+- Let the global error handler manage errors via next(error)
+- Don't handle errors directly in the controller methods
+
+## Multi-tenancy
+- Always set eventId/organizationId in the request context
+- Ensure all tenant-scoped queries utilize this context
+
+## Response Format
+- Use consistent format: { status: 'success', data: result }
+- Use appropriate HTTP status codes (201 for creation, etc.)
+- Include pagination metadata when applicable
+
+Review all implementations for completeness, ensuring each controller method has proper closing brackets and is exported correctly.
+
+
+To effectively use the enhancement prompt, you should include these key implementations as examples:
+
+1. **Base Controller Structure**: A complete controller class showing the pattern with proper error handling and tenant context management.
+
+2. **Route Implementation**: A sample route file showing the middleware chain and controller method calls.
+
+3. **Validation Schema**: An example schema showing the Joi validation patterns.
+
+4. **Error Handling Middleware**: The error handler implementation to show how errors are processed.
+
+5. **Request Context Utilities**: The context management implementation that allows tenant scoping.
+
+These foundational pieces will give the necessary context for how the different components work together in your architecture. Without them, it would be difficult to understand the relationships between the layers and the flow of data through your application.
+
+If you need to minimize the amount of code shared, prioritize the controller implementation and route definition, as these most directly show the pattern to be followed.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+# Route Enhancement Prompt
+
+When given a new Express.js route implementation, enhance it following our established architecture pattern by:
+
+1. Create a controller method for each route handler
+2. Create or update validation schemas as needed
+3. Implement proper error handling and tenant context management
+
+## Controller Implementation
+- Extract route handler logic into dedicated controller methods
+- Each method should follow the pattern:
+  - Use try/catch to wrap all logic
+  - Call appropriate service methods for business logic
+  - Format response consistently with `{ status: 'success', data: result }`
+  - Pass errors to next() for centralized error handling
+
+## Route Configuration
+- Use middleware in this order:
+  - resolveOrganizationTenant() - To set organization context from slug
+  - resolveEventTenant() - To set event context from slug/ID
+  - verifyTenantAccess() - To verify user has access to the tenant
+  - validate(schema) - To validate request data
+  - controller method - To handle the request
+
+## Validation
+- Create appropriate Joi validation schemas
+- Use custom validation functions for complex rules
+- Follow naming pattern: createXSchema, updateXSchema, filterXSchema
+
+## Error Handling
+- Always use try/catch in controller methods
+- Pass all errors to next(error) for central handling
+- Don't handle specific error types in controllers
+
+## Multi-tenancy
+- Use requestContext to set tenant information
+- Store objects in both request and context: `req.event` and `requestContext.setEvent(event)`
+- Check for isActive status on organizations
+
+## Response Format
+- Use consistent format: `{ status: 'success', data: result }`
+- For creation, use HTTP status 201
+- For lists with pagination, include pagination metadata
+
+## Example Implementation Structure
+```javascript
+// Controller method
+async createItem(req, res, next) {
+  try {
+    // Set up data with proper tenant info
+    const data = {
+      ...req.body,
+      eventId: req.event.id
+    };
+    
+    // Call service method
+    const item = await itemService.create(data);
+    
+    // Return response
+    res.status(201).json({
+      status: 'success',
+      data: item
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+
+// Route definition
+router.post('/',
+  resolveOrganizationTenant(),
+  resolveEventTenant(),
+  verifyTenantAccess(),
+  validate(createItemSchema),
+  itemController.createItem
+);
+```
+
+Remember to always check that controller classes end with a closing curly brace and are properly exported with `module.exports = new ControllerName();`.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+# Route Enhancement Prompt
+
+When given a new Express.js route implementation, enhance it following our established architecture pattern by:
+
+1. Create a controller method for each route handler
+2. Create or update validation schemas in validation files
+3. Implement proper error handling and tenant context management
+
+## Controller Implementation
+- Extract route handler logic into dedicated controller methods
+- Each method should follow the pattern:
+  - Use try/catch to wrap all logic
+  - Set eventId/organizationId in request context for tenant scoping at the beginning
+  - Call appropriate service methods for business logic
+  - Format response consistently with `{ status: 'success', data: result }`
+  - Pass errors to next() for centralized error handling
+
+## Route Configuration
+- Use middleware in this order:
+  - resolveOrganizationTenant() - To set organization context from slug
+  - resolveEventTenant() - To set event context from slug/ID
+  - verifyTenantAccess() - To verify user has access to the tenant
+  - validate(schema) - To validate request data
+  - controller method - To handle the request
+
+## Validation Pattern
+- Define all schema validations in the validation directory (e.g., guestValidation.js)
+- Import these schemas in the service class
+- Use the inherited `this.validate()` method from BaseService for validation in services
+- Follow naming pattern: createXSchema, updateXSchema, filterXSchema
+- Include custom validation functions for complex rules
+
+## Error Handling
+- Always use try/catch in controller methods
+- Pass all errors to next(error) for central handling
+- Don't handle specific error types in controllers
+
+## Multi-tenancy
+- Set tenant IDs in request context at the beginning of each controller method
+- For event-scoped resources, always set eventId in request context
+- For organization-scoped resources, always set organizationId in request context
+
+## Response Format
+- Use consistent format: `{ status: 'success', data: result }`
+- For creation, use HTTP status 201
+- For lists with pagination, include pagination metadata
+
+## Example Implementation
+
+### Controller method
+```javascript
+async createGuest(req, res, next) {
+  try {
+    // Set eventId for the new guest
+    req.requestContext.setEventId(req.params.eventId);
+    
+    const guestData = {
+      ...req.body,
+      eventId: req.params.eventId
+    };
+    
+    const guest = await guestService.create(guestData);
+    
+    res.status(201).json({
+      status: 'success',
+      data: guest
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+```
+
+### Route definition
+```javascript
+router.post('/',
+  resolveOrganizationTenant(),
+  resolveEventTenant(),
+  verifyTenantAccess(),
+  validate(createGuestSchema),
+  guestController.createGuest
+);
+```
+
+### Service method with imported schema
+```javascript
+const { createGuestSchema } = require('../validation/guestValidation');
+
+class GuestService extends BaseService {
+  // ...
+  
+  async create(data) {
+    const validatedData = this.validate(data, createGuestSchema);
+    
+    // Business logic here
+    
+    return this.repository.create(validatedData);
+  }
+}
+```
+
+Remember to always check that controller classes end with a closing curly brace and are properly exported with `module.exports = new ControllerName();`.
