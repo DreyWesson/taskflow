@@ -5,12 +5,12 @@
 const { sequelize } = require('../config/database');
 
 // Core models
-const Organization = require('./organization');
 const User = require('./user');
-const StaffPreference = require('./staff-preference');
+const RSVP = require('./rsvp');
 const Event = require('./event');
 const Guest = require('./guest');
-const RSVP = require('./rsvp');
+const Organization = require('./organization');
+const StaffPreference = require('./staff-preference');
 
 // Additional models
 const EventImage = require('./event-image');

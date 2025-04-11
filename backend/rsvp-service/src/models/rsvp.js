@@ -67,11 +67,6 @@ RSVP.init(
       field: "meal_preferences",
       defaultValue: null,
     },
-    // dietaryRestrictions: {
-    //   type: DataTypes.TEXT,
-    //   allowNull: true,
-    //   field: 'dietary_restrictions',
-    // },
     dietaryRestrictions: {
       type: DataTypes.JSONB,
       allowNull: true,
@@ -97,11 +92,6 @@ RSVP.init(
       type: DataTypes.TEXT,
       allowNull: true,
     },
-    // songRequests: {
-    //   type: DataTypes.TEXT,
-    //   allowNull: true,
-    //   field: "song_requests",
-    // },
     songRequests: {
       type: DataTypes.JSONB,
       allowNull: true,

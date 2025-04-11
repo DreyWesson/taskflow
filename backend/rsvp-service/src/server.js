@@ -2,8 +2,7 @@
  * Server entry point
  */
 const app = require('./app');
-const { environment } = require('./config');
-const { database } = require('./config');
+const { environment, database } = require('./config');
 const logger = require('./utils/logger');
 
 /**
