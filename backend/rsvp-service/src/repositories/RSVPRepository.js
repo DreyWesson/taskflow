@@ -274,4 +274,7 @@ class RSVPRepository extends BaseRepository {
   }
 }
 
-module.exports = new RSVPRepository();
+// module.exports = new RSVPRepository();
+const rsvpRepository = new RSVPRepository();
+module.exports = rsvpRepository;
+module.exports.RSVPRepository = RSVPRepository;

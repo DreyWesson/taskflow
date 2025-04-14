@@ -257,4 +257,7 @@ class GuestRepository extends BaseRepository {
   }
 }
 
-module.exports = new GuestRepository();
+// module.exports = new GuestRepository();
+const guestRepository = new GuestRepository();
+module.exports = guestRepository;
+module.exports.GuestRepository = GuestRepository;
