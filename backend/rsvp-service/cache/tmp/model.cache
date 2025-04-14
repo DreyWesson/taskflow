@@ -1,0 +1,3377 @@
+module.exports = (sequelize, DataTypes) => {
+  const Attire = sequelize.define('Attire', {
+    id: {
+      type: DataTypes.UUID,
+      defaultValue: DataTypes.UUIDV4,
+      primaryKey: true,
+      allowNull: false,
+    },
+    eventId: {
+      type: DataTypes.UUID,
+      allowNull: true,
+      field: 'event_id',
+      references: {
+        model: 'events',
+        key: 'id',
+      },
+    },
+    scheduleItemId: {
+      type: DataTypes.UUID,
+      allowNull: true,
+      field: 'schedule_item_id',
+      references: {
+        model: 'schedule_items',
+        key: 'id',
+      },
+    },
+    title: {
+      type: DataTypes.STRING(255),
+      allowNull: false,
+    },
+    description: {
+      type: DataTypes.TEXT,
+      allowNull: true,
+    },
+    orderDeadline: {
+      type: DataTypes.DATE,
+      allowNull: true,
+      field: 'order_deadline',
+    },
+    isRequired: {
+      type: DataTypes.BOOLEAN,
+      allowNull: false,
+      defaultValue: false,
+      field: 'is_required',
+    },
+    dressCodeOptions: {
+      type: DataTypes.JSONB,
+      allowNull: false,
+      defaultValue: [],
+      field: 'dress_code_options',
+      comment: 'Array of dress code options with details',
+    },
+    isAsoEbi: {
+      type: DataTypes.BOOLEAN,
+      allowNull: false,
+      defaultValue: false,
+      field: 'is_aso_ebi',
+    },
+    vendorContact: {
+      type: DataTypes.JSONB,
+      allowNull: true,
+      field: 'vendor_contact',
+      comment: 'Contact details for the fabric vendor',
+    },
+    orderProcess: {
+      type: DataTypes.TEXT,
+      allowNull: true,
+      field: 'order_process',
+      comment: 'Instructions on how to order the fabric',
+    },
+    paymentOptions: {
+      type: DataTypes.JSONB,
+      allowNull: true,
+      field: 'payment_options',
+      comment: 'Payment methods and details for fabric orders',
+    },
+    settings: {
+      type: DataTypes.JSONB,
+      allowNull: true,
+    },
+    metadata: {
+      type: DataTypes.JSONB,
+      allowNull: true,
+    },
+    createdAt: {
+      type: DataTypes.DATE,
+      allowNull: false,
+      field: 'created_at',
+    },
+    updatedAt: {
+      type: DataTypes.DATE,
+      allowNull: false,
+      field: 'updated_at',
+    },
+    deletedAt: {
+      type: DataTypes.DATE,
+      allowNull: true,
+      field: 'deleted_at',
+    },
+  }, {
+    tableName: 'attires',
+    timestamps: true,
+    paranoid: true,
+    indexes: [
+      {
+        fields: ['event_id'],
+      },
+      {
+        fields: ['schedule_item_id'],
+      },
+      {
+        fields: ['is_aso_ebi'],
+      },
+      {
+        fields: ['order_deadline'],
+      },
+    ],
+  });
+  Attire.associate = function(models) {
+    Attire.belongsTo(models.Event, {
+      foreignKey: 'eventId',
+    });
+    Attire.belongsTo(models.ScheduleItem, {
+      foreignKey: 'scheduleItemId',
+    });
+  };
+  Attire.prototype.isOrderDeadlinePast = function() {
+    if (!this.orderDeadline) return false;
+    return new Date() > new Date(this.orderDeadline);
+  };
+  Attire.findByEventAndType = function(eventId, isAsoEbi) {
+    return this.findAll({
+      where: {
+        eventId: eventId,
+        isAsoEbi: isAsoEbi
+      }
+    });
+  };
+
+  return Attire;
+};
+module.exports = (sequelize, DataTypes) => {
+  const CheckIn = sequelize.define('CheckIn', {
+    id: {
+      type: DataTypes.UUID,
+      defaultValue: DataTypes.UUIDV4,
+      primaryKey: true,
+      allowNull: false,
+    },
+    // Required associations
+    guestId: {
+      type: DataTypes.UUID,
+      allowNull: false,
+      field: 'guest_id',
+      references: {
+        model: 'guests',
+        key: 'id',
+      },
+    },
+    eventId: {
+      type: DataTypes.UUID,
+      allowNull: false,
+      field: 'event_id',
+      references: {
+        model: 'events',
+        key: 'id',
+      },
+    },
+    // Optional association to a specific schedule item
+    scheduleItemId: {
+      type: DataTypes.UUID,
+      allowNull: true,
+      field: 'schedule_item_id',
+      references: {
+        model: 'schedule_items',
+        key: 'id',
+      },
+    },
+    // Optional reference to the QR code that was scanned
+    qrCodeId: {
+      type: DataTypes.UUID,
+      allowNull: true,
+      field: 'qr_code_id',
+      references: {
+        model: 'qr_codes',
+        key: 'id',
+      },
+    },
+    // Check-in details
+    checkInTime: {
+      type: DataTypes.DATE,
+      allowNull: false,
+      field: 'check_in_time',
+    },
+    checkInMethod: {
+      type: DataTypes.ENUM('qr_scan', 'manual', 'auto'),
+      allowNull: false,
+      defaultValue: 'manual',
+      field: 'check_in_method',
+    },
+    status: {
+      type: DataTypes.ENUM('checked_in', 'checked_out', 'no_show'),
+      allowNull: false,
+      defaultValue: 'checked_in',
+    },
+    // Who performed the check-in
+    performedBy: {
+      type: DataTypes.UUID,
+      allowNull: true,
+      field: 'performed_by',
+      comment: 'ID of the user who performed the check-in',
+    },
+    performedByName: {
+      type: DataTypes.STRING(255),
+      allowNull: true,
+      field: 'performed_by_name',
+      comment: 'Name of the user who performed the check-in',
+    },
+    // Location and device information
+    location: {
+      type: DataTypes.JSONB,
+      allowNull: true,
+      comment: 'Location data such as coordinates or area name',
+    },
+    deviceInfo: {
+      type: DataTypes.JSONB,
+      allowNull: true,
+      field: 'device_info',
+      comment: 'Device details of the scanner',
+    },
+    // Additional notes or metadata
+    notes: {
+      type: DataTypes.TEXT,
+      allowNull: true,
+    },
+    metadata: {
+      type: DataTypes.JSONB,
+      allowNull: true,
+    },
+    createdAt: {
+      type: DataTypes.DATE,
+      allowNull: false,
+      field: 'created_at',
+    },
+    updatedAt: {
+      type: DataTypes.DATE,
+      allowNull: false,
+      field: 'updated_at',
+    },
+  }, {
+    tableName: 'check_ins',
+    timestamps: true,
+    paranoid: false, // No soft deletion for check-in records
+    indexes: [
+      {
+        fields: ['guest_id', 'event_id', 'schedule_item_id'],
+      },
+      {
+        fields: ['check_in_time'],
+      },
+      {
+        fields: ['guest_id'],
+      },
+      {
+        fields: ['event_id'],
+      },
+      {
+        fields: ['schedule_item_id'],
+      },
+      {
+        fields: ['qr_code_id'],
+      },
+      {
+        fields: ['status'],
+      },
+      {
+        fields: ['check_in_method'],
+      },
+    ],
+  });
+
+  // Define associations
+  CheckIn.associate = function(models) {
+    // Belongs to a guest
+    CheckIn.belongsTo(models.Guest, {
+      foreignKey: 'guestId',
+    });
+
+    // Belongs to an event
+    CheckIn.belongsTo(models.Event, {
+      foreignKey: 'eventId',
+    });
+
+    // Belongs to a schedule item (optional)
+    CheckIn.belongsTo(models.ScheduleItem, {
+      foreignKey: 'scheduleItemId',
+    });
+
+    // Belongs to a QR code (optional)
+    CheckIn.belongsTo(models.QRCode, {
+      foreignKey: 'qrCodeId',
+    });
+  };
+
+  // Add any instance methods
+  CheckIn.prototype.isRecentCheckIn = function() {
+    const twentyFourHoursAgo = new Date(Date.now() - 24 * 60 * 60 * 1000);
+    return new Date(this.checkInTime) > twentyFourHoursAgo;
+  };
+
+  // Add any class methods
+  CheckIn.findRecentCheckInsForEvent = function(eventId) {
+    const twentyFourHoursAgo = new Date(Date.now() - 24 * 60 * 60 * 1000);
+    return this.findAll({
+      where: {
+        eventId: eventId,
+        checkInTime: {
+          [sequelize.Op.gte]: twentyFourHoursAgo
+        }
+      },
+      order: [['checkInTime', 'DESC']]
+    });
+  };
+
+  return CheckIn;
+};
+module.exports = (sequelize, DataTypes) => {
+  const EventImage = sequelize.define('EventImage', {
+    id: {
+      type: DataTypes.UUID,
+      defaultValue: DataTypes.UUIDV4,
+      primaryKey: true,
+      allowNull: false,
+    },
+    eventId: {
+      type: DataTypes.UUID,
+      allowNull: false,
+      field: 'event_id',
+      references: {
+        model: 'events',
+        key: 'id',
+      },
+    },
+    url: {
+      type: DataTypes.STRING(1024),
+      allowNull: false,
+      validate: {
+        isUrl: true,
+      },
+    },
+    caption: {
+      type: DataTypes.STRING(255),
+      allowNull: true,
+    },
+    type: {
+      type: DataTypes.ENUM('cover', 'gallery', 'background', 'other'),
+      allowNull: false,
+      defaultValue: 'other',
+    },
+    order: {
+      type: DataTypes.INTEGER,
+      allowNull: false,
+      defaultValue: 0,
+    },
+    width: {
+      type: DataTypes.INTEGER,
+      allowNull: true,
+    },
+    height: {
+      type: DataTypes.INTEGER,
+      allowNull: true,
+    },
+    alt: {
+      type: DataTypes.STRING(255),
+      allowNull: true,
+    },
+    metadata: {
+      type: DataTypes.JSONB,
+      allowNull: true,
+    },
+    createdAt: {
+      type: DataTypes.DATE,
+      allowNull: false,
+      field: 'created_at',
+    },
+    updatedAt: {
+      type: DataTypes.DATE,
+      allowNull: false,
+      field: 'updated_at',
+    },
+    deletedAt: {
+      type: DataTypes.DATE,
+      allowNull: true,
+      field: 'deleted_at',
+    },
+  }, {
+    tableName: 'event_images',
+    timestamps: true,
+    paranoid: true,
+    indexes: [
+      {
+        fields: ['event_id'],
+      },
+      {
+        fields: ['type', 'order'],
+      },
+    ],
+  });
+
+  // Define associations
+  EventImage.associate = function(models) {
+    // Belongs to an event
+    EventImage.belongsTo(models.Event, {
+      foreignKey: 'eventId',
+    });
+  };
+
+  // Instance methods
+  EventImage.prototype.getImageDimensions = function() {
+    return {
+      width: this.width,
+      height: this.height,
+      aspectRatio: this.width && this.height ? this.width / this.height : null
+    };
+  };
+
+  EventImage.prototype.getAspectRatio = function() {
+    if (!this.width || !this.height) return null;
+    return this.width / this.height;
+  };
+
+  // Class methods
+  EventImage.findCoverImage = function(eventId) {
+    return this.findOne({
+      where: {
+        eventId: eventId,
+        type: 'cover'
+      },
+      order: [['order', 'ASC']]
+    });
+  };
+
+  EventImage.findGalleryImages = function(eventId) {
+    return this.findAll({
+      where: {
+        eventId: eventId,
+        type: 'gallery'
+      },
+      order: [['order', 'ASC']]
+    });
+  };
+
+  return EventImage;
+};
+module.exports = (sequelize, DataTypes) => {
+  const EventSection = sequelize.define('EventSection', {
+    id: {
+      type: DataTypes.UUID,
+      defaultValue: DataTypes.UUIDV4,
+      primaryKey: true,
+      allowNull: false,
+    },
+    eventId: {
+      type: DataTypes.UUID,
+      allowNull: false,
+      field: 'event_id',
+      references: {
+        model: 'events',
+        key: 'id',
+      },
+    },
+    type: {
+      type: DataTypes.ENUM(
+        'accommodations',
+        'registry',
+        'transportation',
+        'attractions',
+        'faq',
+        'custom'
+      ),
+      allowNull: false,
+    },
+    title: {
+      type: DataTypes.STRING(255),
+      allowNull: false,
+    },
+    description: {
+      type: DataTypes.TEXT,
+      allowNull: true,
+    },
+    order: {
+      type: DataTypes.INTEGER,
+      allowNull: false,
+      defaultValue: 0,
+    },
+    isEnabled: {
+      type: DataTypes.BOOLEAN,
+      allowNull: false,
+      defaultValue: true,
+      field: 'is_enabled',
+    },
+    content: {
+      type: DataTypes.JSONB,
+      allowNull: false,
+      defaultValue: {},
+      comment: 'Content structure varies based on section type',
+    },
+    metadata: {
+      type: DataTypes.JSONB,
+      allowNull: true,
+    },
+    createdAt: {
+      type: DataTypes.DATE,
+      allowNull: false,
+      field: 'created_at',
+    },
+    updatedAt: {
+      type: DataTypes.DATE,
+      allowNull: false,
+      field: 'updated_at',
+    },
+    deletedAt: {
+      type: DataTypes.DATE,
+      allowNull: true,
+      field: 'deleted_at',
+    },
+  }, {
+    tableName: 'event_sections',
+    timestamps: true,
+    paranoid: true,
+    indexes: [
+      {
+        fields: ['event_id'],
+      },
+      {
+        fields: ['event_id', 'type'],
+      },
+      {
+        fields: ['event_id', 'order'],
+      },
+      {
+        fields: ['is_enabled'],
+      },
+    ],
+  });
+
+  // Define associations
+  EventSection.associate = function(models) {
+    // Belongs to an event
+    EventSection.belongsTo(models.Event, {
+      foreignKey: 'eventId',
+    });
+  };
+
+  // Add instance methods if needed
+  EventSection.prototype.getFormattedContent = function() {
+    // Example instance method to format content based on section type
+    switch(this.type) {
+      case 'faq':
+        return Array.isArray(this.content.questions) 
+          ? this.content.questions.map(q => ({
+              question: q.question,
+              answer: q.answer
+            }))
+          : [];
+      case 'accommodations':
+        return {
+          hotels: this.content.hotels || [],
+          additionalInfo: this.content.additionalInfo
+        };
+      default:
+        return this.content;
+    }
+  };
+
+  // Add class methods if needed
+  EventSection.findByEventAndType = function(eventId, type) {
+    return this.findOne({
+      where: {
+        eventId: eventId,
+        type: type,
+        isEnabled: true
+      }
+    });
+  };
+
+  EventSection.findOrderedSectionsByEvent = function(eventId) {
+    return this.findAll({
+      where: {
+        eventId: eventId,
+        isEnabled: true
+      },
+      order: [['order', 'ASC']]
+    });
+  };
+
+  return EventSection;
+};
+module.exports = (sequelize, DataTypes) => {
+  const Event = sequelize.define('Event', {
+    id: {
+      type: DataTypes.UUID,
+      defaultValue: DataTypes.UUIDV4,
+      primaryKey: true,
+      allowNull: false,
+    },
+    organizationId: {
+      type: DataTypes.UUID,
+      allowNull: false,
+      field: 'organization_id',
+      references: {
+        model: 'organizations',
+        key: 'id',
+      },
+    },
+    title: {
+      type: DataTypes.STRING(255),
+      allowNull: false,
+      validate: {
+        notEmpty: true,
+      },
+    },
+    slug: {
+      type: DataTypes.STRING(255),
+      allowNull: false,
+      unique: true,
+      validate: {
+        is: /^[a-z0-9-]+$/,
+        notEmpty: true,
+      },
+    },
+    eventType: {
+      type: DataTypes.STRING(50),
+      allowNull: true,
+      field: 'event_type',
+    },
+    description: {
+      type: DataTypes.TEXT,
+      allowNull: true,
+    },
+    // Rich content
+    story: {
+      type: DataTypes.TEXT,
+      allowNull: true,
+    },
+    location: {
+      // type: DataTypes.STRING(1024),
+      type: DataTypes.JSONB,
+      allowNull: true,
+      comment: 'Structured location data including address, coordinates, and Google Maps URL'
+    },
+    // Theme settings
+    themeColor: {
+      type: DataTypes.STRING(20),
+      allowNull: true,
+      field: 'theme_color',
+    },
+    accentColor: {
+      type: DataTypes.STRING(20),
+      allowNull: true,
+      field: 'accent_color',
+    },
+    fontFamily: {
+      type: DataTypes.STRING(100),
+      allowNull: true,
+      field: 'font_family',
+    },
+    // Date fields
+    startDate: {
+      type: DataTypes.DATE,
+      allowNull: false,
+      field: 'start_date',
+    },
+    endDate: {
+      type: DataTypes.DATE,
+      allowNull: true,
+      field: 'end_date',
+    },
+    timezone: {
+      type: DataTypes.STRING(50),
+      allowNull: false,
+      defaultValue: 'UTC',
+    },
+    maxGuests: {
+      type: DataTypes.INTEGER,
+      allowNull: true,
+      field: 'max_guests',
+      validate: {
+        min: 0,
+      },
+    },
+    isPublic: {
+      type: DataTypes.BOOLEAN,
+      allowNull: false,
+      defaultValue: false,
+      field: 'is_public',
+    },
+    isActive: {
+      type: DataTypes.BOOLEAN,
+      allowNull: false,
+      defaultValue: true,
+      field: 'is_active',
+    },
+    status: {
+      type: DataTypes.ENUM('draft', 'published', 'archived'),
+      allowNull: false,
+      defaultValue: 'draft',
+    },
+    visibility: {
+      type: DataTypes.ENUM('public', 'private', 'password-protected'),
+      allowNull: false,
+      defaultValue: 'private',
+    },
+    publishedAt: {
+      type: DataTypes.DATE,
+      allowNull: true,
+      field: 'published_at',
+    },
+    rsvpDeadline: {
+      type: DataTypes.DATE,
+      allowNull: true,
+      field: 'rsvp_deadline',
+    },
+    // JSONB fields for flexible storage
+    settings: {
+      type: DataTypes.JSONB,
+      allowNull: false,
+      defaultValue: {
+        privacy: {
+          requirePassword: false,
+          accessPassword: '',
+          showGuestList: true,
+        },
+        rsvp: {
+          allowPlusOnes: true,
+          maxGuestsPerInvitation: 2,
+          allowComments: true,
+          showDietaryRestrictions: true,
+          rsvpConfirmationEmail: true,
+          autoResponderMessage: 'Thank you for your RSVP!',
+        },
+        design: {
+          fontPairing: 'elegant',
+          buttonStyle: 'rounded',
+          animations: true,
+        },
+        sharing: {
+          enableSharing: true,
+          allowSocialSharing: true,
+          customSharingMessage: 'Join us for our special day!',
+        },
+        notifications: {
+          hostNotifications: true,
+          sendReminderEmails: true,
+          reminderDays: [30, 14, 7, 1],
+        },
+        analytics: {
+          enableTracking: false,
+        },
+      },
+    },
+    formSettings: {
+      type: DataTypes.JSONB,
+      allowNull: true,
+      field: 'form_settings',
+    },
+    metadata: {
+      type: DataTypes.JSONB,
+      allowNull: true,
+    },
+    createdAt: {
+      type: DataTypes.DATE,
+      allowNull: false,
+      field: 'created_at',
+    },
+    updatedAt: {
+      type: DataTypes.DATE,
+      allowNull: false,
+      field: 'updated_at',
+    },
+    deletedAt: {
+      type: DataTypes.DATE,
+      allowNull: true,
+      field: 'deleted_at',
+    },
+  }, {
+    tableName: 'events',
+    timestamps: true,
+    paranoid: true, // Enable soft deletion
+    indexes: [
+      {
+        unique: true,
+        fields: ['slug'],
+      },
+      {
+        fields: ['organization_id'],
+      },
+      {
+        fields: ['status'],
+      },
+      {
+        fields: ['event_type'],
+      },
+      {
+        fields: ['visibility'],
+      },
+      {
+        fields: ['is_active'],
+      },
+      {
+        fields: ['start_date'],
+      },
+      {
+        fields: ['published_at'],
+      },
+    ],
+  });
+
+  // Define associations
+  Event.associate = function(models) {
+    // Belongs to an organization
+    Event.belongsTo(models.Organization, {
+      foreignKey: 'organizationId',
+    });
+
+    // Has many associations
+    Event.hasMany(models.EventImage, {
+      foreignKey: {
+        name: 'eventId',
+        allowNull: false,
+      },
+      onDelete: 'CASCADE',
+    });
+
+    Event.hasMany(models.ScheduleItem, {
+      foreignKey: {
+        name: 'eventId',
+        allowNull: false,
+      },
+      onDelete: 'CASCADE',
+    });
+
+    Event.hasMany(models.EventSection, {
+      foreignKey: {
+        name: 'eventId',
+        allowNull: false,
+      },
+      onDelete: 'CASCADE',
+    });
+
+    Event.hasMany(models.FormConfig, {
+      foreignKey: {
+        name: 'eventId',
+        allowNull: false,
+      },
+      onDelete: 'CASCADE',
+    });
+
+    Event.hasMany(models.Attire, {
+      foreignKey: {
+        name: 'eventId',
+        allowNull: true,
+      },
+      onDelete: 'CASCADE',
+    });
+
+    Event.hasMany(models.QRCode, {
+      foreignKey: {
+        name: 'eventId',
+        allowNull: true,
+      },
+      onDelete: 'CASCADE',
+    });
+
+    Event.hasMany(models.RegistryItem, {
+      foreignKey: {
+        name: 'eventId',
+        allowNull: false,
+      },
+      onDelete: 'CASCADE',
+    });
+
+    Event.hasMany(models.Guest, {
+      foreignKey: {
+        name: 'eventId',
+        allowNull: false,
+      },
+      onDelete: 'CASCADE',
+    });
+
+    Event.hasMany(models.RSVP, {
+      foreignKey: 'eventId',
+      allowNull: false,
+    });
+
+    Event.hasMany(models.CheckIn, {
+      foreignKey: {
+        name: 'eventId',
+        allowNull: false,
+      },
+      onDelete: 'CASCADE',
+    });
+  };
+
+  // Instance methods
+  Event.prototype.isEventActive = function() {
+    const now = new Date();
+    if (!this.startDate) return false;
+    if (this.endDate) {
+      return now >= new Date(this.startDate) && now <= new Date(this.endDate);
+    }
+    return now >= new Date(this.startDate);
+  };
+
+  Event.prototype.isEventUpcoming = function() {
+    return new Date() < new Date(this.startDate);
+  };
+
+  Event.prototype.isEventPast = function() {
+    if (!this.endDate) return false;
+    return new Date() > new Date(this.endDate);
+  };
+
+  Event.prototype.canAcceptRSVPs = function() {
+    if (!this.isActive) return false;
+    if (this.status !== 'published') return false;
+    if (this.rsvpDeadline) {
+      return new Date() <= new Date(this.rsvpDeadline);
+    }
+    return true;
+  };
+
+  // Class methods
+  Event.findPublishedEvents = function(organizationId) {
+    return this.findAll({
+      where: {
+        organizationId: organizationId,
+        status: 'published',
+        isActive: true
+      },
+      order: [['startDate', 'ASC']]
+    });
+  };
+
+  Event.findActiveEvents = function(organizationId) {
+    const now = new Date();
+    return this.findAll({
+      where: {
+        organizationId: organizationId,
+        startDate: { [sequelize.Op.lte]: now },
+        endDate: { [sequelize.Op.gte]: now },
+        isActive: true
+      }
+    });
+  };
+
+  return Event;
+};
+module.exports = (sequelize, DataTypes) => {
+  const FormConfig = sequelize.define('FormConfig', {
+    id: {
+      type: DataTypes.UUID,
+      defaultValue: DataTypes.UUIDV4,
+      primaryKey: true,
+      allowNull: false,
+    },
+    eventId: {
+      type: DataTypes.UUID,
+      allowNull: false,
+      field: 'event_id',
+      references: {
+        model: 'events',
+        key: 'id',
+      },
+    },
+    version: {
+      type: DataTypes.INTEGER,
+      allowNull: false,
+      defaultValue: 1,
+    },
+    isActive: {
+      type: DataTypes.BOOLEAN,
+      allowNull: false,
+      defaultValue: true,
+      field: 'is_active',
+    },
+    /**
+     * Configuration for the form steps and fields
+     * Structure:
+     * {
+     * steps: [
+     *   {
+     *     id: string,
+     *     title: string,
+     *     conditionalDisplay: { field: string, value: any },
+     *     fields: [
+     *       {
+     *         id: string,
+     *         type: string,
+     *         label: string,
+     *         placeholder: string,
+     *         required: boolean,
+     *         options: array,
+     *         defaultValue: any,
+     *         conditionalDisplay: { field: string, value: any },
+     *         ...
+     *       }
+     *     ]
+     *   }
+     * ],
+     * subGuestFormTemplate: {
+     *   fields: [...]
+     * }
+     * }
+     */
+    config: {
+      type: DataTypes.JSONB,
+      allowNull: false,
+      defaultValue: {
+        steps: [
+          {
+            id: 'basic',
+            title: 'Basic Information',
+            fields: [
+              {
+                id: 'name',
+                type: 'text',
+                label: 'Your Name',
+                placeholder: 'Enter your full name',
+                required: true,
+              },
+              {
+                id: 'email',
+                type: 'email',
+                label: 'Email Address',
+                placeholder: 'Enter your email',
+                required: true,
+              },
+              {
+                id: 'attendance',
+                type: 'radio',
+                label: 'Will you attend?',
+                options: [
+                  { value: 'yes', label: 'Yes' },
+                  { value: 'no', label: 'No' },
+                ],
+                required: true,
+              },
+            ],
+          },
+        ],
+        subGuestFormTemplate: {
+          fields: [
+            {
+              id: 'name',
+              type: 'text',
+              label: 'Guest Name',
+              placeholder: 'Enter guest\'s name',
+              required: true,
+            },
+          ],
+        },
+      },
+    },
+    metadata: {
+      type: DataTypes.JSONB,
+      allowNull: true,
+    },
+    createdAt: {
+      type: DataTypes.DATE,
+      allowNull: false,
+      field: 'created_at',
+    },
+    updatedAt: {
+      type: DataTypes.DATE,
+      allowNull: false,
+      field: 'updated_at',
+    },
+    deletedAt: {
+      type: DataTypes.DATE,
+      allowNull: true,
+      field: 'deleted_at',
+    },
+  }, {
+    tableName: 'form_configs',
+    timestamps: true,
+    paranoid: true,
+    indexes: [
+      {
+        fields: ['event_id'],
+      },
+      {
+        fields: ['event_id', 'is_active'],
+      },
+      {
+        fields: ['event_id', 'version'],
+      },
+    ],
+  });
+
+  // Define associations
+  FormConfig.associate = function(models) {
+    // Belongs to an event
+    FormConfig.belongsTo(models.Event, {
+      foreignKey: 'eventId',
+    });
+  };
+
+  // Instance methods
+  FormConfig.prototype.getFieldById = function(fieldId) {
+    if (!this.config || !this.config.steps) return null;
+    
+    for (const step of this.config.steps) {
+      if (!step.fields) continue;
+      
+      const field = step.fields.find(f => f.id === fieldId);
+      if (field) return field;
+    }
+    
+    return null;
+  };
+
+  FormConfig.prototype.getStepById = function(stepId) {
+    if (!this.config || !this.config.steps) return null;
+    return this.config.steps.find(step => step.id === stepId);
+  };
+
+  FormConfig.prototype.getRequiredFields = function() {
+    if (!this.config || !this.config.steps) return [];
+    
+    const requiredFields = [];
+    
+    for (const step of this.config.steps) {
+      if (!step.fields) continue;
+      
+      step.fields.forEach(field => {
+        if (field.required) {
+          requiredFields.push(field);
+        }
+      });
+    }
+    
+    return requiredFields;
+  };
+
+  // Class methods
+  FormConfig.findActiveConfig = function(eventId) {
+    return this.findOne({
+      where: {
+        eventId: eventId,
+        isActive: true
+      },
+      order: [['version', 'DESC']]
+    });
+  };
+
+  FormConfig.createNewVersion = function(eventId, baseConfig) {
+    return this.findOne({
+      where: { eventId: eventId },
+      order: [['version', 'DESC']]
+    }).then(latestConfig => {
+      const newVersion = latestConfig ? latestConfig.version + 1 : 1;
+      
+      // Deactivate all previous configs
+      return this.update(
+        { isActive: false },
+        { where: { eventId: eventId } }
+      ).then(() => {
+        // Create new config version
+        return this.create({
+          eventId: eventId,
+          version: newVersion,
+          isActive: true,
+          config: baseConfig || (latestConfig ? latestConfig.config : undefined)
+        });
+      });
+    });
+  };
+
+  return FormConfig;
+};
+module.exports = (sequelize, DataTypes) => {
+  const Guest = sequelize.define('Guest', {
+    id: {
+      type: DataTypes.UUID,
+      defaultValue: DataTypes.UUIDV4,
+      primaryKey: true,
+      allowNull: false,
+    },
+    eventId: {
+      type: DataTypes.UUID,
+      allowNull: false,
+      field: 'event_id',
+      references: {
+        model: 'events',
+        key: 'id',
+      },
+    },
+    // Guest can have either separate first/last name or a single fullName
+    firstName: {
+      type: DataTypes.STRING(255),
+      allowNull: true,
+      field: 'first_name',
+    },
+    lastName: {
+      type: DataTypes.STRING(255),
+      allowNull: true,
+      field: 'last_name',
+    },
+    fullName: {
+      type: DataTypes.STRING(512),
+      allowNull: true,
+      field: 'full_name',
+    },
+    email: {
+      type: DataTypes.STRING(255),
+      allowNull: false,
+      validate: {
+        isEmail: true,
+      },
+    },
+    phone: {
+      type: DataTypes.STRING(50),
+      allowNull: true,
+    },
+    invitationCode: {
+      type: DataTypes.STRING(50),
+      allowNull: false,
+      unique: true,
+      field: 'invitation_code',
+    },
+    allowedPlusOnes: {
+      type: DataTypes.INTEGER,
+      allowNull: false,
+      defaultValue: 0,
+      field: 'allowed_plus_ones',
+      validate: {
+        min: 0,
+      },
+    },
+    // Tracking invitation status
+    invitationSentAt: {
+      type: DataTypes.DATE,
+      allowNull: true,
+      field: 'invitation_sent_at',
+    },
+    invitationStatus: {
+      type: DataTypes.ENUM('pending', 'sent', 'delivered', 'opened', 'failed'),
+      allowNull: false,
+      defaultValue: 'pending',
+      field: 'invitation_status',
+    },
+    // Relationship to couple/event
+    coupleConnection: {
+      type: DataTypes.STRING(50),
+      allowNull: true,
+      field: 'couple_connection',
+      comment: 'e.g., bride, groom, both',
+    },
+    relationshipCategory: {
+      type: DataTypes.STRING(50),
+      allowNull: true,
+      field: 'relationship_category',
+      comment: 'e.g., family, friend, colleague',
+    },
+    specificRelationship: {
+      type: DataTypes.STRING(50),
+      allowNull: true,
+      field: 'specific_relationship',
+      comment: 'e.g., sibling, cousin, college friend',
+    },
+    // Grouping
+    group: {
+      type: DataTypes.STRING(255),
+      allowNull: true,
+    },
+    table: {
+      type: DataTypes.STRING(50),
+      allowNull: true,
+      comment: 'Assigned table for seating arrangements',
+    },
+    // Guest types
+    type: {
+      type: DataTypes.ENUM('primary', 'plus_one'),
+      allowNull: false,
+      defaultValue: 'primary',
+    },
+    primaryGuestId: {
+      type: DataTypes.UUID,
+      allowNull: true,
+      field: 'primary_guest_id',
+      references: {
+        model: 'guests',
+        key: 'id',
+      },
+    },
+    ageGroup: {
+      type: DataTypes.ENUM('adult', 'teen', 'child', 'infant'),
+      allowNull: true,
+      field: 'age_group',
+    },
+    // Communication preferences
+    preferredContactMethod: {
+      type: DataTypes.ENUM('email', 'phone', 'whatsapp', 'sms'),
+      allowNull: true,
+      field: 'preferred_contact_method',
+    },
+    // QR code and check-in
+    qrCodeUrl: {
+      type: DataTypes.STRING(1024),
+      allowNull: true,
+      field: 'qr_code_url',
+    },
+    checkInStatus: {
+      type: DataTypes.JSONB,
+      allowNull: true,
+      field: 'check_in_status',
+      defaultValue: null,
+      comment: 'Check-in status for each schedule item',
+    },
+    // Additional fields
+    notes: {
+      type: DataTypes.TEXT,
+      allowNull: true,
+    },
+    tags: {
+      type: DataTypes.ARRAY(DataTypes.STRING),
+      allowNull: true,
+      defaultValue: [],
+    },
+    isVIP: {
+      type: DataTypes.BOOLEAN,
+      allowNull: false,
+      defaultValue: false,
+      field: 'is_vip',
+    },
+    // Extensibility
+    metadata: {
+      type: DataTypes.JSONB,
+      allowNull: true,
+    },
+    createdAt: {
+      type: DataTypes.DATE,
+      allowNull: false,
+      field: 'created_at',
+    },
+    updatedAt: {
+      type: DataTypes.DATE,
+      allowNull: false,
+      field: 'updated_at',
+    },
+    deletedAt: {
+      type: DataTypes.DATE,
+      allowNull: true,
+      field: 'deleted_at',
+    },
+  }, {
+    tableName: 'guests',
+    timestamps: true,
+    paranoid: true, // Enable soft deletion
+    indexes: [
+      {
+        unique: true,
+        fields: ['invitation_code'],
+      },
+      {
+        fields: ['event_id'],
+      },
+      {
+        fields: ['email'],
+      },
+      {
+        fields: ['invitation_status'],
+      },
+      {
+        fields: ['type'],
+      },
+      {
+        fields: ['primary_guest_id'],
+      },
+      {
+        fields: ['couple_connection'],
+      },
+      {
+        fields: ['relationship_category'],
+      },
+      {
+        fields: ['group'],
+      },
+      {
+        fields: ['table'],
+      },
+      {
+        fields: ['is_vip'],
+      },
+    ],
+  });
+
+  // Define associations
+  Guest.associate = function(models) {
+    // Belongs to an event
+    Guest.belongsTo(models.Event, {
+      foreignKey: 'eventId',
+    });
+
+    // Has one RSVP
+    Guest.hasOne(models.RSVP, {
+      foreignKey: {
+        name: 'guestId',
+        allowNull: false,
+      },
+      onDelete: 'CASCADE',
+    });
+
+    // Has many QR codes
+    Guest.hasMany(models.QRCode, {
+      foreignKey: {
+        name: 'guestId',
+        allowNull: true,
+      },
+      onDelete: 'CASCADE',
+    });
+
+    // Has many check-ins
+    Guest.hasMany(models.CheckIn, {
+      foreignKey: {
+        name: 'guestId',
+        allowNull: false,
+      },
+      onDelete: 'CASCADE',
+    });
+
+    // Self-reference for plus ones
+    Guest.hasMany(models.Guest, {
+      as: 'plusOnes',
+      foreignKey: 'primaryGuestId',
+      onDelete: 'CASCADE',
+    });
+    
+    Guest.belongsTo(models.Guest, {
+      as: 'primaryGuest',
+      foreignKey: 'primaryGuestId',
+    });
+  };
+
+  // Instance methods
+  Guest.prototype.getDisplayName = function() {
+    if (this.fullName) return this.fullName;
+    if (this.firstName && this.lastName) return `${this.firstName} ${this.lastName}`;
+    if (this.firstName) return this.firstName;
+    return this.email;
+  };
+
+  Guest.prototype.getPlusOneCount = function() {
+    return this.getPlusOnes().then(plusOnes => plusOnes.length);
+  };
+
+  Guest.prototype.hasRSVPed = function() {
+    return this.getRSVP().then(rsvp => !!rsvp);
+  };
+
+  Guest.prototype.getRSVPStatus = function() {
+    return this.getRSVP().then(rsvp => rsvp ? rsvp.response : null);
+  };
+
+  Guest.prototype.updateCheckInStatus = function(scheduleItemId, isCheckedIn) {
+    if (!this.checkInStatus) this.checkInStatus = {};
+    
+    const status = {
+      ...this.checkInStatus,
+      [scheduleItemId]: {
+        checkedIn: isCheckedIn,
+        timestamp: new Date()
+      }
+    };
+    
+    return this.update({ checkInStatus: status });
+  };
+
+  // Class methods
+  Guest.findByInvitationCode = function(code) {
+    return this.findOne({
+      where: { invitationCode: code }
+    });
+  };
+
+  Guest.findPrimaryGuests = function(eventId) {
+    return this.findAll({
+      where: {
+        eventId: eventId,
+        type: 'primary'
+      }
+    });
+  };
+
+  Guest.findVIPGuests = function(eventId) {
+    return this.findAll({
+      where: {
+        eventId: eventId,
+        isVIP: true
+      }
+    });
+  };
+
+  Guest.countGuestsByEvent = function(eventId) {
+    return this.count({
+      where: { eventId: eventId }
+    });
+  };
+
+  return Guest;
+};
+
+/**
+ * Models index module using factory pattern
+ * Initializes Sequelize models and their associations
+ */
+const fs = require('fs');
+const path = require('path');
+const { Sequelize } = require('sequelize');
+const basename = path.basename(__filename);
+const environment = require('../config/environment');
+const logger = require('../utils/logger');
+
+// Get the database configuration for the current environment
+const config = require('../config/config')[environment.NODE_ENV];
+
+// Create Sequelize instance
+const sequelize = new Sequelize(
+  config.database,
+  config.username,
+  config.password,
+  {
+    host: config.host,
+    port: config.port,
+    dialect: config.dialect,
+    logging: config.logging,
+    dialectOptions: config.dialectOptions,
+    pool: {
+      min: environment.DB_POOL_MIN,
+      max: environment.DB_POOL_MAX,
+      idle: environment.DB_POOL_IDLE
+    }
+  }
+);
+
+// Container for all models
+const db = {};
+
+// Automatically load all model files in this directory
+fs
+  .readdirSync(__dirname)
+  .filter(file => {
+    return (
+      file.indexOf('.') !== 0 &&
+      file !== basename &&
+      file.slice(-3) === '.js' &&
+      file.indexOf('.test.js') === -1
+    );
+  })
+  .forEach(file => {
+    // Import model factory and initialize with sequelize instance
+    const model = require(path.join(__dirname, file))(sequelize, Sequelize.DataTypes);
+    db[model.name] = model;
+  });
+
+// Associate models if they have an associate method
+Object.keys(db).forEach(modelName => {
+  if (db[modelName].associate) {
+    db[modelName].associate(db);
+  }
+});
+
+// Add method to test database connection
+const testConnection = async () => {
+  try {
+    await sequelize.authenticate();
+    logger.info('Database connection established successfully');
+    return true;
+  } catch (error) {
+    logger.error('Unable to connect to the database', { error });
+    throw error;
+  }
+};
+
+// Add Sequelize and the connection to the db object
+db.sequelize = sequelize;
+db.Sequelize = Sequelize;
+db.testConnection = testConnection;
+
+module.exports = db;
+module.exports = (sequelize, DataTypes) => {
+  const Organization = sequelize.define('Organization', {
+    id: {
+      type: DataTypes.UUID,
+      defaultValue: DataTypes.UUIDV4,
+      primaryKey: true,
+      allowNull: false,
+    },
+    name: {
+      type: DataTypes.STRING(255),
+      allowNull: false,
+      validate: {
+        notEmpty: true,
+      },
+    },
+    slug: {
+      type: DataTypes.STRING(255),
+      allowNull: false,
+      unique: true,
+      validate: {
+        is: /^[a-z0-9-]+$/,
+        notEmpty: true,
+      },
+    },
+    email: {
+      type: DataTypes.STRING(255),
+      allowNull: false,
+      validate: {
+        isEmail: true,
+      },
+    },
+    phone: {
+      type: DataTypes.STRING(50),
+      allowNull: true,
+    },
+    website: {
+      type: DataTypes.STRING(255),
+      allowNull: true,
+      validate: {
+        isUrl: true,
+      },
+    },
+    logoUrl: {
+      type: DataTypes.STRING(1024),
+      allowNull: true,
+      field: 'logo_url',
+    },
+    isActive: {
+      type: DataTypes.BOOLEAN,
+      allowNull: false,
+      defaultValue: true,
+      field: 'is_active',
+    },
+    // Organization-wide default theme settings
+    defaultThemeSettings: {
+      type: DataTypes.JSONB,
+      allowNull: false,
+      defaultValue: {
+        theme: 'light',
+        accentColor: '#6d28d9', // Default purple
+        fontFamily: 'Inter, sans-serif',
+        buttonStyle: 'rounded',
+        animations: true,
+      },
+      field: 'default_theme_settings',
+    },
+    // Organization-wide settings and configuration
+    settings: {
+      type: DataTypes.JSONB,
+      allowNull: false,
+      defaultValue: {
+        // Default settings for all events created by this organization
+        events: {
+          defaultVisibility: 'private',
+          enableRSVP: true,
+          enableQRCodes: true,
+          enableRegistry: true,
+        },
+        // Admin and staff settings
+        dashboard: {
+          analyticsEnabled: true,
+          defaultReportsPeriod: '30d',
+          eventListLayout: 'card',
+        },
+        // Communication settings
+        communications: {
+          emailFooter: '',
+          emailReplyTo: '',
+          enableWhatsApp: false,
+          enableSMS: false,
+        },
+        // Integration settings
+        integrations: {},
+      },
+    },
+    // Plan and subscription information
+    plan: {
+      type: DataTypes.STRING(50),
+      allowNull: false,
+      defaultValue: 'free',
+    },
+    planLimits: {
+      type: DataTypes.JSONB,
+      allowNull: false,
+      field: 'plan_limits',
+      defaultValue: {
+        maxEvents: 10,
+        maxGuestsPerEvent: 100,
+        maxFileStorage: 1000, // MB
+        features: ['basic'],
+      },
+    },
+    subscriptionStatus: {
+      type: DataTypes.ENUM('active', 'past_due', 'canceled', 'trialing'),
+      allowNull: true,
+      field: 'subscription_status',
+    },
+    // Extensibility
+    metadata: {
+      type: DataTypes.JSONB,
+      allowNull: true,
+    },
+    // Timestamps
+    createdAt: {
+      type: DataTypes.DATE,
+      allowNull: false,
+      field: 'created_at',
+    },
+    updatedAt: {
+      type: DataTypes.DATE,
+      allowNull: false,
+      field: 'updated_at',
+    },
+    deletedAt: {
+      type: DataTypes.DATE,
+      allowNull: true,
+      field: 'deleted_at',
+    },
+  }, {
+    tableName: 'organizations',
+    timestamps: true,
+    paranoid: true, // Enable soft deletion
+    indexes: [
+      {
+        unique: true,
+        fields: ['slug'],
+      },
+      {
+        fields: ['email'],
+      },
+      {
+        fields: ['plan'],
+      },
+      {
+        fields: ['is_active'],
+      },
+      {
+        fields: ['subscription_status'],
+      },
+    ],
+  });
+
+  // Define associations
+  Organization.associate = function(models) {
+    // Has many events
+    Organization.hasMany(models.Event, {
+      foreignKey: {
+        name: 'organizationId',
+        allowNull: false,
+      },
+      onDelete: 'CASCADE',
+    });
+
+    // Has many users
+    Organization.hasMany(models.User, {
+      foreignKey: {
+        name: 'organizationId',
+        allowNull: false,
+      },
+      onDelete: 'CASCADE',
+    });
+
+    // Has many staff preferences
+    Organization.hasMany(models.StaffPreference, {
+      foreignKey: {
+        name: 'organizationId',
+        allowNull: false,
+      },
+      onDelete: 'CASCADE',
+    });
+
+    // Has many QR codes
+    Organization.hasMany(models.QRCode, {
+      foreignKey: {
+        name: 'organizationId',
+        allowNull: false,
+      },
+      onDelete: 'CASCADE',
+    });
+  };
+
+  // Instance methods
+  Organization.prototype.isSubscriptionActive = function() {
+    return this.subscriptionStatus === 'active' || this.subscriptionStatus === 'trialing';
+  };
+
+  Organization.prototype.getCurrentEventCount = function() {
+    return models.Event.count({
+      where: {
+        organizationId: this.id,
+        deletedAt: null
+      }
+    });
+  };
+
+  Organization.prototype.hasReachedEventLimit = function() {
+    return this.getCurrentEventCount().then(count => {
+      return count >= this.planLimits.maxEvents;
+    });
+  };
+
+  Organization.prototype.getActiveDomain = function() {
+    return this.slug ? `${this.slug}.yourdomain.com` : null;
+  };
+
+  Organization.prototype.getSetting = function(path) {
+    if (!path || !this.settings) return null;
+    
+    const parts = path.split('.');
+    let current = this.settings;
+    
+    for (const part of parts) {
+      if (current[part] === undefined) return null;
+      current = current[part];
+    }
+    
+    return current;
+  };
+
+  // Class methods
+  Organization.findBySlug = function(slug) {
+    return this.findOne({
+      where: { 
+        slug: slug,
+        isActive: true
+      }
+    });
+  };
+
+  Organization.findActiveOrganizations = function() {
+    return this.findAll({
+      where: { 
+        isActive: true,
+        subscriptionStatus: ['active', 'trialing']
+      }
+    });
+  };
+
+  return Organization;
+};
+module.exports = (sequelize, DataTypes) => {
+  const QRCode = sequelize.define('QRCode', {
+    id: {
+      type: DataTypes.UUID,
+      defaultValue: DataTypes.UUIDV4,
+      primaryKey: true,
+      allowNull: false,
+    },
+    // Explicit tenant association
+    organizationId: {
+      type: DataTypes.UUID,
+      allowNull: false,
+      field: 'organization_id',
+      references: {
+        model: 'organizations',
+        key: 'id',
+      },
+    },
+    // Reference to external QR service
+    qrServiceReference: {
+      type: DataTypes.STRING(255),
+      allowNull: false,
+      field: 'qr_service_reference',
+      comment: 'Reference ID in the QR service microservice',
+    },
+    // Can be associated with an event, schedule item, or guest
+    eventId: {
+      type: DataTypes.UUID,
+      allowNull: true,
+      field: 'event_id',
+      references: {
+        model: 'events',
+        key: 'id',
+      },
+    },
+    scheduleItemId: {
+      type: DataTypes.UUID,
+      allowNull: true,
+      field: 'schedule_item_id',
+      references: {
+        model: 'schedule_items',
+        key: 'id',
+      },
+    },
+    guestId: {
+      type: DataTypes.UUID,
+      allowNull: true,
+      field: 'guest_id',
+      references: {
+        model: 'guests',
+        key: 'id',
+      },
+    },
+    type: {
+      type: DataTypes.ENUM('check-in', 'ticket', 'special-access', 'custom'),
+      allowNull: false,
+      defaultValue: 'check-in',
+    },
+    // Local reference to QR code image URL
+    imageUrl: {
+      type: DataTypes.STRING(1024),
+      allowNull: true,
+      field: 'image_url',
+      comment: 'Cached URL of QR code image from QR service',
+    },
+    // Public code (if different from internal reference)
+    publicCode: {
+      type: DataTypes.STRING(255),
+      allowNull: true,
+      field: 'public_code',
+      comment: 'Public-facing code that may be shown to users',
+    },
+    // Minimal metadata cached from QR service
+    data: {
+      type: DataTypes.JSONB,
+      allowNull: false,
+      defaultValue: {},
+      comment: 'Essential data about the QR code (cached from QR service)',
+    },
+    settings: {
+      type: DataTypes.JSONB,
+      allowNull: false,
+      defaultValue: {
+        includeGuestName: true,
+        includeEventDetails: true,
+        allowMultipleScan: false,
+      },
+    },
+    status: {
+      type: DataTypes.ENUM('active', 'revoked', 'expired'),
+      allowNull: false,
+      defaultValue: 'active',
+    },
+    expiresAt: {
+      type: DataTypes.DATE,
+      allowNull: true,
+      field: 'expires_at',
+    },
+    // Last scan information (cached)
+    lastScan: {
+      type: DataTypes.JSONB,
+      allowNull: true,
+      field: 'last_scan',
+      comment: 'Information about the most recent scan',
+    },
+    scanCount: {
+      type: DataTypes.INTEGER,
+      allowNull: false,
+      defaultValue: 0,
+      field: 'scan_count',
+      comment: 'Number of times QR code has been scanned',
+    },
+    metadata: {
+      type: DataTypes.JSONB,
+      allowNull: true,
+    },
+    createdAt: {
+      type: DataTypes.DATE,
+      allowNull: false,
+      field: 'created_at',
+    },
+    updatedAt: {
+      type: DataTypes.DATE,
+      allowNull: false,
+      field: 'updated_at',
+    },
+    deletedAt: {
+      type: DataTypes.DATE,
+      allowNull: true,
+      field: 'deleted_at',
+    },
+  }, {
+    tableName: 'qr_codes',
+    timestamps: true,
+    paranoid: true,
+    indexes: [
+      {
+        unique: true,
+        fields: ['qr_service_reference'],
+      },
+      {
+        fields: ['organization_id'],
+      },
+      {
+        fields: ['event_id'],
+      },
+      {
+        fields: ['schedule_item_id'],
+      },
+      {
+        fields: ['guest_id'],
+      },
+      {
+        fields: ['type'],
+      },
+      {
+        fields: ['status'],
+      },
+      {
+        fields: ['public_code'],
+      },
+    ],
+  });
+
+  // Define associations
+  QRCode.associate = function(models) {
+    // Belongs to an organization
+    QRCode.belongsTo(models.Organization, {
+      foreignKey: 'organizationId',
+    });
+    
+    // Belongs to an event (optional)
+    QRCode.belongsTo(models.Event, {
+      foreignKey: 'eventId',
+    });
+    
+    // Belongs to a schedule item (optional)
+    QRCode.belongsTo(models.ScheduleItem, {
+      foreignKey: 'scheduleItemId',
+    });
+    
+    // Belongs to a guest (optional)
+    QRCode.belongsTo(models.Guest, {
+      foreignKey: 'guestId',
+    });
+    
+    // Has many check-ins
+    QRCode.hasMany(models.CheckIn, {
+      foreignKey: {
+        name: 'qrCodeId',
+        allowNull: true,
+      },
+      onDelete: 'SET NULL',
+    });
+  };
+
+  // Instance methods
+  QRCode.prototype.isExpired = function() {
+    if (!this.expiresAt) return false;
+    return new Date() > new Date(this.expiresAt);
+  };
+
+  QRCode.prototype.isActive = function() {
+    return this.status === 'active' && !this.isExpired();
+  };
+
+  QRCode.prototype.recordScan = function(scanData) {
+    this.lastScan = {
+      ...scanData,
+      timestamp: new Date()
+    };
+    this.scanCount += 1;
+    return this.save();
+  };
+
+  // Class methods
+  QRCode.findActiveByPublicCode = function(publicCode) {
+    return this.findOne({
+      where: {
+        publicCode: publicCode,
+        status: 'active',
+        expiresAt: {
+          [sequelize.Op.or]: [
+            null,
+            { [sequelize.Op.gt]: new Date() }
+          ]
+        }
+      }
+    });
+  };
+
+  QRCode.findGuestQRCodes = function(guestId) {
+    return this.findAll({
+      where: {
+        guestId: guestId,
+        status: 'active'
+      }
+    });
+  };
+
+  QRCode.revokeAllForEvent = function(eventId) {
+    return this.update(
+      { status: 'revoked' },
+      { 
+        where: { 
+          eventId: eventId,
+          status: 'active'
+        } 
+      }
+    );
+  };
+
+  return QRCode;
+};
+module.exports = (sequelize, DataTypes) => {
+  const RegistryItem = sequelize.define('RegistryItem', {
+    id: {
+      type: DataTypes.UUID,
+      defaultValue: DataTypes.UUIDV4,
+      primaryKey: true,
+      allowNull: false,
+    },
+    eventId: {
+      type: DataTypes.UUID,
+      allowNull: false,
+      field: 'event_id',
+      references: {
+        model: 'events',
+        key: 'id',
+      },
+    },
+    type: {
+      type: DataTypes.ENUM('gift', 'monetary', 'experience'),
+      allowNull: false,
+      defaultValue: 'gift',
+    },
+    category: {
+      type: DataTypes.STRING(100),
+      allowNull: true,
+      comment: 'e.g., Kitchen, Bedding, Honeymoon',
+    },
+    name: {
+      type: DataTypes.STRING(255),
+      allowNull: false,
+    },
+    description: {
+      type: DataTypes.TEXT,
+      allowNull: true,
+    },
+    imageUrl: {
+      type: DataTypes.STRING(1024),
+      allowNull: true,
+      field: 'image_url',
+    },
+    // For gift items
+    price: {
+      type: DataTypes.DECIMAL(10, 2),
+      allowNull: true,
+    },
+    currency: {
+      type: DataTypes.STRING(3),
+      allowNull: true,
+      defaultValue: 'USD',
+    },
+    quantity: {
+      type: DataTypes.INTEGER,
+      allowNull: true,
+      defaultValue: 1,
+    },
+    quantityFulfilled: {
+      type: DataTypes.INTEGER,
+      allowNull: true,
+      defaultValue: 0,
+      field: 'quantity_fulfilled',
+    },
+    priority: {
+      type: DataTypes.ENUM('high', 'medium', 'low'),
+      allowNull: true,
+    },
+    // For monetary contributions
+    targetAmount: {
+      type: DataTypes.DECIMAL(10, 2),
+      allowNull: true,
+      field: 'target_amount',
+    },
+    currentAmount: {
+      type: DataTypes.DECIMAL(10, 2),
+      allowNull: true,
+      field: 'current_amount',
+      defaultValue: 0,
+    },
+    // External links
+    externalUrl: {
+      type: DataTypes.STRING(1024),
+      allowNull: true,
+      field: 'external_url',
+      comment: 'Link to the product or store',
+    },
+    registrySource: {
+      type: DataTypes.STRING(100),
+      allowNull: true,
+      field: 'registry_source',
+      comment: 'e.g., Amazon, Target, Zola',
+    },
+    // Status
+    status: {
+      type: DataTypes.ENUM('available', 'partially_fulfilled', 'fulfilled', 'removed'),
+      allowNull: false,
+      defaultValue: 'available',
+    },
+    isVisible: {
+      type: DataTypes.BOOLEAN,
+      allowNull: false,
+      defaultValue: true,
+      field: 'is_visible',
+    },
+    // Payment information for monetary contributions
+    paymentInfo: {
+      type: DataTypes.JSONB,
+      allowNull: true,
+      field: 'payment_info',
+      comment: 'Payment methods and account details',
+    },
+    // Contributions tracking
+    contributions: {
+      type: DataTypes.JSONB,
+      allowNull: true,
+      defaultValue: [],
+      comment: 'Array of contribution details (guest, amount, date)',
+    },
+    // Additional data
+    metadata: {
+      type: DataTypes.JSONB,
+      allowNull: true,
+    },
+    createdAt: {
+      type: DataTypes.DATE,
+      allowNull: false,
+      field: 'created_at',
+    },
+    updatedAt: {
+      type: DataTypes.DATE,
+      allowNull: false,
+      field: 'updated_at',
+    },
+    deletedAt: {
+      type: DataTypes.DATE,
+      allowNull: true,
+      field: 'deleted_at',
+    },
+  }, {
+    tableName: 'registry_items',
+    timestamps: true,
+    paranoid: true,
+    indexes: [
+      {
+        fields: ['event_id'],
+      },
+      {
+        fields: ['type'],
+      },
+      {
+        fields: ['category'],
+      },
+      {
+        fields: ['status'],
+      },
+      {
+        fields: ['is_visible'],
+      },
+    ],
+  });
+
+  // Define associations
+  RegistryItem.associate = function(models) {
+    // Belongs to an event
+    RegistryItem.belongsTo(models.Event, {
+      foreignKey: 'eventId',
+    });
+  };
+
+  // Instance methods
+  RegistryItem.prototype.isAvailable = function() {
+    return this.status === 'available' || 
+           (this.status === 'partially_fulfilled' && this.quantityFulfilled < this.quantity);
+  };
+
+  RegistryItem.prototype.calculateFulfillmentPercentage = function() {
+    if (this.type === 'gift' && this.quantity > 0) {
+      return (this.quantityFulfilled / this.quantity) * 100;
+    } else if (this.type === 'monetary' && this.targetAmount > 0) {
+      return (this.currentAmount / this.targetAmount) * 100;
+    }
+    return 0;
+  };
+
+  RegistryItem.prototype.addContribution = function(contributionData) {
+    const contributions = this.contributions || [];
+    const newContribution = {
+      ...contributionData,
+      timestamp: new Date(),
+      id: require('crypto').randomUUID()
+    };
+    
+    contributions.push(newContribution);
+    
+    // Update fulfilled quantities or amounts
+    if (this.type === 'gift' && contributionData.quantity) {
+      this.quantityFulfilled = (this.quantityFulfilled || 0) + contributionData.quantity;
+      
+      // Update status based on fulfillment
+      if (this.quantityFulfilled >= this.quantity) {
+        this.status = 'fulfilled';
+      } else if (this.quantityFulfilled > 0) {
+        this.status = 'partially_fulfilled';
+      }
+    } else if (this.type === 'monetary' && contributionData.amount) {
+      this.currentAmount = (this.currentAmount || 0) + parseFloat(contributionData.amount);
+      
+      // Update status based on fulfillment
+      if (this.targetAmount && this.currentAmount >= this.targetAmount) {
+        this.status = 'fulfilled';
+      } else if (this.currentAmount > 0) {
+        this.status = 'partially_fulfilled';
+      }
+    }
+    
+    return this.update({ 
+      contributions: contributions,
+      quantityFulfilled: this.quantityFulfilled,
+      currentAmount: this.currentAmount,
+      status: this.status
+    });
+  };
+
+  // Class methods
+  RegistryItem.findByCategory = function(eventId, category) {
+    return this.findAll({
+      where: {
+        eventId: eventId,
+        category: category,
+        isVisible: true
+      },
+      order: [
+        ['priority', 'ASC'],
+        ['name', 'ASC']
+      ]
+    });
+  };
+
+  RegistryItem.findUnfulfilledItems = function(eventId) {
+    return this.findAll({
+      where: {
+        eventId: eventId,
+        status: ['available', 'partially_fulfilled'],
+        isVisible: true
+      }
+    });
+  };
+
+  RegistryItem.getRegistryStatistics = function(eventId) {
+    return this.findAll({
+      where: {
+        eventId: eventId
+      },
+      attributes: [
+        'type',
+        [sequelize.fn('COUNT', sequelize.col('id')), 'count'],
+        [sequelize.fn('SUM', sequelize.col('current_amount')), 'totalContributed'],
+        [sequelize.fn('SUM', sequelize.col('target_amount')), 'totalTargeted']
+      ],
+      group: ['type']
+    });
+  };
+
+  return RegistryItem;
+};
+module.exports = (sequelize, DataTypes) => {
+  const RSVP = sequelize.define('RSVP', {
+    id: {
+      type: DataTypes.UUID,
+      defaultValue: DataTypes.UUIDV4,
+      primaryKey: true,
+      allowNull: false,
+    },
+    guestId: {
+      type: DataTypes.UUID,
+      allowNull: false,
+      field: "guest_id",
+      references: {
+        model: "guests",
+        key: "id",
+      },
+    },
+    eventId: {
+      type: DataTypes.UUID,
+      allowNull: false,
+      field: "event_id",
+      references: {
+        model: "events",
+        key: "id",
+      },
+    },
+    status: {
+      type: DataTypes.ENUM("pending", "attending", "declined", "maybe"),
+      allowNull: false,
+      defaultValue: "pending",
+    },
+    responseDate: {
+      type: DataTypes.DATE,
+      allowNull: true,
+      field: "response_date",
+    },
+    plusOneCount: {
+      type: DataTypes.INTEGER,
+      allowNull: false,
+      defaultValue: 0,
+      field: "plus_one_count",
+      validate: {
+        min: 0,
+      },
+    },
+    // Schedule items the guest will attend
+    scheduleItems: {
+      type: DataTypes.JSONB,
+      allowNull: true,
+      field: "schedule_items",
+      defaultValue: [],
+      comment: "Array of schedule item IDs the guest will attend",
+    },
+    // Meal preferences
+    mealPreferences: {
+      type: DataTypes.JSONB,
+      allowNull: true,
+      field: "meal_preferences",
+      defaultValue: null,
+    },
+    dietaryRestrictions: {
+      type: DataTypes.JSONB,
+      allowNull: true,
+      field: "dietary_restrictions",
+      defaultValue: [],
+    },
+    // Attire preferences or selections
+    attireChoices: {
+      type: DataTypes.JSONB,
+      allowNull: true,
+      field: "attire_choices",
+      defaultValue: null,
+    },
+    // Additional custom fields
+    formResponses: {
+      type: DataTypes.JSONB,
+      allowNull: true,
+      field: "form_responses",
+      defaultValue: {},
+      comment: "Key-value pairs of form field IDs and responses",
+    },
+    comments: {
+      type: DataTypes.TEXT,
+      allowNull: true,
+    },
+    songRequests: {
+      type: DataTypes.JSONB,
+      allowNull: true,
+      field: "song_requests",
+      defaultValue: [],
+    },
+    // Tracking data
+    ipAddress: {
+      type: DataTypes.STRING(45),
+      allowNull: true,
+      field: "ip_address",
+    },
+    userAgent: {
+      type: DataTypes.STRING(1024),
+      allowNull: true,
+      field: "user_agent",
+    },
+    submissionDevice: {
+      type: DataTypes.STRING(50),
+      allowNull: true,
+      field: "submission_device",
+    },
+    // Communications preferences
+    notificationSettings: {
+      type: DataTypes.JSONB,
+      allowNull: false,
+      defaultValue: {
+        email: true,
+        sms: false,
+      },
+      field: "notification_settings",
+    },
+    metadata: {
+      type: DataTypes.JSONB,
+      allowNull: true,
+    },
+    createdAt: {
+      type: DataTypes.DATE,
+      allowNull: false,
+      field: "created_at",
+    },
+    updatedAt: {
+      type: DataTypes.DATE,
+      allowNull: false,
+      field: "updated_at",
+    },
+    deletedAt: {
+      type: DataTypes.DATE,
+      allowNull: true,
+      field: "deleted_at",
+    },
+  }, {
+    tableName: "rsvps",
+    timestamps: true,
+    paranoid: true,
+    indexes: [
+      {
+        unique: true,
+        fields: ["guest_id"],
+      },
+      {
+        fields: ["event_id"],
+      },
+      {
+        fields: ["status"],
+      },
+      {
+        fields: ["response_date"],
+      },
+    ],
+  });
+
+  // Define associations
+  RSVP.associate = function(models) {
+    // Belongs to a guest
+    RSVP.belongsTo(models.Guest, {
+      foreignKey: 'guestId',
+    });
+    
+    // Belongs to an event
+    RSVP.belongsTo(models.Event, {
+      foreignKey: 'eventId',
+    });
+  };
+
+  // Instance methods
+  RSVP.prototype.isAttending = function() {
+    return this.status === 'attending';
+  };
+
+  RSVP.prototype.isDeclined = function() {
+    return this.status === 'declined';
+  };
+
+  RSVP.prototype.isPending = function() {
+    return this.status === 'pending';
+  };
+
+  RSVP.prototype.hasResponded = function() {
+    return this.status !== 'pending';
+  };
+
+  RSVP.prototype.getFormResponse = function(fieldId) {
+    if (!this.formResponses) return null;
+    return this.formResponses[fieldId];
+  };
+
+  RSVP.prototype.isAttendingScheduleItem = function(scheduleItemId) {
+    if (!this.scheduleItems || !Array.isArray(this.scheduleItems)) return false;
+    return this.scheduleItems.includes(scheduleItemId);
+  };
+
+  RSVP.prototype.updateResponse = function(status, responseData = {}) {
+    const updateObj = {
+      status: status,
+      responseDate: new Date()
+    };
+
+    // Merge in any additional response data
+    if (responseData.plusOneCount !== undefined) updateObj.plusOneCount = responseData.plusOneCount;
+    if (responseData.scheduleItems) updateObj.scheduleItems = responseData.scheduleItems;
+    if (responseData.mealPreferences) updateObj.mealPreferences = responseData.mealPreferences;
+    if (responseData.dietaryRestrictions) updateObj.dietaryRestrictions = responseData.dietaryRestrictions;
+    if (responseData.attireChoices) updateObj.attireChoices = responseData.attireChoices;
+    if (responseData.formResponses) updateObj.formResponses = responseData.formResponses;
+    if (responseData.comments) updateObj.comments = responseData.comments;
+    if (responseData.songRequests) updateObj.songRequests = responseData.songRequests;
+    if (responseData.notificationSettings) updateObj.notificationSettings = responseData.notificationSettings;
+
+    // Add tracking data if provided
+    if (responseData.ipAddress) updateObj.ipAddress = responseData.ipAddress;
+    if (responseData.userAgent) updateObj.userAgent = responseData.userAgent;
+    if (responseData.submissionDevice) updateObj.submissionDevice = responseData.submissionDevice;
+
+    return this.update(updateObj);
+  };
+
+  // Class methods
+  RSVP.getAttendanceStatistics = function(eventId) {
+    return this.findAll({
+      where: { eventId: eventId },
+      attributes: [
+        'status',
+        [sequelize.fn('COUNT', sequelize.col('id')), 'count'],
+        [sequelize.fn('SUM', sequelize.col('plus_one_count')), 'plusOneCount']
+      ],
+      group: ['status']
+    });
+  };
+
+  RSVP.findAttendees = function(eventId) {
+    return this.findAll({
+      where: {
+        eventId: eventId,
+        status: 'attending'
+      },
+      include: [
+        { model: sequelize.models.Guest }
+      ]
+    });
+  };
+
+  RSVP.findByScheduleItem = function(eventId, scheduleItemId) {
+    return this.findAll({
+      where: {
+        eventId: eventId,
+        status: 'attending',
+        scheduleItems: {
+          [sequelize.Op.contains]: [scheduleItemId]
+        }
+      },
+      include: [
+        { model: sequelize.models.Guest }
+      ]
+    });
+  };
+
+  RSVP.countAttendees = function(eventId) {
+    return this.findOne({
+      where: {
+        eventId: eventId,
+        status: 'attending'
+      },
+      attributes: [
+        [sequelize.fn('COUNT', sequelize.col('id')), 'attendeeCount'],
+        [sequelize.fn('SUM', sequelize.col('plus_one_count')), 'plusOneCount']
+      ],
+      raw: true
+    }).then(result => {
+      const attendeeCount = parseInt(result.attendeeCount) || 0;
+      const plusOneCount = parseInt(result.plusOneCount) || 0;
+      return attendeeCount + plusOneCount;
+    });
+  };
+
+  return RSVP;
+};
+module.exports = (sequelize, DataTypes) => {
+  const ScheduleItem = sequelize.define('ScheduleItem', {
+    id: {
+      type: DataTypes.UUID,
+      defaultValue: DataTypes.UUIDV4,
+      primaryKey: true,
+      allowNull: false,
+    },
+    eventId: {
+      type: DataTypes.UUID,
+      allowNull: false,
+      field: 'event_id',
+      references: {
+        model: 'events',
+        key: 'id',
+      },
+    },
+    title: {
+      type: DataTypes.STRING(255),
+      allowNull: false,
+    },
+    date: {
+      type: DataTypes.DATE,
+      allowNull: false,
+    },
+    formattedDate: {
+      type: DataTypes.STRING(100),
+      allowNull: true,
+      field: 'formatted_date',
+    },
+    startTime: {
+      type: DataTypes.STRING(10), // "HH:MM" format
+      allowNull: true,
+      field: 'start_time',
+    },
+    endTime: {
+      type: DataTypes.STRING(10), // "HH:MM" format
+      allowNull: true,
+      field: 'end_time',
+    },
+    description: {
+      type: DataTypes.TEXT,
+      allowNull: true,
+    },
+    locationName: {
+      type: DataTypes.STRING(255),
+      allowNull: true,
+      field: 'location_name',
+    },
+    locationAddress: {
+      type: DataTypes.STRING(1024),
+      allowNull: true,
+      field: 'location_address',
+    },
+    locationCoordinates: {
+      type: DataTypes.JSONB,
+      allowNull: true,
+      field: 'location_coordinates',
+    },
+    order: {
+      type: DataTypes.INTEGER,
+      allowNull: false,
+      defaultValue: 0,
+    },
+    attire: {
+      type: DataTypes.JSONB,
+      allowNull: true,
+      defaultValue: null,
+    },
+    qrCode: {
+      type: DataTypes.JSONB,
+      allowNull: true,
+      field: 'qr_code',
+      defaultValue: null,
+    },
+    metadata: {
+      type: DataTypes.JSONB,
+      allowNull: true,
+    },
+    createdAt: {
+      type: DataTypes.DATE,
+      allowNull: false,
+      field: 'created_at',
+    },
+    updatedAt: {
+      type: DataTypes.DATE,
+      allowNull: false,
+      field: 'updated_at',
+    },
+    deletedAt: {
+      type: DataTypes.DATE,
+      allowNull: true,
+      field: 'deleted_at',
+    },
+  }, {
+    tableName: 'schedule_items',
+    timestamps: true,
+    paranoid: true,
+    indexes: [
+      {
+        fields: ['event_id'],
+      },
+      {
+        fields: ['date'],
+      },
+      {
+        fields: ['event_id', 'order'],
+      },
+    ],
+  });
+
+  // Define associations
+  ScheduleItem.associate = function(models) {
+    // Belongs to an event
+    ScheduleItem.belongsTo(models.Event, {
+      foreignKey: 'eventId',
+    });
+
+    // Has many Attire items
+    ScheduleItem.hasMany(models.Attire, {
+      foreignKey: {
+        name: 'scheduleItemId',
+        allowNull: true,
+      },
+      onDelete: 'CASCADE',
+    });
+
+    // Has many QR codes
+    ScheduleItem.hasMany(models.QRCode, {
+      foreignKey: {
+        name: 'scheduleItemId',
+        allowNull: true,
+      },
+      onDelete: 'CASCADE',
+    });
+
+    // Has many check-ins
+    ScheduleItem.hasMany(models.CheckIn, {
+      foreignKey: {
+        name: 'scheduleItemId',
+        allowNull: true,
+      },
+      onDelete: 'CASCADE',
+    });
+  };
+
+  // Instance methods
+  ScheduleItem.prototype.formatTimeRange = function() {
+    if (!this.startTime) return null;
+    
+    if (this.endTime) {
+      return `${this.startTime} - ${this.endTime}`;
+    }
+    
+    return this.startTime;
+  };
+
+  ScheduleItem.prototype.getFullAddress = function() {
+    if (!this.locationName && !this.locationAddress) return null;
+    
+    if (this.locationName && this.locationAddress) {
+      return `${this.locationName}, ${this.locationAddress}`;
+    }
+    
+    return this.locationName || this.locationAddress;
+  };
+
+  ScheduleItem.prototype.getMapUrl = function() {
+    if (this.locationCoordinates && this.locationCoordinates.latitude && this.locationCoordinates.longitude) {
+      return `https://maps.google.com/?q=${this.locationCoordinates.latitude},${this.locationCoordinates.longitude}`;
+    }
+    
+    if (this.locationAddress) {
+      return `https://maps.google.com/?q=${encodeURIComponent(this.locationAddress)}`;
+    }
+    
+    return null;
+  };
+
+  ScheduleItem.prototype.getDuration = function() {
+    if (!this.startTime || !this.endTime) return null;
+    
+    // Parse times assuming HH:MM format
+    const [startHour, startMinute] = this.startTime.split(':').map(Number);
+    const [endHour, endMinute] = this.endTime.split(':').map(Number);
+    
+    // Calculate total minutes
+    const startTotalMinutes = startHour * 60 + startMinute;
+    const endTotalMinutes = endHour * 60 + endMinute;
+    let durationMinutes = endTotalMinutes - startTotalMinutes;
+    
+    // Handle case where end time is on the next day
+    if (durationMinutes < 0) {
+      durationMinutes += 24 * 60;
+    }
+    
+    const hours = Math.floor(durationMinutes / 60);
+    const minutes = durationMinutes % 60;
+    
+    if (hours === 0) {
+      return `${minutes} minutes`;
+    } else if (minutes === 0) {
+      return `${hours} hour${hours > 1 ? 's' : ''}`;
+    } else {
+      return `${hours} hour${hours > 1 ? 's' : ''} ${minutes} minute${minutes > 1 ? 's' : ''}`;
+    }
+  };
+
+  // Class methods
+  ScheduleItem.findByEventOrdered = function(eventId) {
+    return this.findAll({
+      where: { eventId: eventId },
+      order: [
+        ['date', 'ASC'],
+        ['startTime', 'ASC'],
+        ['order', 'ASC']
+      ]
+    });
+  };
+
+  ScheduleItem.findUpcoming = function(eventId) {
+    const now = new Date();
+    
+    return this.findAll({
+      where: {
+        eventId: eventId,
+        date: {
+          [sequelize.Op.gte]: now
+        }
+      },
+      order: [
+        ['date', 'ASC'],
+        ['startTime', 'ASC']
+      ],
+      limit: 5
+    });
+  };
+
+  ScheduleItem.getEventScheduleByDay = function(eventId) {
+    return this.findAll({
+      where: { eventId: eventId },
+      order: [
+        ['date', 'ASC'],
+        ['startTime', 'ASC'],
+        ['order', 'ASC']
+      ]
+    }).then(items => {
+      // Group schedule items by date
+      const scheduleByDay = {};
+      
+      items.forEach(item => {
+        // Format date as string for grouping (YYYY-MM-DD)
+        const dateStr = item.date ? new Date(item.date).toISOString().split('T')[0] : 'No Date';
+        
+        if (!scheduleByDay[dateStr]) {
+          scheduleByDay[dateStr] = [];
+        }
+        
+        scheduleByDay[dateStr].push(item);
+      });
+      
+      return scheduleByDay;
+    });
+  };
+
+  return ScheduleItem;
+};
+module.exports = (sequelize, DataTypes) => {
+  const StaffPreference = sequelize.define('StaffPreference', {
+    id: {
+      type: DataTypes.UUID,
+      defaultValue: DataTypes.UUIDV4,
+      primaryKey: true,
+      allowNull: false,
+    },
+    userId: {
+      type: DataTypes.UUID,
+      allowNull: false,
+      field: 'user_id',
+      references: {
+        model: 'users', // You would need a User model
+        key: 'id',
+      },
+      unique: true, // One preference record per user
+    },
+    organizationId: {
+      type: DataTypes.UUID,
+      allowNull: false,
+      field: 'organization_id',
+      references: {
+        model: 'organizations',
+        key: 'id',
+      },
+    },
+    // Theme preferences
+    theme: {
+      type: DataTypes.ENUM('light', 'dark', 'system'),
+      allowNull: false,
+      defaultValue: 'system',
+    },
+    accentColor: {
+      type: DataTypes.STRING(20),
+      allowNull: true,
+      field: 'accent_color',
+    },
+    fontSize: {
+      type: DataTypes.STRING(10),
+      allowNull: true,
+      field: 'font_size',
+    },
+    // Dashboard preferences
+    dashboardLayout: {
+      type: DataTypes.JSONB,
+      allowNull: true,
+      field: 'dashboard_layout',
+      comment: 'Configuration of dashboard widgets and layout',
+    },
+    defaultView: {
+      type: DataTypes.STRING(50),
+      allowNull: true,
+      field: 'default_view',
+      comment: 'Default landing page or view',
+    },
+    // Notification preferences
+    notifications: {
+      type: DataTypes.JSONB,
+      allowNull: false,
+      defaultValue: {
+        email: true,
+        inApp: true,
+        push: false,
+        sms: false,
+      },
+    },
+    // Language preference
+    language: {
+      type: DataTypes.STRING(10),
+      allowNull: true,
+      defaultValue: 'en',
+    },
+    // Time format preference
+    timeFormat: {
+      type: DataTypes.ENUM('12h', '24h'),
+      allowNull: false,
+      defaultValue: '12h',
+      field: 'time_format',
+    },
+    dateFormat: {
+      type: DataTypes.STRING(20),
+      allowNull: true,
+      field: 'date_format',
+      defaultValue: 'MM/DD/YYYY',
+    },
+    // Additional preferences
+    settings: {
+      type: DataTypes.JSONB,
+      allowNull: true,
+      defaultValue: {},
+    },
+    metadata: {
+      type: DataTypes.JSONB,
+      allowNull: true,
+    },
+    createdAt: {
+      type: DataTypes.DATE,
+      allowNull: false,
+      field: 'created_at',
+    },
+    updatedAt: {
+      type: DataTypes.DATE,
+      allowNull: false,
+      field: 'updated_at',
+    },
+  }, {
+    tableName: 'staff_preferences',
+    timestamps: true,
+    indexes: [
+      {
+        unique: true,
+        fields: ['user_id'],
+      },
+      {
+        fields: ['organization_id'],
+      },
+    ],
+  });
+
+  // Define associations
+  StaffPreference.associate = function(models) {
+    // Belongs to a user
+    StaffPreference.belongsTo(models.User, {
+      foreignKey: 'userId',
+    });
+    
+    // Belongs to an organization
+    StaffPreference.belongsTo(models.Organization, {
+      foreignKey: 'organizationId',
+    });
+  };
+
+  // Instance methods
+  StaffPreference.prototype.getFormattedDateTime = function(date) {
+    if (!date) return null;
+    
+    const dateObj = new Date(date);
+    
+    try {
+      // Simple implementation - in a real app, use a library like date-fns or moment
+      let formattedDate;
+      switch (this.dateFormat) {
+        case 'DD/MM/YYYY':
+          formattedDate = `${dateObj.getDate().toString().padStart(2, '0')}/${(dateObj.getMonth() + 1).toString().padStart(2, '0')}/${dateObj.getFullYear()}`;
+          break;
+        case 'YYYY-MM-DD':
+          formattedDate = `${dateObj.getFullYear()}-${(dateObj.getMonth() + 1).toString().padStart(2, '0')}-${dateObj.getDate().toString().padStart(2, '0')}`;
+          break;
+        default: // MM/DD/YYYY
+          formattedDate = `${(dateObj.getMonth() + 1).toString().padStart(2, '0')}/${dateObj.getDate().toString().padStart(2, '0')}/${dateObj.getFullYear()}`;
+      }
+      
+      // Format time according to preference
+      let formattedTime;
+      const hours = dateObj.getHours();
+      const minutes = dateObj.getMinutes().toString().padStart(2, '0');
+      
+      if (this.timeFormat === '24h') {
+        formattedTime = `${hours.toString().padStart(2, '0')}:${minutes}`;
+      } else {
+        const period = hours >= 12 ? 'PM' : 'AM';
+        const hours12 = hours % 12 || 12;
+        formattedTime = `${hours12}:${minutes} ${period}`;
+      }
+      
+      return `${formattedDate} ${formattedTime}`;
+    } catch (error) {
+      return date.toString();
+    }
+  };
+
+  StaffPreference.prototype.updateNotificationChannel = function(channel, enabled) {
+    if (!this.notifications) {
+      this.notifications = {
+        email: false,
+        inApp: false,
+        push: false,
+        sms: false,
+      };
+    }
+    
+    this.notifications[channel] = enabled;
+    return this.save();
+  };
+
+  StaffPreference.prototype.setDashboardWidget = function(widgetId, config) {
+    if (!this.dashboardLayout) {
+      this.dashboardLayout = { widgets: {} };
+    }
+    
+    if (!this.dashboardLayout.widgets) {
+      this.dashboardLayout.widgets = {};
+    }
+    
+    this.dashboardLayout.widgets[widgetId] = {
+      ...this.dashboardLayout.widgets[widgetId],
+      ...config
+    };
+    
+    return this.save();
+  };
+
+  // Class methods
+  StaffPreference.findOrCreateDefault = function(userId, organizationId) {
+    return this.findOne({
+      where: { userId: userId }
+    }).then(preference => {
+      if (preference) return preference;
+      
+      return this.create({
+        userId: userId,
+        organizationId: organizationId,
+        // Default values are already set in the model definition
+      });
+    });
+  };
+
+  StaffPreference.applyOrganizationDefaults = function(organizationId, defaultSettings) {
+    return this.update(
+      defaultSettings,
+      {
+        where: {
+          organizationId: organizationId,
+          // Only apply to preferences that haven't been customized
+          updatedAt: {
+            [sequelize.Op.eq]: sequelize.col('createdAt')
+          }
+        }
+      }
+    );
+  };
+
+  return StaffPreference;
+};
+module.exports = (sequelize, DataTypes) => {
+  const User = sequelize.define('User', {
+    id: {
+      type: DataTypes.UUID,
+      defaultValue: DataTypes.UUIDV4,
+      primaryKey: true,
+      allowNull: false,
+    },
+    organizationId: {
+      type: DataTypes.UUID,
+      allowNull: false,
+      field: 'organization_id',
+      references: {
+        model: 'organizations',
+        key: 'id',
+      },
+    },
+    email: {
+      type: DataTypes.STRING(255),
+      allowNull: false,
+      unique: true,
+      validate: {
+        isEmail: true,
+      },
+    },
+    passwordHash: {
+      type: DataTypes.STRING(1024),
+      allowNull: true, // Allow null for OAuth users
+      field: 'password_hash',
+    },
+    firstName: {
+      type: DataTypes.STRING(255),
+      allowNull: true,
+      field: 'first_name',
+    },
+    lastName: {
+      type: DataTypes.STRING(255),
+      allowNull: true,
+      field: 'last_name',
+    },
+    fullName: {
+      type: DataTypes.VIRTUAL,
+      get() {
+        if (this.firstName && this.lastName) {
+          return `${this.firstName} ${this.lastName}`;
+        }
+        if (this.firstName) return this.firstName;
+        if (this.lastName) return this.lastName;
+        return null;
+      },
+    },
+    phone: {
+      type: DataTypes.STRING(50),
+      allowNull: true,
+    },
+    profileImageUrl: {
+      type: DataTypes.STRING(1024),
+      allowNull: true,
+      field: 'profile_image_url',
+    },
+    role: {
+      type: DataTypes.ENUM('owner', 'admin', 'manager', 'staff', 'guest'),
+      allowNull: false,
+      defaultValue: 'staff',
+    },
+    status: {
+      type: DataTypes.ENUM('active', 'invited', 'disabled'),
+      allowNull: false,
+      defaultValue: 'invited',
+    },
+    permissions: {
+      type: DataTypes.JSONB,
+      allowNull: false,
+      defaultValue: {},
+      comment: 'Custom permissions beyond role-based access',
+    },
+    lastLoginAt: {
+      type: DataTypes.DATE,
+      allowNull: true,
+      field: 'last_login_at',
+    },
+    metadata: {
+      type: DataTypes.JSONB,
+      allowNull: true,
+    },
+    createdAt: {
+      type: DataTypes.DATE,
+      allowNull: false,
+      field: 'created_at',
+    },
+    updatedAt: {
+      type: DataTypes.DATE,
+      allowNull: false,
+      field: 'updated_at',
+    },
+    deletedAt: {
+      type: DataTypes.DATE,
+      allowNull: true,
+      field: 'deleted_at',
+    },
+  }, {
+    tableName: 'users',
+    timestamps: true,
+    paranoid: true,
+    indexes: [
+      {
+        unique: true,
+        fields: ['email'],
+      },
+      {
+        fields: ['organization_id'],
+      },
+      {
+        fields: ['role'],
+      },
+      {
+        fields: ['status'],
+      },
+    ],
+  });
+
+  // Define associations
+  User.associate = function(models) {
+    // Belongs to an organization
+    User.belongsTo(models.Organization, {
+      foreignKey: 'organizationId',
+    });
+    
+    // Has one staff preference
+    User.hasOne(models.StaffPreference, {
+      foreignKey: {
+        name: 'userId',
+        allowNull: false,
+      },
+      onDelete: 'CASCADE',
+    });
+  };
+
+  // Instance methods
+  User.prototype.getDisplayName = function() {
+    return this.fullName || this.email.split('@')[0];
+  };
+
+  User.prototype.isActive = function() {
+    return this.status === 'active';
+  };
+
+  User.prototype.isOwnerOrAdmin = function() {
+    return this.role === 'owner' || this.role === 'admin';
+  };
+
+  User.prototype.hasPermission = function(permissionKey) {
+    // Role-based shortcuts
+    if (this.role === 'owner') return true;
+    
+    const rolePermissions = {
+      admin: ['manage_users', 'manage_events', 'manage_guests', 'view_analytics', 'manage_settings'],
+      manager: ['manage_events', 'manage_guests', 'view_analytics'],
+      staff: ['view_events', 'view_guests'],
+      guest: []
+    };
+    
+    // Check custom permissions first
+    if (this.permissions && this.permissions[permissionKey] === true) {
+      return true;
+    }
+    
+    // Then fall back to role-based permissions
+    return rolePermissions[this.role]?.includes(permissionKey) || false;
+  };
+
+  User.prototype.recordLogin = function() {
+    this.lastLoginAt = new Date();
+    return this.save();
+  };
+
+  User.prototype.activate = function() {
+    this.status = 'active';
+    return this.save();
+  };
+
+  User.prototype.disable = function() {
+    this.status = 'disabled';
+    return this.save();
+  };
+
+  // Class methods
+  User.findByEmail = function(email) {
+    return this.findOne({
+      where: { 
+        email: email 
+      }
+    });
+  };
+
+  User.findStaffByOrganization = function(organizationId) {
+    return this.findAll({
+      where: {
+        organizationId: organizationId,
+        role: ['owner', 'admin', 'manager', 'staff'],
+        status: 'active'
+      },
+      order: [
+        [sequelize.fn('FIELD', sequelize.col('role'), 'owner', 'admin', 'manager', 'staff'), 'ASC'],
+        ['last_name', 'ASC'],
+        ['first_name', 'ASC']
+      ]
+    });
+  };
+
+  User.countByRole = function(organizationId) {
+    return this.findAll({
+      where: {
+        organizationId: organizationId,
+        status: 'active'
+      },
+      attributes: [
+        'role',
+        [sequelize.fn('COUNT', sequelize.col('id')), 'count']
+      ],
+      group: ['role']
+    });
+  };
+  return User;
+};

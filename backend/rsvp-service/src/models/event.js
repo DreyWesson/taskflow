@@ -2,13 +2,8 @@
  * Enhanced Event model
  * Extends the basic Event model with additional fields for rich event details
  */
-const { DataTypes, Model } = require('sequelize');
-const { sequelize } = require('../config/database');
-
-class Event extends Model {}
-
-Event.init(
-  {
+module.exports = (sequelize, DataTypes) => {
+  const Event = sequelize.define('Event', {
     id: {
       type: DataTypes.UUID,
       defaultValue: DataTypes.UUIDV4,
@@ -194,10 +189,7 @@ Event.init(
       allowNull: true,
       field: 'deleted_at',
     },
-  },
-  {
-    sequelize,
-    modelName: 'Event',
+  }, {
     tableName: 'events',
     timestamps: true,
     paranoid: true, // Enable soft deletion
@@ -228,7 +220,145 @@ Event.init(
         fields: ['published_at'],
       },
     ],
-  },
-);
+  });
 
-module.exports = Event;
+  // Define associations
+  Event.associate = function(models) {
+    // Belongs to an organization
+    Event.belongsTo(models.Organization, {
+      foreignKey: 'organizationId',
+    });
+
+    // Has many associations
+    Event.hasMany(models.EventImage, {
+      foreignKey: {
+        name: 'eventId',
+        allowNull: false,
+      },
+      onDelete: 'CASCADE',
+    });
+
+    Event.hasMany(models.ScheduleItem, {
+      foreignKey: {
+        name: 'eventId',
+        allowNull: false,
+      },
+      onDelete: 'CASCADE',
+    });
+
+    Event.hasMany(models.EventSection, {
+      foreignKey: {
+        name: 'eventId',
+        allowNull: false,
+      },
+      onDelete: 'CASCADE',
+    });
+
+    Event.hasMany(models.FormConfig, {
+      foreignKey: {
+        name: 'eventId',
+        allowNull: false,
+      },
+      onDelete: 'CASCADE',
+    });
+
+    Event.hasMany(models.Attire, {
+      foreignKey: {
+        name: 'eventId',
+        allowNull: true,
+      },
+      onDelete: 'CASCADE',
+    });
+
+    Event.hasMany(models.QRCode, {
+      foreignKey: {
+        name: 'eventId',
+        allowNull: true,
+      },
+      onDelete: 'CASCADE',
+    });
+
+    Event.hasMany(models.RegistryItem, {
+      foreignKey: {
+        name: 'eventId',
+        allowNull: false,
+      },
+      onDelete: 'CASCADE',
+    });
+
+    Event.hasMany(models.Guest, {
+      foreignKey: {
+        name: 'eventId',
+        allowNull: false,
+      },
+      onDelete: 'CASCADE',
+    });
+
+    Event.hasMany(models.RSVP, {
+      foreignKey: 'eventId',
+      allowNull: false,
+    });
+
+    Event.hasMany(models.CheckIn, {
+      foreignKey: {
+        name: 'eventId',
+        allowNull: false,
+      },
+      onDelete: 'CASCADE',
+    });
+  };
+
+  // Instance methods
+  Event.prototype.isEventActive = function() {
+    const now = new Date();
+    if (!this.startDate) return false;
+    if (this.endDate) {
+      return now >= new Date(this.startDate) && now <= new Date(this.endDate);
+    }
+    return now >= new Date(this.startDate);
+  };
+
+  Event.prototype.isEventUpcoming = function() {
+    return new Date() < new Date(this.startDate);
+  };
+
+  Event.prototype.isEventPast = function() {
+    if (!this.endDate) return false;
+    return new Date() > new Date(this.endDate);
+  };
+
+  Event.prototype.canAcceptRSVPs = function() {
+    if (!this.isActive) return false;
+    if (this.status !== 'published') return false;
+    if (this.rsvpDeadline) {
+      return new Date() <= new Date(this.rsvpDeadline);
+    }
+    return true;
+  };
+
+  // Class methods
+  Event.findPublishedEvents = function(organizationId) {
+    return this.findAll({
+      where: {
+        organizationId: organizationId,
+        status: 'published',
+        isActive: true
+      },
+      order: [['startDate', 'ASC']]
+    });
+  };
+
+  Event.findActiveEvents = function(organizationId) {
+    const now = new Date();
+    return this.findAll({
+      where: {
+        organizationId: organizationId,
+        startDate: { [sequelize.Op.lte]: now },
+        endDate: { [sequelize.Op.gte]: now },
+        isActive: true
+      }
+    });
+  };
+
+  return Event;
+};

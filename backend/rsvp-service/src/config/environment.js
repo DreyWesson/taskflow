@@ -74,6 +74,9 @@ function isTest() {
   return environment.NODE_ENV === 'test';
 }
 
+// Call validation on module load
+validateEnvironment();
+
 module.exports = {
   ...environment,
   validateEnvironment,

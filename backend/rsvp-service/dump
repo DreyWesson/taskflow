@@ -1,0 +1,2690 @@
+const app = require('./app');
+const environment = require('./config/environment');
+const db = require('./models');
+const logger = require('./utils/logger');
+
+async function startServer() {
+  try {
+    environment.validateEnvironment()
+    await db.testConnection();
+    const server = app.listen(environment.PORT, () => {
+      logger.info(`Server started on port ${environment.PORT} in ${environment.NODE_ENV} mode`);
+    });
+    setupGracefulShutdown(server);
+    return server;
+  } catch (error) {
+    logger.error('Failed to start server', { error });
+    process.exit(1);
+  }
+}
+function setupGracefulShutdown(server) {
+  process.on('SIGTERM', () => {
+    logger.info('SIGTERM received, shutting down gracefully');
+    gracefulShutdown(server);
+  });
+  process.on('SIGINT', () => {
+    logger.info('SIGINT received, shutting down gracefully');
+    gracefulShutdown(server);
+  });
+}
+function gracefulShutdown(server) {
+  server.close((err) => {
+    if (err) {
+      logger.error('Error during server close', { error: err });
+      process.exit(1);
+    }
+    
+    logger.info('Server closed, closing database connections');
+    db.sequelize.close()
+      .then(() => {
+        logger.info('Database connections closed, exiting process');
+        process.exit(0);
+      })
+      .catch((error) => {
+        logger.error('Error closing database connections', { error });
+        process.exit(1);
+      });
+  });
+  setTimeout(() => {
+    logger.error('Forced shutdown after timeout');
+    process.exit(1);
+  }, 30000);
+}
+if (require.main === module) {
+  startServer();
+}
+module.exports = { startServer };
+require('dotenv').config();
+const environment = {
+  NODE_ENV: process.env.NODE_ENV || 'development',
+  PORT: parseInt(process.env.PORT || '3000', 10),
+  API_PREFIX: process.env.API_PREFIX || '/api/v1',
+  DB_HOST: process.env.DB_HOST || 'localhost',
+  DB_PORT: parseInt(process.env.DB_PORT || '5432', 10),
+  DB_NAME: process.env.DB_NAME || 'rsvp_service',
+  DB_USER: process.env.DB_USER || 'postgres',
+  DB_PASSWORD: process.env.DB_PASSWORD || 'postgres',
+  DB_POOL_MIN: parseInt(process.env.DB_POOL_MIN || '0', 10),
+  DB_POOL_MAX: parseInt(process.env.DB_POOL_MAX || '10', 10),
+  DB_POOL_IDLE: parseInt(process.env.DB_POOL_IDLE || '10000', 10),
+  LOG_LEVEL: process.env.LOG_LEVEL || 'info',
+};
+function validateEnvironment() {
+  const requiredVariables = [
+    'DB_HOST',
+    'DB_NAME',
+    'DB_USER',
+    'DB_PASSWORD',
+  ];
+
+  const missingVariables = requiredVariables.filter(
+    (variable) => !environment[variable],
+  );
+
+  if (missingVariables.length > 0) {
+    throw new Error(
+      `Missing required environment variables: ${missingVariables.join(', ')}`,
+    );
+  }
+}
+function isProduction() {
+  return environment.NODE_ENV === 'production';
+}
+function isDevelopment() {
+  return environment.NODE_ENV === 'development';
+}
+function isTest() {
+  return environment.NODE_ENV === 'test';
+}
+validateEnvironment();
+module.exports = {
+  ...environment,
+  validateEnvironment,
+  isProduction,
+  isDevelopment,
+  isTest,
+};
+const fs = require('fs');
+const path = require('path');
+const { Sequelize } = require('sequelize');
+const basename = path.basename(__filename);
+const environment = require('../config/environment');
+const logger = require('../utils/logger');
+const config = require('../config/config')[environment.NODE_ENV];
+const sequelize = new Sequelize(
+  config.database,
+  config.username,
+  config.password,
+  {
+    host: config.host,
+    port: config.port,
+    dialect: config.dialect,
+    logging: config.logging,
+    dialectOptions: config.dialectOptions,
+    pool: {
+      min: environment.DB_POOL_MIN,
+      max: environment.DB_POOL_MAX,
+      idle: environment.DB_POOL_IDLE
+    }
+  }
+);
+const db = {};
+fs
+  .readdirSync(__dirname)
+  .filter(file => {
+    return (
+      file.indexOf('.') !== 0 &&
+      file !== basename &&
+      file.slice(-3) === '.js' &&
+      file.indexOf('.test.js') === -1
+    );
+  })
+  .forEach(file => {
+    const model = require(path.join(__dirname, file))(sequelize, Sequelize.DataTypes);
+    db[model.name] = model;
+  });
+Object.keys(db).forEach(modelName => {
+  if (db[modelName].associate) {
+    db[modelName].associate(db);
+  }
+});
+const testConnection = async () => {
+  try {
+    await sequelize.authenticate();
+    logger.info('Database connection established successfully');
+    return true;
+  } catch (error) {
+    logger.error('Unable to connect to the database', { error });
+    throw error;
+  }
+};
+db.sequelize = sequelize;
+db.Sequelize = Sequelize;
+db.testConnection = testConnection;
+module.exports = db;
+const winston = require('winston');
+const logFormat = winston.format.combine(
+  winston.format.timestamp(),
+  winston.format.errors({ stack: true }),
+  winston.format.json()
+);
+const logger = winston.createLogger({
+  level: process.env.LOG_LEVEL || 'info',
+  format: logFormat,
+  defaultMeta: { service: 'rsvp-service' },
+  transports: [
+    new winston.transports.Console({
+      format: winston.format.combine(
+        winston.format.colorize(),
+        winston.format.simple()
+      )
+    })
+  ]
+});
+if (process.env.NODE_ENV === 'production') {
+  logger.add(
+    new winston.transports.File({ 
+      filename: 'logs/error.log', 
+      level: 'error',
+      maxsize: 5242880, // 5MB
+      maxFiles: 5
+    })
+  );
+  logger.add(
+    new winston.transports.File({ 
+      filename: 'logs/combined.log',
+      maxsize: 5242880, // 5MB
+      maxFiles: 5
+    })
+  );
+}
+module.exports = logger;
+const express = require('express');
+const cors = require('cors');
+const helmet = require('helmet');
+const compression = require('compression');
+const morgan = require('morgan');
+const { json, urlencoded } = require('body-parser');
+const swaggerUi = require('swagger-ui-express');
+const swaggerSpec = require('./config/swagger');
+const requestIdMiddleware = require('./middleware/requestIdMiddleware');
+const requestContext = require('./utils/RequestContext');
+const errorHandler = require('./middleware/errorHandler');
+const logger = require('./utils/logger');
+const { xssProtection } = require('./middleware/securityMiddleware');
+const healthRoutes = require('./routes/healthRoutes');
+require('./models');
+const app = express();
+app.use(helmet()); // Security headers
+app.use(cors()); // Enable CORS for all routes
+app.use(compression()); // Compress responses
+app.use(json({ limit: '1mb' })); // Parse JSON bodies
+app.use(urlencoded({ extended: true })); // Parse URL-encoded bodies
+app.use(xssProtection); // XSS protection
+app.use(requestIdMiddleware); // Add request ID tracking
+app.use(morgan((tokens, req, res) => {
+  return JSON.stringify({
+    method: tokens.method(req, res),
+    url: tokens.url(req, res),
+    status: tokens.status(req, res),
+    responseTime: tokens['response-time'](req, res) + 'ms',
+    requestId: req.requestId,
+    timestamp: new Date().toISOString()
+  });
+}, {
+  stream: {
+    write: (message) => logger.info(message.trim())
+  }
+}));
+app.use(requestContext.middleware.bind(requestContext));
+if (process.env.NODE_ENV === 'development') {
+  const mockAuth = require('./middleware/mockAuthMiddleware');
+  app.use(mockAuth);
+}
+app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec, {
+  explorer: true,
+  customCss: '.swagger-ui .topbar { display: none }',
+  swaggerOptions: {
+    persistAuthorization: true
+  }
+}));
+app.get('/api-docs.json', (req, res) => {
+  res.setHeader('Content-Type', 'application/json');
+  res.send(swaggerSpec);
+});
+app.use('/health', healthRoutes);
+app.use('/api/v1', require('./routes'));
+app.use((req, res) => {
+  res.status(404).json({
+    status: 'error',
+    message: `Route ${req.path} not found`
+  });
+});
+app.use(errorHandler);
+module.exports = app;
+const { v4: uuidv4 } = require('uuid');
+function requestId(req, res, next) {
+  const requestId = req.headers['x-request-id'] || uuidv4();
+  req.requestId = requestId;
+  res.setHeader('X-Request-Id', requestId);
+  next();
+}
+module.exports = requestId;
+const { AsyncLocalStorage } = require('async_hooks');
+class RequestContext {
+  constructor() {
+    this.asyncLocalStorage = new AsyncLocalStorage();
+  }
+  middleware(req, res, next) {
+    const store = new Map();
+    this.asyncLocalStorage.run(store, () => {
+      next();
+    });
+  }
+  set(key, value) {
+    const store = this.asyncLocalStorage.getStore();
+    if (!store) {
+      throw new Error('RequestContext.set called outside of a request context');
+    }
+    store.set(key, value);
+  }
+  get(key) {
+    const store = this.asyncLocalStorage.getStore();
+    if (!store) {
+      throw new Error('RequestContext.get called outside of a request context');
+    }
+    return store.get(key);
+  }
+  has(key) {
+    const store = this.asyncLocalStorage.getStore();
+    if (!store) {
+      throw new Error('RequestContext.has called outside of a request context');
+    }
+    return store.has(key);
+  }
+  setOrganization(organization) {
+    this.set('organization', organization);
+    this.set('organizationId', organization.id);
+  }
+  getOrganization() {
+    return this.get('organization');
+  }
+  getOrganizationId() {
+    return this.get('organizationId');
+  }
+  setEvent(event) {
+    this.set('event', event);
+    this.set('eventId', event.id);
+  }
+  getEvent() {
+    return this.get('event');
+  }
+  getEventId() {
+    return this.get('eventId');
+  }
+  setUser(user) {
+    this.set('user', user);
+    this.set('userId', user.id);
+  }
+  getUser() {
+    return this.get('user');
+  }
+  getUserId() {
+    return this.get('userId');
+  }
+}
+const requestContext = new RequestContext();
+module.exports = requestContext;
+const { ConflictError, ValidationError, ApplicationError } = require('../errors');
+const logger = require('../utils/logger');
+const { Sequelize } = require('sequelize');
+
+function errorHandler(err, req, res, next) {
+  logger.error({
+    message: err.message,
+    stack: err.stack,
+    path: req.path,
+    method: req.method,
+    requestId: req.requestId, // We'll add this later
+  });
+  if (err instanceof Sequelize.ValidationError) {
+    const errors = err.errors.map(e => ({
+      field: e.path,
+      message: e.message,
+    }));
+    return res.status(422).json({
+      status: 'error',
+      message: 'Validation failed',
+      errors,
+    });
+  }
+  if (err instanceof Sequelize.UniqueConstraintError) {
+    const errors = err.errors.map(e => ({
+      field: e.path,
+      message: e.message,
+    }));
+    return res.status(409).json({
+      status: 'error',
+      message: 'Resource already exists',
+      errors,
+    });
+  }
+  if (err instanceof Sequelize.ForeignKeyConstraintError) {
+    return res.status(400).json({
+      status: 'error',
+      message: 'Invalid reference to a related resource',
+      error: err.message,
+    });
+  }
+  if (err instanceof Sequelize.DatabaseError) {
+    const isDev = process.env.NODE_ENV === 'development';
+    return res.status(500).json({
+      status: 'error',
+      message: 'Database error occurred',
+      error: isDev ? err.message : 'An internal database error occurred',
+    });
+  }
+  if (err instanceof ApplicationError) {
+    const response = {
+      status: 'error',
+      message: err.message,
+    };
+    if (err.errors) {
+      response.errors = err.errors;
+    }
+    return res.status(err.statusCode).json(response);
+  }
+  const isDev = process.env.NODE_ENV === 'development';
+  const response = {
+    status: 'error',
+    message: isDev ? err.message : 'Internal server error',
+  };
+  if (isDev) {
+    response.stack = err.stack;
+  }
+  res.status(500).json(response);
+}
+
+module.exports = errorHandler;
+const ApplicationError = require('./application-error');
+const DatabaseError = require('./database-error');
+const ValidationError = require('./validation-error');
+const BadRequestError = require('./bad-request-error');
+const UnauthorizedError = require('./unauthorized-error');
+const ForbiddenError = require('./forbidden-error');
+const NotFoundError = require('./not-found-error');
+const ConflictError = require('./conflict-error');
+const RateLimitError = require('./rate-limit-error');
+const InternalServerError = require('./internal-server-error');
+const ServiceUnavailableError = require('./service-unavailable-error');
+
+module.exports = {
+  ApplicationError,
+  DatabaseError,
+  ValidationError,
+  BadRequestError,
+  UnauthorizedError,
+  ForbiddenError,
+  NotFoundError,
+  ConflictError,
+  RateLimitError,
+  InternalServerError,
+  ServiceUnavailableError
+};
+// src/errors/application-error.js
+
+class ApplicationError extends Error {
+    /**
+     * Create a new application error
+     * @param {string} message - Error message
+     * @param {number} statusCode - HTTP status code
+     * @param {Object} [metadata={}] - Additional error metadata
+     */
+    constructor(message, statusCode = 500, metadata = {}) {
+      super(message);
+      this.name = this.constructor.name;
+      this.statusCode = statusCode;
+      this.metadata = metadata;
+      // Ensures proper stack trace for debugging
+      Error.captureStackTrace(this, this.constructor);
+    }
+  
+    /**
+     * Get the error response object
+     * @returns {Object} Error response object
+     */
+    toJSON() {
+      return {
+        error: {
+          name: this.name,
+          message: this.message,
+          statusCode: this.statusCode,
+          ...(Object.keys(this.metadata).length > 0 && { metadata: this.metadata }),
+        },
+      };
+    }
+  }
+  
+  module.exports = ApplicationError;
+  // src/errors/database-error.js
+/**
+ * Database error class
+ * Extends ApplicationError for database-specific errors
+ */
+const ApplicationError = require('./application-error');
+
+class DatabaseError extends ApplicationError {
+  /**
+   * Create a new database error
+   * @param {string} message - Error message
+   * @param {Object} [originalError=null] - Original database error
+   * @param {Object} [metadata={}] - Additional error metadata
+   */
+  constructor(message, originalError = null, metadata = {}) {
+    super(message, 500, metadata);
+    this.name = this.constructor.name;
+    this.originalError = originalError;
+    // Add additional context from the original error
+    if (originalError) {
+      this.metadata.originalError = {
+        message: originalError.message,
+        code: originalError.code || originalError.parent?.code,
+        sql: originalError.sql,
+      };
+    }
+  }
+}
+
+module.exports = DatabaseError;
+// src/errors/validation-error.js
+/**
+ * Validation error class
+ * Extends ApplicationError for validation-specific errors
+ */
+const ApplicationError = require('./application-error');
+
+class ValidationError extends ApplicationError {
+  /**
+   * Create a new validation error
+   * @param {string} message - Error message
+   * @param {Array|Object} [errors=[]] - Validation errors
+   * @param {Object} [metadata={}] - Additional error metadata
+   */
+  constructor(message = 'Validation failed', errors = [], metadata = {}) {
+    super(message, 422, metadata);
+    this.name = this.constructor.name;
+    this.errors = errors;
+
+    // Add validation errors to metadata for backward compatibility
+    if (errors && !metadata.validationErrors) {
+      this.metadata.validationErrors = errors;
+    }
+  }
+}
+
+module.exports = ValidationError;
+// src/errors/bad-request-error.js
+const ApplicationError = require('./application-error');
+
+/**
+ * 400 Bad Request - Invalid input or parameters
+ */
+class BadRequestError extends ApplicationError {
+  /**
+   * Create a new bad request error
+   * @param {string} message - Error message
+   * @param {Object} [metadata={}] - Additional error metadata
+   */
+  constructor(message = 'Bad request', metadata = {}) {
+    super(message, 400, metadata);
+  }
+}
+
+module.exports = BadRequestError;
+// src/errors/unauthorized-error.js
+const ApplicationError = require('./application-error');
+
+/**
+ * 401 Unauthorized - Authentication needed
+ */
+class UnauthorizedError extends ApplicationError {
+  /**
+   * Create a new unauthorized error
+   * @param {string} message - Error message
+   * @param {Object} [metadata={}] - Additional error metadata
+   */
+  constructor(message = 'Authentication required', metadata = {}) {
+    super(message, 401, metadata);
+  }
+}
+
+module.exports = UnauthorizedError;
+// src/errors/forbidden-error.js
+const ApplicationError = require('./application-error');
+
+/**
+ * 403 Forbidden - Authorization failed
+ */
+class ForbiddenError extends ApplicationError {
+  /**
+   * Create a new forbidden error
+   * @param {string} message - Error message
+   * @param {Object} [metadata={}] - Additional error metadata
+   */
+  constructor(message = 'Access denied', metadata = {}) {
+    super(message, 403, metadata);
+  }
+}
+
+module.exports = ForbiddenError;
+// src/errors/not-found-error.js
+const ApplicationError = require('./application-error');
+
+/**
+ * 404 Not Found - Resource not found
+ */
+class NotFoundError extends ApplicationError {
+  /**
+   * Create a new not found error
+   * @param {string} message - Error message
+   * @param {Object} [metadata={}] - Additional error metadata
+   */
+  constructor(message = 'Resource not found', metadata = {}) {
+    super(message, 404, metadata);
+  }
+}
+
+module.exports = NotFoundError;
+// src/errors/conflict-error.js
+const ApplicationError = require('./application-error');
+
+/**
+ * 409 Conflict - Resource conflict (e.g., duplicate entry)
+ */
+class ConflictError extends ApplicationError {
+  /**
+   * Create a new conflict error
+   * @param {string} message - Error message
+   * @param {Object} [metadata={}] - Additional error metadata
+   */
+  constructor(message = 'Resource conflict', metadata = {}) {
+    super(message, 409, metadata);
+  }
+}
+
+module.exports = ConflictError;
+// src/errors/rate-limit-error.js
+const ApplicationError = require('./application-error');
+
+/**
+ * 429 Too Many Requests - Rate limit exceeded
+ */
+class RateLimitError extends ApplicationError {
+  /**
+   * Create a new rate limit error
+   * @param {string} message - Error message
+   * @param {Object} [metadata={}] - Additional error metadata
+   */
+  constructor(message = 'Rate limit exceeded', metadata = {}) {
+    super(message, 429, metadata);
+  }
+}
+
+module.exports = RateLimitError;
+// src/errors/internal-server-error.js
+const ApplicationError = require('./application-error');
+
+/**
+ * 500 Internal Server Error - Unexpected server error
+ */
+class InternalServerError extends ApplicationError {
+  /**
+   * Create a new internal server error
+   * @param {string} message - Error message
+   * @param {Object} [metadata={}] - Additional error metadata
+   */
+  constructor(message = 'Internal server error', metadata = {}) {
+    super(message, 500, metadata);
+  }
+}
+
+module.exports = InternalServerError;
+// src/errors/service-unavailable-error.js
+const ApplicationError = require('./application-error');
+
+/**
+ * 503 Service Unavailable - Service temporarily unavailable
+ */
+class ServiceUnavailableError extends ApplicationError {
+  /**
+   * Create a new service unavailable error
+   * @param {string} message - Error message
+   * @param {Object} [metadata={}] - Additional error metadata
+   */
+  constructor(message = 'Service temporarily unavailable', metadata = {}) {
+    super(message, 503, metadata);
+  }
+}
+
+module.exports = ServiceUnavailableError;
+// src/middleware/securityMiddleware.js
+const rateLimit = require('express-rate-limit');
+const xss = require('xss-clean');
+const helmet = require('helmet');
+
+// Rate limiting middleware
+const apiLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000, // 15 minutes
+  max: 100, // Limit each IP to 100 requests per windowMs
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: {
+    status: 'error',
+    message: 'Too many requests from this IP, please try again later'
+  }
+});
+
+// XSS protection middleware
+const xssProtection = xss();
+
+// Export all security middleware
+module.exports = {
+  apiLimiter,
+  xssProtection,
+  helmet
+};
+// src/routes/healthRoutes.js
+const express = require('express');
+const { sequelize } = require('../models');
+
+const router = express.Router();
+
+/**
+ * @swagger
+ * /health:
+ *   get:
+ *     summary: Health check endpoint
+ *     description: Checks the health of the application and database connection
+ *     tags: [Health]
+ *     security: []
+ *     responses:
+ *       200:
+ *         description: Service is healthy
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 status:
+ *                   type: string
+ *                   example: ok
+ *                 timestamp:
+ *                   type: string
+ *                   format: date-time
+ *                 version:
+ *                   type: string
+ *                 services:
+ *                   type: object
+ *                   properties:
+ *                     database:
+ *                       type: object
+ *                       properties:
+ *                         status:
+ *                           type: string
+ *                           example: ok
+ *       503:
+ *         description: Service is unhealthy
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 status:
+ *                   type: string
+ *                   example: error
+ *                 timestamp:
+ *                   type: string
+ *                   format: date-time
+ *                 details:
+ *                   type: object
+ */
+router.get('/', async (req, res) => {
+  const healthStatus = {
+    status: 'ok',
+    timestamp: new Date().toISOString(),
+    version: process.env.npm_package_version || '1.0.0',
+    services: {
+      database: {
+        status: 'ok'
+      }
+    }
+  };
+  
+  try {
+    // Test database connection
+    await sequelize.authenticate();
+  } catch (error) {
+    healthStatus.status = 'error';
+    healthStatus.services.database.status = 'error';
+    healthStatus.services.database.message = 'Database connection failed';
+    
+    return res.status(503).json(healthStatus);
+  }
+  
+  res.status(200).json(healthStatus);
+});
+
+module.exports = router;
+/**
+ * Mock authentication middleware for development and testing
+ * This should NOT be used in production
+ */
+const { UnauthorizedError } = require('../errors');
+
+/**
+ * Mock authentication middleware that accepts "Bearer mock-token" in Authorization header
+ * or "mock-token" as bearer_token query parameter
+ */
+function mockAuth(req, res, next) {
+  // Skip auth for public routes
+//   if (req.path.startsWith('/public/')) {
+//     return next();
+//   }
+if (
+    req.path === '/health' || 
+    req.path === '/version' || 
+    req.path.startsWith('/api-docs') ||
+    req.path.startsWith('/api/v1/public/')
+  ) {
+    return next();
+  }
+
+  // Get token from header or query parameter
+  const authHeader = req.headers.authorization;
+  const queryToken = req.query.bearer_token;
+  
+  let token;
+  
+  if (authHeader && authHeader.startsWith('Bearer ')) {
+    token = authHeader.split(' ')[1];
+  } else if (queryToken) {
+    token = queryToken;
+  }
+
+  // Check if token is the mock token
+  if (token === 'mock-token') {
+    // Set mock user in request
+    req.user = {
+      id: 'mock-user-id',
+      email: 'mock-user@example.com',
+      firstName: 'Mock',
+      lastName: 'User',
+      role: 'admin',
+      organizationId: req.params.organizationId || 'mock-org-id'
+    };
+    
+    return next();
+  }
+
+  // No token or invalid token
+  return next(new UnauthorizedError('Authentication required'));
+}
+
+module.exports = mockAuth;
+
+module.exports = (sequelize, DataTypes) => {
+    const Organization = sequelize.define('Organization', {
+      id: {
+        type: DataTypes.UUID,
+        defaultValue: DataTypes.UUIDV4,
+        primaryKey: true,
+        allowNull: false,
+      },
+      name: {
+        type: DataTypes.STRING(255),
+        allowNull: false,
+        validate: {
+          notEmpty: true,
+        },
+      },
+      slug: {
+        type: DataTypes.STRING(255),
+        allowNull: false,
+        unique: true,
+        validate: {
+          is: /^[a-z0-9-]+$/,
+          notEmpty: true,
+        },
+      },
+      email: {
+        type: DataTypes.STRING(255),
+        allowNull: false,
+        validate: {
+          isEmail: true,
+        },
+      },
+      phone: {
+        type: DataTypes.STRING(50),
+        allowNull: true,
+      },
+      website: {
+        type: DataTypes.STRING(255),
+        allowNull: true,
+        validate: {
+          isUrl: true,
+        },
+      },
+      logoUrl: {
+        type: DataTypes.STRING(1024),
+        allowNull: true,
+        field: 'logo_url',
+      },
+      isActive: {
+        type: DataTypes.BOOLEAN,
+        allowNull: false,
+        defaultValue: true,
+        field: 'is_active',
+      },
+      // Organization-wide default theme settings
+      defaultThemeSettings: {
+        type: DataTypes.JSONB,
+        allowNull: false,
+        defaultValue: {
+          theme: 'light',
+          accentColor: '#6d28d9', // Default purple
+          fontFamily: 'Inter, sans-serif',
+          buttonStyle: 'rounded',
+          animations: true,
+        },
+        field: 'default_theme_settings',
+      },
+      // Organization-wide settings and configuration
+      settings: {
+        type: DataTypes.JSONB,
+        allowNull: false,
+        defaultValue: {
+          // Default settings for all events created by this organization
+          events: {
+            defaultVisibility: 'private',
+            enableRSVP: true,
+            enableQRCodes: true,
+            enableRegistry: true,
+          },
+          // Admin and staff settings
+          dashboard: {
+            analyticsEnabled: true,
+            defaultReportsPeriod: '30d',
+            eventListLayout: 'card',
+          },
+          // Communication settings
+          communications: {
+            emailFooter: '',
+            emailReplyTo: '',
+            enableWhatsApp: false,
+            enableSMS: false,
+          },
+          // Integration settings
+          integrations: {},
+        },
+      },
+      // Plan and subscription information
+      plan: {
+        type: DataTypes.STRING(50),
+        allowNull: false,
+        defaultValue: 'free',
+      },
+      planLimits: {
+        type: DataTypes.JSONB,
+        allowNull: false,
+        field: 'plan_limits',
+        defaultValue: {
+          maxEvents: 10,
+          maxGuestsPerEvent: 100,
+          maxFileStorage: 1000, // MB
+          features: ['basic'],
+        },
+      },
+      subscriptionStatus: {
+        type: DataTypes.ENUM('active', 'past_due', 'canceled', 'trialing'),
+        allowNull: true,
+        field: 'subscription_status',
+      },
+      // Extensibility
+      metadata: {
+        type: DataTypes.JSONB,
+        allowNull: true,
+      },
+      // Timestamps
+      createdAt: {
+        type: DataTypes.DATE,
+        allowNull: false,
+        field: 'created_at',
+      },
+      updatedAt: {
+        type: DataTypes.DATE,
+        allowNull: false,
+        field: 'updated_at',
+      },
+      deletedAt: {
+        type: DataTypes.DATE,
+        allowNull: true,
+        field: 'deleted_at',
+      },
+    }, {
+      tableName: 'organizations',
+      timestamps: true,
+      paranoid: true, // Enable soft deletion
+      indexes: [
+        {
+          unique: true,
+          fields: ['slug'],
+        },
+        {
+          fields: ['email'],
+        },
+        {
+          fields: ['plan'],
+        },
+        {
+          fields: ['is_active'],
+        },
+        {
+          fields: ['subscription_status'],
+        },
+      ],
+    });
+  
+    // Define associations
+    Organization.associate = function(models) {
+      // Has many events
+      Organization.hasMany(models.Event, {
+        foreignKey: {
+          name: 'organizationId',
+          allowNull: false,
+        },
+        onDelete: 'CASCADE',
+      });
+  
+      // Has many users
+      Organization.hasMany(models.User, {
+        foreignKey: {
+          name: 'organizationId',
+          allowNull: false,
+        },
+        onDelete: 'CASCADE',
+      });
+  
+      // Has many staff preferences
+      Organization.hasMany(models.StaffPreference, {
+        foreignKey: {
+          name: 'organizationId',
+          allowNull: false,
+        },
+        onDelete: 'CASCADE',
+      });
+  
+      // Has many QR codes
+      Organization.hasMany(models.QRCode, {
+        foreignKey: {
+          name: 'organizationId',
+          allowNull: false,
+        },
+        onDelete: 'CASCADE',
+      });
+    };
+  
+    // Instance methods
+    Organization.prototype.isSubscriptionActive = function() {
+      return this.subscriptionStatus === 'active' || this.subscriptionStatus === 'trialing';
+    };
+  
+    Organization.prototype.getCurrentEventCount = function() {
+      return models.Event.count({
+        where: {
+          organizationId: this.id,
+          deletedAt: null
+        }
+      });
+    };
+  
+    Organization.prototype.hasReachedEventLimit = function() {
+      return this.getCurrentEventCount().then(count => {
+        return count >= this.planLimits.maxEvents;
+      });
+    };
+  
+    Organization.prototype.getActiveDomain = function() {
+      return this.slug ? `${this.slug}.yourdomain.com` : null;
+    };
+  
+    Organization.prototype.getSetting = function(path) {
+      if (!path || !this.settings) return null;
+      
+      const parts = path.split('.');
+      let current = this.settings;
+      
+      for (const part of parts) {
+        if (current[part] === undefined) return null;
+        current = current[part];
+      }
+      
+      return current;
+    };
+  
+    // Class methods
+    Organization.findBySlug = function(slug) {
+      return this.findOne({
+        where: { 
+          slug: slug,
+          isActive: true
+        }
+      });
+    };
+  
+    Organization.findActiveOrganizations = function() {
+      return this.findAll({
+        where: { 
+          isActive: true,
+          subscriptionStatus: ['active', 'trialing']
+        }
+      });
+    };
+  
+    return Organization;
+  };
+  // src/routes/organizations.js
+const express = require('express');
+const organizationController = require('../controllers/organizationController');
+const validate = require('../middleware/validationMiddleware');
+const { verifyAuth, verifyAdmin } = require('../middleware/authMiddleware');
+// const { verifyAdmin } = require('../middleware/adminMiddleware');
+const { 
+  createOrganizationSchema, 
+  updateOrganizationSchema, 
+  organizationSettingsSchema, 
+  organizationThemeSettingsSchema, 
+  organizationFilterSchema 
+} = require('../validation/organizationValidation');
+
+const router = express.Router();
+
+/**
+ * @swagger
+ * tags:
+ *   name: Organizations
+ *   description: Organization management
+ */
+
+/**
+ * @swagger
+ * /api/v1/organizations:
+ *   get:
+ *     summary: List organizations
+ *     description: Retrieve a list of organizations with pagination and filtering. Requires admin privileges.
+ *     tags: [Organizations]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: query
+ *         name: page
+ *         schema:
+ *           type: integer
+ *           minimum: 1
+ *           default: 1
+ *         description: Page number
+ *       - in: query
+ *         name: limit
+ *         schema:
+ *           type: integer
+ *           minimum: 1
+ *           maximum: 100
+ *           default: 10
+ *         description: Number of items per page
+ *       - in: query
+ *         name: name
+ *         schema:
+ *           type: string
+ *         description: Filter by organization name (partial match)
+ *       - in: query
+ *         name: isActive
+ *         schema:
+ *           type: boolean
+ *         description: Filter by active status
+ *       - in: query
+ *         name: plan
+ *         schema:
+ *           type: string
+ *         description: Filter by subscription plan
+ *       - in: query
+ *         name: sort
+ *         schema:
+ *           type: string
+ *         description: Field to sort by
+ *       - in: query
+ *         name: order
+ *         schema:
+ *           type: string
+ *           enum: [asc, desc]
+ *           default: asc
+ *         description: Sort order
+ *     responses:
+ *       200:
+ *         description: Successful operation
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 status:
+ *                   type: string
+ *                   example: success
+ *                 data:
+ *                   type: array
+ *                   items:
+ *                     $ref: '#/components/schemas/Organization'
+ *                 pagination:
+ *                   type: object
+ *                   properties:
+ *                     page:
+ *                       type: integer
+ *                       example: 1
+ *                     limit:
+ *                       type: integer
+ *                       example: 10
+ *                     totalItems:
+ *                       type: integer
+ *                       example: 25
+ *                     totalPages:
+ *                       type: integer
+ *                       example: 3
+ *                     hasNextPage:
+ *                       type: boolean
+ *                       example: true
+ *                     hasPreviousPage:
+ *                       type: boolean
+ *                       example: false
+ *       401:
+ *         $ref: '#/components/responses/Unauthorized'
+ *       403:
+ *         $ref: '#/components/responses/Forbidden'
+ */
+router.get('/',
+  verifyAuth(),
+  verifyAdmin(),
+  validate(organizationFilterSchema, 'query'),
+  organizationController.listOrganizations
+);
+
+/**
+ * @swagger
+ * /api/v1/organizations/{organizationId}:
+ *   get:
+ *     summary: Get organization by ID
+ *     description: Retrieve a specific organization by its ID. Requires admin privileges.
+ *     tags: [Organizations]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: organizationId
+ *         required: true
+ *         schema:
+ *           type: string
+ *           format: uuid
+ *         description: ID of the organization
+ *     responses:
+ *       200:
+ *         description: Successful operation
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 status:
+ *                   type: string
+ *                   example: success
+ *                 data:
+ *                   $ref: '#/components/schemas/Organization'
+ *       401:
+ *         $ref: '#/components/responses/Unauthorized'
+ *       403:
+ *         $ref: '#/components/responses/Forbidden'
+ *       404:
+ *         $ref: '#/components/responses/NotFound'
+ */
+router.get('/:organizationId',
+  verifyAuth(),
+  verifyAdmin(),
+  organizationController.getOrganizationById
+);
+
+/**
+ * @swagger
+ * /api/v1/organizations/slug/{organizationSlug}:
+ *   get:
+ *     summary: Get organization by slug
+ *     description: Retrieve a specific organization by its slug.
+ *     tags: [Organizations]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: organizationSlug
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: Slug of the organization
+ *     responses:
+ *       200:
+ *         description: Successful operation
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 status:
+ *                   type: string
+ *                   example: success
+ *                 data:
+ *                   $ref: '#/components/schemas/Organization'
+ *       401:
+ *         $ref: '#/components/responses/Unauthorized'
+ *       404:
+ *         $ref: '#/components/responses/NotFound'
+ */
+router.get('/slug/:organizationSlug',
+  verifyAuth(),
+  organizationController.getOrganizationBySlug
+);
+
+/**
+ * @swagger
+ * /api/v1/organizations:
+ *   post:
+ *     summary: Create a new organization
+ *     description: Create a new organization. Requires admin privileges.
+ *     tags: [Organizations]
+ *     security:
+ *       - bearerAuth: []
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - name
+ *               - slug
+ *               - email
+ *             properties:
+ *               name:
+ *                 type: string
+ *                 maxLength: 100
+ *                 example: Acme Corporation
+ *               slug:
+ *                 type: string
+ *                 pattern: ^[a-z0-9-]+$
+ *                 maxLength: 50
+ *                 example: acme-corp
+ *               email:
+ *                 type: string
+ *                 format: email
+ *                 example: info@acmecorp.com
+ *               phone:
+ *                 type: string
+ *                 example: +1234567890
+ *               website:
+ *                 type: string
+ *                 format: uri
+ *                 example: https://www.acmecorp.com
+ *               logoUrl:
+ *                 type: string
+ *                 format: uri
+ *                 example: https://www.acmecorp.com/logo.png
+ *               isActive:
+ *                 type: boolean
+ *                 default: true
+ *               defaultThemeSettings:
+ *                 type: object
+ *                 example:
+ *                   primaryColor: "#1a73e8"
+ *                   fontFamily: "Roboto, sans-serif"
+ *                   buttonStyle: "rounded"
+ *               settings:
+ *                 type: object
+ *                 example:
+ *                   emailNotifications: true
+ *                   language: "en"
+ *               plan:
+ *                 type: string
+ *                 example: premium
+ *     responses:
+ *       201:
+ *         description: Organization created successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 status:
+ *                   type: string
+ *                   example: success
+ *                 data:
+ *                   $ref: '#/components/schemas/Organization'
+ *       400:
+ *         $ref: '#/components/responses/BadRequest'
+ *       401:
+ *         $ref: '#/components/responses/Unauthorized'
+ *       403:
+ *         $ref: '#/components/responses/Forbidden'
+ *       409:
+ *         description: Organization with this slug already exists
+ *       422:
+ *         $ref: '#/components/responses/ValidationError'
+ */
+router.post('/',
+  verifyAuth(),
+  verifyAdmin(),
+  validate(createOrganizationSchema),
+  organizationController.createOrganization
+);
+
+/**
+ * @swagger
+ * /api/v1/organizations/{organizationId}:
+ *   put:
+ *     summary: Update an organization
+ *     description: Update an existing organization's details. Requires admin privileges.
+ *     tags: [Organizations]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: organizationId
+ *         required: true
+ *         schema:
+ *           type: string
+ *           format: uuid
+ *         description: ID of the organization
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               name:
+ *                 type: string
+ *                 maxLength: 100
+ *                 example: Acme Corporation Updated
+ *               email:
+ *                 type: string
+ *                 format: email
+ *                 example: newemail@acmecorp.com
+ *               phone:
+ *                 type: string
+ *                 example: +1987654321
+ *               website:
+ *                 type: string
+ *                 format: uri
+ *                 example: https://www.acmecorp-updated.com
+ *               logoUrl:
+ *                 type: string
+ *                 format: uri
+ *                 example: https://www.acmecorp.com/new-logo.png
+ *               isActive:
+ *                 type: boolean
+ *                 example: true
+ *     responses:
+ *       200:
+ *         description: Organization updated successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 status:
+ *                   type: string
+ *                   example: success
+ *                 data:
+ *                   $ref: '#/components/schemas/Organization'
+ *       400:
+ *         $ref: '#/components/responses/BadRequest'
+ *       401:
+ *         $ref: '#/components/responses/Unauthorized'
+ *       403:
+ *         $ref: '#/components/responses/Forbidden'
+ *       404:
+ *         $ref: '#/components/responses/NotFound'
+ *       422:
+ *         $ref: '#/components/responses/ValidationError'
+ */
+router.put('/:organizationId',
+  verifyAuth(),
+  verifyAdmin(),
+  validate(updateOrganizationSchema),
+  organizationController.updateOrganization
+);
+
+/**
+ * @swagger
+ * /api/v1/organizations/{organizationId}/settings:
+ *   patch:
+ *     summary: Update organization settings
+ *     description: Update specific settings for an organization. Requires admin privileges.
+ *     tags: [Organizations]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: organizationId
+ *         required: true
+ *         schema:
+ *           type: string
+ *           format: uuid
+ *         description: ID of the organization
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               emailNotifications:
+ *                 type: boolean
+ *                 example: true
+ *               smsNotifications:
+ *                 type: boolean
+ *                 example: false
+ *               language:
+ *                 type: string
+ *                 example: en-US
+ *               timeFormat:
+ *                 type: string
+ *                 enum: [12h, 24h]
+ *                 example: 24h
+ *               dateFormat:
+ *                 type: string
+ *                 example: DD/MM/YYYY
+ *               customDomain:
+ *                 type: string
+ *                 example: events.acmecorp.com
+ *               privacySettings:
+ *                 type: object
+ *                 example:
+ *                   showGuestList: false
+ *                   allowPublicRSVP: true
+ *     responses:
+ *       200:
+ *         description: Settings updated successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 status:
+ *                   type: string
+ *                   example: success
+ *                 data:
+ *                   $ref: '#/components/schemas/Organization'
+ *       400:
+ *         $ref: '#/components/responses/BadRequest'
+ *       401:
+ *         $ref: '#/components/responses/Unauthorized'
+ *       403:
+ *         $ref: '#/components/responses/Forbidden'
+ *       404:
+ *         $ref: '#/components/responses/NotFound'
+ *       422:
+ *         $ref: '#/components/responses/ValidationError'
+ */
+router.patch('/:organizationId/settings',
+  verifyAuth(),
+  verifyAdmin(),
+  validate(organizationSettingsSchema),
+  organizationController.updateOrganizationSettings
+);
+
+/**
+ * @swagger
+ * /api/v1/organizations/{organizationId}/theme:
+ *   patch:
+ *     summary: Update organization theme settings
+ *     description: Update theme settings for an organization. Requires admin privileges.
+ *     tags: [Organizations]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: organizationId
+ *         required: true
+ *         schema:
+ *           type: string
+ *           format: uuid
+ *         description: ID of the organization
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               primaryColor:
+ *                 type: string
+ *                 pattern: ^#[0-9A-F]{6}$
+ *                 example: "#1a73e8"
+ *               secondaryColor:
+ *                 type: string
+ *                 pattern: ^#[0-9A-F]{6}$
+ *                 example: "#34a853"
+ *               accentColor:
+ *                 type: string
+ *                 pattern: ^#[0-9A-F]{6}$
+ *                 example: "#ea4335"
+ *               fontFamily:
+ *                 type: string
+ *                 example: "Roboto, sans-serif"
+ *               headerStyle:
+ *                 type: string
+ *                 example: "centered"
+ *               buttonStyle:
+ *                 type: string
+ *                 example: "rounded"
+ *               customCss:
+ *                 type: string
+ *                 example: ".custom-class { color: blue; }"
+ *     responses:
+ *       200:
+ *         description: Theme settings updated successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 status:
+ *                   type: string
+ *                   example: success
+ *                 data:
+ *                   $ref: '#/components/schemas/Organization'
+ *       400:
+ *         $ref: '#/components/responses/BadRequest'
+ *       401:
+ *         $ref: '#/components/responses/Unauthorized'
+ *       403:
+ *         $ref: '#/components/responses/Forbidden'
+ *       404:
+ *         $ref: '#/components/responses/NotFound'
+ *       422:
+ *         $ref: '#/components/responses/ValidationError'
+ */
+router.patch('/:organizationId/theme',
+  verifyAuth(),
+  verifyAdmin(),
+  validate(organizationThemeSettingsSchema),
+  organizationController.updateOrganizationThemeSettings
+);
+
+/**
+ * @swagger
+ * /api/v1/organizations/{organizationId}:
+ *   delete:
+ *     summary: Delete an organization
+ *     description: Soft delete an organization (admin only)
+ *     tags: [Organizations]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: organizationId
+ *         required: true
+ *         schema:
+ *           type: string
+ *           format: uuid
+ *         description: ID of the organization
+ *     responses:
+ *       200:
+ *         description: Organization deleted successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 status:
+ *                   type: string
+ *                   example: success
+ *                 data:
+ *                   type: null
+ *       401:
+ *         $ref: '#/components/responses/Unauthorized'
+ *       403:
+ *         $ref: '#/components/responses/Forbidden'
+ *       404:
+ *         $ref: '#/components/responses/NotFound'
+ */
+router.delete('/:organizationId',
+  verifyAuth(),
+  verifyAdmin(),
+  organizationController.deleteOrganization
+);
+
+/**
+ * @swagger
+ * components:
+ *   schemas:
+ *     Organization:
+ *       type: object
+ *       properties:
+ *         id:
+ *           type: string
+ *           format: uuid
+ *           description: Unique identifier for the organization
+ *         name:
+ *           type: string
+ *           description: Organization name
+ *         slug:
+ *           type: string
+ *           description: URL-friendly identifier
+ *         email:
+ *           type: string
+ *           format: email
+ *           description: Primary contact email
+ *         phone:
+ *           type: string
+ *           description: Contact phone number
+ *         website:
+ *           type: string
+ *           format: uri
+ *           description: Organization website
+ *         logoUrl:
+ *           type: string
+ *           format: uri
+ *           description: URL to the organization logo
+ *         isActive:
+ *           type: boolean
+ *           description: Whether the organization is active
+ *         defaultThemeSettings:
+ *           type: object
+ *           properties:
+ *             primaryColor:
+ *               type: string
+ *               description: Primary color for UI elements
+ *             secondaryColor:
+ *               type: string
+ *               description: Secondary color for UI elements
+ *             accentColor:
+ *               type: string
+ *               description: Accent color for highlights
+ *             fontFamily:
+ *               type: string
+ *               description: Font family for text
+ *             headerStyle:
+ *               type: string
+ *               description: Style for header elements
+ *             buttonStyle:
+ *               type: string
+ *               description: Style for buttons
+ *             customCss:
+ *               type: string
+ *               description: Custom CSS rules
+ *         settings:
+ *           type: object
+ *           properties:
+ *             emailNotifications:
+ *               type: boolean
+ *               description: Enable email notifications
+ *             smsNotifications:
+ *               type: boolean
+ *               description: Enable SMS notifications
+ *             language:
+ *               type: string
+ *               description: Default language
+ *             timeFormat:
+ *               type: string
+ *               description: Time format (12h/24h)
+ *             dateFormat:
+ *               type: string
+ *               description: Date format
+ *             customDomain:
+ *               type: string
+ *               description: Custom domain for organization
+ *             privacySettings:
+ *               type: object
+ *               description: Privacy-related settings
+ *         plan:
+ *           type: string
+ *           description: Subscription plan
+ *         planLimits:
+ *           type: object
+ *           properties:
+ *             maxEvents:
+ *               type: integer
+ *               description: Maximum number of events allowed
+ *             maxGuestsPerEvent:
+ *               type: integer
+ *               description: Maximum guests per event
+ *             maxFileStorage:
+ *               type: integer
+ *               description: Maximum file storage in MB
+ *             features:
+ *               type: array
+ *               items:
+ *                 type: string
+ *               description: Features available in this plan
+ *         subscriptionStatus:
+ *           type: string
+ *           enum: [active, past_due, canceled, trialing]
+ *           description: Status of the subscription
+ *         createdAt:
+ *           type: string
+ *           format: date-time
+ *           description: Creation timestamp
+ *         updatedAt:
+ *           type: string
+ *           format: date-time
+ *           description: Last update timestamp
+ *       example:
+ *         id: "123e4567-e89b-12d3-a456-426614174000"
+ *         name: "Acme Corporation"
+ *         slug: "acme-corp"
+ *         email: "info@acmecorp.com"
+ *         phone: "+1234567890"
+ *         website: "https://www.acmecorp.com"
+ *         logoUrl: "https://www.acmecorp.com/logo.png"
+ *         isActive: true
+ *         defaultThemeSettings:
+ *           primaryColor: "#1a73e8"
+ *           secondaryColor: "#34a853"
+ *           accentColor: "#ea4335"
+ *           fontFamily: "Roboto, sans-serif"
+ *           buttonStyle: "rounded"
+ *           headerStyle: "centered"
+ *         settings:
+ *           emailNotifications: true
+ *           smsNotifications: false
+ *           language: "en-US"
+ *           timeFormat: "12h"
+ *           dateFormat: "MM/DD/YYYY"
+ *           customDomain: "events.acmecorp.com"
+ *           privacySettings:
+ *             showGuestList: false
+ *             allowPublicRSVP: true
+ *         plan: "premium"
+ *         planLimits:
+ *           maxEvents: 50
+ *           maxGuestsPerEvent: 500
+ *           maxFileStorage: 5000
+ *           features: ["all"]
+ *         subscriptionStatus: "active"
+ *         createdAt: "2023-01-01T00:00:00Z"
+ *         updatedAt: "2023-01-15T00:00:00Z"
+ *   securitySchemes:
+ *     bearerAuth:
+ *       type: http
+ *       scheme: bearer
+ *       bearerFormat: JWT
+ *   responses:
+ *     BadRequest:
+ *       description: Bad request error
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               status:
+ *                 type: string
+ *                 example: error
+ *               message:
+ *                 type: string
+ *                 example: Bad request
+ *     Unauthorized:
+ *       description: Authentication error
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               status:
+ *                 type: string
+ *                 example: error
+ *               message:
+ *                 type: string
+ *                 example: Unauthorized
+ *     Forbidden:
+ *       description: Permission error
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               status:
+ *                 type: string
+ *                 example: error
+ *               message:
+ *                 type: string
+ *                 example: Forbidden
+ *     NotFound:
+ *       description: Resource not found
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               status:
+ *                 type: string
+ *                 example: error
+ *               message:
+ *                 type: string
+ *                 example: Resource not found
+ *     ValidationError:
+ *       description: Validation error
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               status:
+ *                 type: string
+ *                 example: error
+ *               message:
+ *                 type: string
+ *                 example: Validation error
+ *               errors:
+ *                 type: array
+ *                 items:
+ *                   type: object
+ *                   properties:
+ *                     field:
+ *                       type: string
+ *                       example: email
+ *                     message:
+ *                       type: string
+ *                       example: must be a valid email
+ */
+
+module.exports = router;
+
+const express = require('express');
+const { ValidationError } = require('../errors');
+
+const router = express.Router();
+
+// Import route modules
+const organizationsRouter = require('./organizations');
+const eventsRouter = require('./events');
+const guestsRouter = require('./guests');
+const rsvpsRouter = require('./rsvps');
+const publicEventsRouter = require('./publicEvents');
+
+// Public routes
+router.use('/public/events', publicEventsRouter);
+
+// Private organization routes
+router.use('/organizations', organizationsRouter);
+router.use('/organizations/:organizationSlug/events', eventsRouter);
+router.use('/organizations/:organizationSlug/events/:eventId/guests', guestsRouter);
+router.use('/organizations/:organizationSlug/events/:eventId/rsvps', rsvpsRouter);
+
+// Fallback for invalid routes
+router.use((req, res, next) => {
+  next(new ValidationError(`Invalid route: ${req.method} ${req.originalUrl}`));
+});
+
+module.exports = router;
+// src/controllers/organizationController.js
+const { organizationService } = require('../services');
+const { getPaginationOptions, getPaginationMetadata } = require('../utils/paginationUtils');
+
+/**
+ * Organization controller responsible for handling organization-related requests
+ */
+class OrganizationController {
+  /**
+   * List organizations with pagination and filtering
+   * @param {Object} req - Express request object
+   * @param {Object} res - Express response object
+   * @param {Function} next - Express next function
+   */
+  async listOrganizations(req, res, next) {
+    try {
+      // Get pagination options from query params
+      const paginationOptions = getPaginationOptions(req.query);
+      
+      // Get filter options
+      const filters = {
+        name: req.query.name,
+        isActive: req.query.isActive,
+        plan: req.query.plan,
+        sort: req.query.sort,
+        order: req.query.order
+      };
+      
+      // Get organizations with count
+      const result = await organizationService.findAndCountAllWithFilters(
+        filters,
+        {
+          limit: paginationOptions.limit,
+          offset: paginationOptions.offset
+        }
+      );
+      
+      // Get pagination metadata
+      const pagination = getPaginationMetadata(paginationOptions, result.count);
+      
+      res.json({
+        status: 'success',
+        data: result.rows,
+        pagination
+      });
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  /**
+   * Get organization by ID
+   * @param {Object} req - Express request object
+   * @param {Object} res - Express response object
+   * @param {Function} next - Express next function
+   */
+  async getOrganizationById(req, res, next) {
+    try {
+      const organization = await organizationService.findById(req.params.organizationId);
+      
+      res.json({
+        status: 'success',
+        data: organization
+      });
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  /**
+   * Get organization by slug
+   * @param {Object} req - Express request object
+   * @param {Object} res - Express response object
+   * @param {Function} next - Express next function
+   */
+  async getOrganizationBySlug(req, res, next) {
+    try {
+      // Organization is already loaded in the tenant middleware
+      res.json({
+        status: 'success',
+        data: req.organization
+      });
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  /**
+   * Create a new organization
+   * @param {Object} req - Express request object
+   * @param {Object} res - Express response object
+   * @param {Function} next - Express next function
+   */
+  async createOrganization(req, res, next) {
+    try {
+      const organization = await organizationService.create(req.body);
+      
+      res.status(201).json({
+        status: 'success',
+        data: organization
+      });
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  /**
+   * Update an organization
+   * @param {Object} req - Express request object
+   * @param {Object} res - Express response object
+   * @param {Function} next - Express next function
+   */
+  async updateOrganization(req, res, next) {
+    try {
+      const organization = await organizationService.update(req.params.organizationId, req.body);
+      
+      res.json({
+        status: 'success',
+        data: organization
+      });
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  /**
+   * Update organization settings
+   * @param {Object} req - Express request object
+   * @param {Object} res - Express response object
+   * @param {Function} next - Express next function
+   */
+  async updateOrganizationSettings(req, res, next) {
+    try {
+      const organization = await organizationService.updateSettings(req.params.organizationId, req.body);
+      
+      res.json({
+        status: 'success',
+        data: organization
+      });
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  /**
+   * Update organization theme settings
+   * @param {Object} req - Express request object
+   * @param {Object} res - Express response object
+   * @param {Function} next - Express next function
+   */
+  async updateOrganizationThemeSettings(req, res, next) {
+    try {
+      const organization = await organizationService.updateThemeSettings(req.params.organizationId, req.body);
+      
+      res.json({
+        status: 'success',
+        data: organization
+      });
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  /**
+   * Delete an organization
+   * @param {Object} req - Express request object
+   * @param {Object} res - Express response object
+   * @param {Function} next - Express next function
+   */
+  async deleteOrganization(req, res, next) {
+    try {
+      await organizationService.delete(req.params.organizationId);
+      
+      res.json({
+        status: 'success',
+        data: null
+      });
+    } catch (error) {
+      next(error);
+    }
+  }
+}
+
+module.exports = new OrganizationController();
+/**
+ * Export all services for easy importing
+ */
+const organizationService = require('./OrganizationService');
+const eventService = require('./EventService');
+const guestService = require('./GuestService');
+const rsvpService = require('./RSVPService');
+
+module.exports = {
+  organizationService,
+  eventService,
+  guestService,
+  rsvpService
+};
+
+// src/services/organizationService.js
+const BaseService = require('./BaseService');
+const { organizationRepository } = require('../repositories');
+const { 
+  createOrganizationSchema, 
+  updateOrganizationSchema, 
+  organizationSettingsSchema, 
+  organizationThemeSettingsSchema 
+} = require('../validation/organizationValidation');
+
+/**
+ * Service for Organization functionality
+ */
+class OrganizationService extends BaseService {
+  constructor() {
+    super(organizationRepository);
+  }
+
+  /**
+   * Create a new organization
+   * @param {Object} data - Organization data
+   * @returns {Promise<Object>} Created organization
+   */
+  async create(data) {
+    const validatedData = this.validate(data, createOrganizationSchema);
+    return this.repository.create(validatedData);
+  }
+
+  /**
+   * Update an organization
+   * @param {string} id - Organization ID
+   * @param {Object} data - Organization data
+   * @returns {Promise<Object>} Updated organization
+   */
+  async update(id, data) {
+    const validatedData = this.validate(data, updateOrganizationSchema);
+    return this.repository.update(id, validatedData);
+  }
+
+  /**
+   * Update organization settings
+   * @param {string} id - Organization ID
+   * @param {Object} settings - Settings to update
+   * @returns {Promise<Object>} Updated organization
+   */
+  async updateSettings(id, settings) {
+    const validatedSettings = this.validate(settings, organizationSettingsSchema);
+    return this.repository.updateSettings(id, validatedSettings);
+  }
+
+  /**
+   * Update organization theme settings
+   * @param {string} id - Organization ID
+   * @param {Object} themeSettings - Theme settings to update
+   * @returns {Promise<Object>} Updated organization
+   */
+  async updateThemeSettings(id, themeSettings) {
+    const validatedThemeSettings = this.validate(themeSettings, organizationThemeSettingsSchema);
+    return this.repository.updateThemeSettings(id, validatedThemeSettings);
+  }
+
+  /**
+   * Find organization by slug
+   * @param {string} slug - Organization slug
+   * @returns {Promise<Object>} Found organization
+   */
+  async findBySlug(slug) {
+    return this.repository.findBySlug(slug);
+  }
+  
+  /**
+   * Find and count organizations with filters (for pagination)
+   * @param {Object} filters - Filters to apply
+   * @param {Object} options - Query options (limit, offset)
+   * @returns {Promise<Object>} Object with rows and count
+   */
+  async findAndCountAllWithFilters(filters = {}, options = {}) {
+    // Clean up filters to remove undefined values
+    Object.keys(filters).forEach(key => {
+      if (filters[key] === undefined || filters[key] === '') {
+        delete filters[key];
+      }
+    });
+    
+    return this.repository.findAndCountAllWithFilters(filters, options);
+  }
+}
+
+module.exports = new OrganizationService();
+// src/services/BaseService.js
+const { NotFoundError } = require('../errors');
+
+/**
+ * Base service class providing common CRUD operations
+ */
+class BaseService {
+  /**
+   * Create a new service with a repository
+   * @param {Object} repository - Repository for data access
+   */
+  constructor(repository) {
+    this.repository = repository;
+  }
+
+  /**
+   * Find all records
+   * @param {Object} options - Query options
+   * @returns {Promise<Array>} Found records
+   */
+  async findAll(options = {}) {
+    return this.repository.findAll(options);
+  }
+
+  /**
+   * Find and count all records (for pagination)
+   * @param {Object} options - Query options
+   * @returns {Promise<Object>} Object with rows and count
+   */
+  async findAndCountAll(options = {}) {
+    return this.repository.findAndCountAll(options);
+  }
+
+  /**
+   * Find a record by ID
+   * @param {string} id - Record ID
+   * @param {Object} options - Query options
+   * @returns {Promise<Object>} Found record
+   * @throws {NotFoundError} If record not found
+   */
+  async findById(id, options = {}) {
+    return this.repository.findById(id, options);
+  }
+
+  /**
+   * Find one record matching criteria
+   * @param {Object} options - Query options
+   * @returns {Promise<Object|null>} Found record or null
+   */
+  async findOne(options = {}) {
+    return this.repository.findOne(options);
+  }
+
+  /**
+   * Create a new record
+   * @param {Object} data - Record data
+   * @param {Object} options - Create options
+   * @returns {Promise<Object>} Created record
+   */
+  async create(data, options = {}) {
+    return this.repository.create(data, options);
+  }
+
+  /**
+   * Update a record
+   * @param {string} id - Record ID
+   * @param {Object} data - Record data
+   * @param {Object} options - Update options
+   * @returns {Promise<Object>} Updated record
+   * @throws {NotFoundError} If record not found
+   */
+  async update(id, data, options = {}) {
+    return this.repository.update(id, data, options);
+  }
+
+  /**
+   * Delete a record
+   * @param {string} id - Record ID
+   * @param {Object} options - Delete options
+   * @returns {Promise<boolean>} True if successful
+   * @throws {NotFoundError} If record not found
+   */
+  async delete(id, options = {}) {
+    return this.repository.delete(id, options);
+  }
+
+  /**
+   * Count records matching criteria
+   * @param {Object} options - Query options
+   * @returns {Promise<number>} Count of records
+   */
+  async count(options = {}) {
+    return this.repository.count(options);
+  }
+}
+
+module.exports = BaseService;
+
+const { models, sequelize } = require('../models');
+const requestContext = require('../utils/RequestContext');
+const { NotFoundError } = require('../errors');
+
+/**
+ * Base repository class with tenant-aware methods
+ * Provides CRUD operations with automatic tenant filtering
+ */
+class BaseRepository {
+  /**
+   * Create a new repository instance
+   * @param {Object} model - The Sequelize model
+   * @param {Object} options - Repository options
+   * @param {boolean} options.tenantRequired - Whether tenant scoping is required (default: true)
+   * @param {string} options.tenantField - Field name for tenant scoping (default: 'organizationId')
+   */
+  constructor(model, options = {}) {
+    this.model = model;
+    this.options = {
+      tenantRequired: true,
+      tenantField: 'organizationId',
+      ...options
+    };
+  }
+
+  /**
+   * Get tenant ID from request context
+   * @returns {string|null} The tenant ID
+   * @throws {Error} If tenant is required but not found
+   */
+  getTenantId() {
+    const organizationId = requestContext.getOrganizationId();
+    
+    if (!organizationId && this.options.tenantRequired) {
+      throw new Error('Tenant ID is required but not found in request context');
+    }
+    
+    return organizationId;
+  }
+
+  /**
+   * Apply tenant scope to query options
+   * @param {Object} options - Query options
+   * @returns {Object} Query options with tenant scope applied
+   */
+  applyTenantScope(options = {}) {
+    const tenantId = this.getTenantId();
+    
+    if (!tenantId) {
+      return options;
+    }
+    
+    return {
+      ...options,
+      where: {
+        ...options.where,
+        [this.options.tenantField]: tenantId
+      }
+    };
+  }
+
+  /**
+   * Find all records with tenant scope
+   * @param {Object} options - Query options
+   * @returns {Promise<Array>} Found records
+   */
+  async findAll(options = {}) {
+    const scopedOptions = this.applyTenantScope(options);
+    return this.model.findAll(scopedOptions);
+  }
+
+  /**
+   * Find one record with tenant scope
+   * @param {Object} options - Query options
+   * @returns {Promise<Object|null>} Found record or null
+   */
+  async findOne(options = {}) {
+    const scopedOptions = this.applyTenantScope(options);
+    return this.model.findOne(scopedOptions);
+  }
+
+  /**
+   * Find a record by ID with tenant scope
+   * @param {string} id - Record ID
+   * @param {Object} options - Query options
+   * @returns {Promise<Object>} Found record
+   * @throws {NotFoundError} If record not found
+   */
+  async findById(id, options = {}) {
+    const scopedOptions = this.applyTenantScope({
+      ...options,
+      where: {
+        ...options.where,
+        id
+      }
+    });
+    
+    const record = await this.model.findOne(scopedOptions);
+    
+    if (!record) {
+      throw new NotFoundError(`${this.model.name} with ID "${id}" not found`);
+    }
+    
+    return record;
+  }
+
+  /**
+   * Create a record with tenant scope
+   * @param {Object} data - Record data
+   * @param {Object} options - Create options
+   * @returns {Promise<Object>} Created record
+   */
+  async create(data, options = {}) {
+    const tenantId = this.getTenantId();
+    
+    if (tenantId) {
+      data[this.options.tenantField] = tenantId;
+    }
+    
+    return this.model.create(data, options);
+  }
+
+  /**
+   * Update a record with tenant scope
+   * @param {string} id - Record ID
+   * @param {Object} data - Record data
+   * @param {Object} options - Update options
+   * @returns {Promise<Object>} Updated record
+   * @throws {NotFoundError} If record not found
+   */
+  async update(id, data, options = {}) {
+    const scopedOptions = this.applyTenantScope({
+      ...options,
+      where: {
+        ...options.where,
+        id
+      }
+    });
+    
+    const [affectedCount] = await this.model.update(data, scopedOptions);
+    
+    if (affectedCount === 0) {
+      throw new NotFoundError(`${this.model.name} with ID "${id}" not found`);
+    }
+    
+    return this.findById(id, options);
+  }
+
+  /**
+   * Delete a record with tenant scope
+   * @param {string} id - Record ID
+   * @param {Object} options - Delete options
+   * @returns {Promise<boolean>} True if successful
+   * @throws {NotFoundError} If record not found
+   */
+  async delete(id, options = {}) {
+    const scopedOptions = this.applyTenantScope({
+      ...options,
+      where: {
+        ...options.where,
+        id
+      }
+    });
+    
+    const affectedCount = await this.model.destroy(scopedOptions);
+    
+    if (affectedCount === 0) {
+      throw new NotFoundError(`${this.model.name} with ID "${id}" not found`);
+    }
+    
+    return true;
+  }
+
+  /**
+   * Count records with tenant scope
+   * @param {Object} options - Query options
+   * @returns {Promise<number>} Count of records
+   */
+  async count(options = {}) {
+    const scopedOptions = this.applyTenantScope(options);
+    return this.model.count(scopedOptions);
+  }
+
+  /**
+   * Execute a function within a transaction
+   * @param {Function} callback - Function to execute (receives transaction object)
+   * @returns {Promise<any>} Result of the callback
+   */
+  async withTransaction(callback) {
+    const transaction = await sequelize.transaction();
+    
+    try {
+      const result = await callback(transaction);
+      await transaction.commit();
+      return result;
+    } catch (error) {
+      await transaction.rollback();
+      throw error;
+    }
+  }
+}
+
+module.exports = BaseRepository;
+
+// src/utils/paginationUtils.js
+
+/**
+ * Default pagination values
+ */
+const DEFAULT_PAGE = 1;
+const DEFAULT_LIMIT = 10;
+const MAX_LIMIT = 100;
+
+/**
+ * Extract pagination options from query parameters
+ * @param {Object} query - Express query object
+ * @returns {Object} Pagination options with page, limit, and offset
+ */
+function getPaginationOptions(query) {
+  // Parse page and limit from query, using defaults if not provided
+  const page = Math.max(1, parseInt(query.page) || DEFAULT_PAGE);
+  const limit = Math.min(MAX_LIMIT, Math.max(1, parseInt(query.limit) || DEFAULT_LIMIT));
+  
+  // Calculate offset for database query
+  const offset = (page - 1) * limit;
+  
+  return {
+    page,
+    limit,
+    offset
+  };
+}
+
+/**
+ * Generate pagination metadata
+ * @param {Object} options - Pagination options from getPaginationOptions()
+ * @param {number} totalItems - Total count of items
+ * @returns {Object} Pagination metadata
+ */
+function getPaginationMetadata(options, totalItems) {
+  const { page, limit } = options;
+  
+  // Calculate total pages
+  const totalPages = Math.ceil(totalItems / limit);
+  
+  // Determine if there are previous/next pages
+  const hasNextPage = page < totalPages;
+  const hasPreviousPage = page > 1;
+  
+  return {
+    page,
+    limit,
+    totalItems,
+    totalPages,
+    hasNextPage,
+    hasPreviousPage
+  };
+}
+
+module.exports = {
+  getPaginationOptions,
+  getPaginationMetadata
+};
+
+// src/validation/organizationValidation.js
+const Joi = require('joi');
+
+// Schema for creating a new organization
+const createOrganizationSchema = Joi.object({
+  name: Joi.string().required().max(100),
+  slug: Joi.string().required().pattern(/^[a-z0-9-]+$/).max(50),
+  email: Joi.string().email().required(),
+  phone: Joi.string().allow(null, ''),
+  website: Joi.string().uri().allow(null, ''),
+  logoUrl: Joi.string().uri().allow(null, ''),
+  isActive: Joi.boolean().default(true),
+  defaultThemeSettings: Joi.object().default({}),
+  settings: Joi.object().default({}),
+  plan: Joi.string().default('free'),
+  planLimits: Joi.object().default({})
+});
+
+// Schema for updating an organization
+const updateOrganizationSchema = Joi.object({
+  name: Joi.string().max(100),
+  email: Joi.string().email(),
+  phone: Joi.string().allow(null, ''),
+  website: Joi.string().uri().allow(null, ''),
+  logoUrl: Joi.string().uri().allow(null, ''),
+  isActive: Joi.boolean()
+});
+
+// Schema for updating organization settings
+const organizationSettingsSchema = Joi.object({
+  emailNotifications: Joi.boolean(),
+  smsNotifications: Joi.boolean(),
+  language: Joi.string(),
+  timeFormat: Joi.string().valid('12h', '24h'),
+  dateFormat: Joi.string(),
+  customDomain: Joi.string(),
+  privacySettings: Joi.object()
+}).min(1);
+
+// Schema for updating organization theme settings
+const organizationThemeSettingsSchema = Joi.object({
+  primaryColor: Joi.string().regex(/^#[0-9A-F]{6}$/i),
+  secondaryColor: Joi.string().regex(/^#[0-9A-F]{6}$/i),
+  accentColor: Joi.string().regex(/^#[0-9A-F]{6}$/i),
+  fontFamily: Joi.string(),
+  headerStyle: Joi.string(),
+  buttonStyle: Joi.string(),
+  customCss: Joi.string()
+}).min(1);
+
+// Schema for filtering organizations
+const organizationFilterSchema = Joi.object({
+  page: Joi.number().integer().min(1),
+  limit: Joi.number().integer().min(1).max(100),
+  name: Joi.string(),
+  isActive: Joi.boolean(),
+  plan: Joi.string(),
+  sort: Joi.string(),
+  order: Joi.string().valid('asc', 'desc')
+});
+
+module.exports = {
+  createOrganizationSchema,
+  updateOrganizationSchema,
+  organizationSettingsSchema,
+  organizationThemeSettingsSchema,
+  organizationFilterSchema
+};
+
+// src/middleware/validationMiddleware.js
+const { ValidationError } = require('../errors');
+
+/**
+ * Middleware factory for request validation using Joi schemas
+ * @param {Object} schema - Joi schema for validation
+ * @param {string} source - Request property to validate ('body', 'query', 'params')
+ * @returns {Function} Express middleware function
+ */
+function validate(schema, source = 'body') {
+  return (req, res, next) => {
+    if (!schema) {
+      return next();
+    }
+
+    const data = req[source];
+    const { error, value } = schema.validate(data, {
+      abortEarly: false,
+      stripUnknown: true,
+      allowUnknown: true
+    });
+
+    if (error) {
+      // Format validation errors
+      const details = error.details.map(detail => ({
+        field: detail.path.join('.'),
+        message: detail.message
+      }));
+
+      return next(new ValidationError('Validation error', details));
+    }
+
+    // Replace the request data with the validated data
+    req[source] = value;
+    return next();
+  };
+}
+
+module.exports = validate;

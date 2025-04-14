@@ -1,14 +1,5 @@
-/**
- * EventImage model
- * Represents images associated with an event (cover images, gallery, etc.)
- */
-const { DataTypes, Model } = require('sequelize');
-const { sequelize } = require('../config/database');
-
-class EventImage extends Model {}
-
-EventImage.init(
-  {
+module.exports = (sequelize, DataTypes) => {
+  const EventImage = sequelize.define('EventImage', {
     id: {
       type: DataTypes.UUID,
       defaultValue: DataTypes.UUIDV4,
@@ -76,10 +67,7 @@ EventImage.init(
       allowNull: true,
       field: 'deleted_at',
     },
-  },
-  {
-    sequelize,
-    modelName: 'EventImage',
+  }, {
     tableName: 'event_images',
     timestamps: true,
     paranoid: true,
@@ -91,7 +79,50 @@ EventImage.init(
         fields: ['type', 'order'],
       },
     ],
-  },
-);
+  });
 
-module.exports = EventImage;
+  // Define associations
+  EventImage.associate = function(models) {
+    // Belongs to an event
+    EventImage.belongsTo(models.Event, {
+      foreignKey: 'eventId',
+    });
+  };
+
+  // Instance methods
+  EventImage.prototype.getImageDimensions = function() {
+    return {
+      width: this.width,
+      height: this.height,
+      aspectRatio: this.width && this.height ? this.width / this.height : null
+    };
+  };
+
+  EventImage.prototype.getAspectRatio = function() {
+    if (!this.width || !this.height) return null;
+    return this.width / this.height;
+  };
+
+  // Class methods
+  EventImage.findCoverImage = function(eventId) {
+    return this.findOne({
+      where: {
+        eventId: eventId,
+        type: 'cover'
+      },
+      order: [['order', 'ASC']]
+    });
+  };
+
+  EventImage.findGalleryImages = function(eventId) {
+    return this.findAll({
+      where: {
+        eventId: eventId,
+        type: 'gallery'
+      },
+      order: [['order', 'ASC']]
+    });
+  };
+
+  return EventImage;
+};

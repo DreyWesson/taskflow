@@ -1,15 +1,11 @@
+
 /**
  * EventSection model
  * Represents different information sections for an event
  * (accommodations, registry, transportation, attractions, FAQ, etc.)
  */
-const { DataTypes, Model } = require('sequelize');
-const { sequelize } = require('../config/database');
-
-class EventSection extends Model {}
-
-EventSection.init(
-  {
+module.exports = (sequelize, DataTypes) => {
+  const EventSection = sequelize.define('EventSection', {
     id: {
       type: DataTypes.UUID,
       defaultValue: DataTypes.UUIDV4,
@@ -80,10 +76,7 @@ EventSection.init(
       allowNull: true,
       field: 'deleted_at',
     },
-  },
-  {
-    sequelize,
-    modelName: 'EventSection',
+  }, {
     tableName: 'event_sections',
     timestamps: true,
     paranoid: true,
@@ -101,7 +94,57 @@ EventSection.init(
         fields: ['is_enabled'],
       },
     ],
-  },
-);
+  });
 
-module.exports = EventSection;
+  // Define associations
+  EventSection.associate = function(models) {
+    // Belongs to an event
+    EventSection.belongsTo(models.Event, {
+      foreignKey: 'eventId',
+    });
+  };
+
+  // Add instance methods if needed
+  EventSection.prototype.getFormattedContent = function() {
+    // Example instance method to format content based on section type
+    switch(this.type) {
+      case 'faq':
+        return Array.isArray(this.content.questions) 
+          ? this.content.questions.map(q => ({
+              question: q.question,
+              answer: q.answer
+            }))
+          : [];
+      case 'accommodations':
+        return {
+          hotels: this.content.hotels || [],
+          additionalInfo: this.content.additionalInfo
+        };
+      default:
+        return this.content;
+    }
+  };
+
+  // Add class methods if needed
+  EventSection.findByEventAndType = function(eventId, type) {
+    return this.findOne({
+      where: {
+        eventId: eventId,
+        type: type,
+        isEnabled: true
+      }
+    });
+  };
+
+  EventSection.findOrderedSectionsByEvent = function(eventId) {
+    return this.findAll({
+      where: {
+        eventId: eventId,
+        isEnabled: true
+      },
+      order: [['order', 'ASC']]
+    });
+  };
+
+  return EventSection;
+};

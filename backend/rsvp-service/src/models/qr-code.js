@@ -2,13 +2,8 @@
  * QRCode model
  * Represents QR code metadata with reference to external QR service
  */
-const { DataTypes, Model } = require('sequelize');
-const { sequelize } = require('../config/database');
-
-class QRCode extends Model {}
-
-QRCode.init(
-  {
+module.exports = (sequelize, DataTypes) => {
+  const QRCode = sequelize.define('QRCode', {
     id: {
       type: DataTypes.UUID,
       defaultValue: DataTypes.UUIDV4,
@@ -138,10 +133,7 @@ QRCode.init(
       allowNull: true,
       field: 'deleted_at',
     },
-  },
-  {
-    sequelize,
-    modelName: 'QRCode',
+  }, {
     tableName: 'qr_codes',
     timestamps: true,
     paranoid: true,
@@ -172,7 +164,95 @@ QRCode.init(
         fields: ['public_code'],
       },
     ],
-  },
-);
+  });
 
-module.exports = QRCode;
+  // Define associations
+  QRCode.associate = function(models) {
+    // Belongs to an organization
+    QRCode.belongsTo(models.Organization, {
+      foreignKey: 'organizationId',
+    });
+    
+    // Belongs to an event (optional)
+    QRCode.belongsTo(models.Event, {
+      foreignKey: 'eventId',
+    });
+    
+    // Belongs to a schedule item (optional)
+    QRCode.belongsTo(models.ScheduleItem, {
+      foreignKey: 'scheduleItemId',
+    });
+    
+    // Belongs to a guest (optional)
+    QRCode.belongsTo(models.Guest, {
+      foreignKey: 'guestId',
+    });
+    
+    // Has many check-ins
+    QRCode.hasMany(models.CheckIn, {
+      foreignKey: {
+        name: 'qrCodeId',
+        allowNull: true,
+      },
+      onDelete: 'SET NULL',
+    });
+  };
+
+  // Instance methods
+  QRCode.prototype.isExpired = function() {
+    if (!this.expiresAt) return false;
+    return new Date() > new Date(this.expiresAt);
+  };
+
+  QRCode.prototype.isActive = function() {
+    return this.status === 'active' && !this.isExpired();
+  };
+
+  QRCode.prototype.recordScan = function(scanData) {
+    this.lastScan = {
+      ...scanData,
+      timestamp: new Date()
+    };
+    this.scanCount += 1;
+    return this.save();
+  };
+
+  // Class methods
+  QRCode.findActiveByPublicCode = function(publicCode) {
+    return this.findOne({
+      where: {
+        publicCode: publicCode,
+        status: 'active',
+        expiresAt: {
+          [sequelize.Op.or]: [
+            null,
+            { [sequelize.Op.gt]: new Date() }
+          ]
+        }
+      }
+    });
+  };
+
+  QRCode.findGuestQRCodes = function(guestId) {
+    return this.findAll({
+      where: {
+        guestId: guestId,
+        status: 'active'
+      }
+    });
+  };
+
+  QRCode.revokeAllForEvent = function(eventId) {
+    return this.update(
+      { status: 'revoked' },
+      { 
+        where: { 
+          eventId: eventId,
+          status: 'active'
+        } 
+      }
+    );
+  };
+
+  return QRCode;
+};

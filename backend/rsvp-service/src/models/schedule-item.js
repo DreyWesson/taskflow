@@ -2,13 +2,8 @@
  * ScheduleItem model
  * Represents individual scheduled events/activities within the main event
  */
-const { DataTypes, Model } = require('sequelize');
-const { sequelize } = require('../config/database');
-
-class ScheduleItem extends Model {}
-
-ScheduleItem.init(
-  {
+module.exports = (sequelize, DataTypes) => {
+  const ScheduleItem = sequelize.define('ScheduleItem', {
     id: {
       type: DataTypes.UUID,
       defaultValue: DataTypes.UUIDV4,
@@ -101,10 +96,7 @@ ScheduleItem.init(
       allowNull: true,
       field: 'deleted_at',
     },
-  },
-  {
-    sequelize,
-    modelName: 'ScheduleItem',
+  }, {
     tableName: 'schedule_items',
     timestamps: true,
     paranoid: true,
@@ -119,7 +111,161 @@ ScheduleItem.init(
         fields: ['event_id', 'order'],
       },
     ],
-  },
-);
+  });
 
-module.exports = ScheduleItem;
+  // Define associations
+  ScheduleItem.associate = function(models) {
+    // Belongs to an event
+    ScheduleItem.belongsTo(models.Event, {
+      foreignKey: 'eventId',
+    });
+
+    // Has many Attire items
+    ScheduleItem.hasMany(models.Attire, {
+      foreignKey: {
+        name: 'scheduleItemId',
+        allowNull: true,
+      },
+      onDelete: 'CASCADE',
+    });
+
+    // Has many QR codes
+    ScheduleItem.hasMany(models.QRCode, {
+      foreignKey: {
+        name: 'scheduleItemId',
+        allowNull: true,
+      },
+      onDelete: 'CASCADE',
+    });
+
+    // Has many check-ins
+    ScheduleItem.hasMany(models.CheckIn, {
+      foreignKey: {
+        name: 'scheduleItemId',
+        allowNull: true,
+      },
+      onDelete: 'CASCADE',
+    });
+  };
+
+  // Instance methods
+  ScheduleItem.prototype.formatTimeRange = function() {
+    if (!this.startTime) return null;
+    
+    if (this.endTime) {
+      return `${this.startTime} - ${this.endTime}`;
+    }
+    
+    return this.startTime;
+  };
+
+  ScheduleItem.prototype.getFullAddress = function() {
+    if (!this.locationName && !this.locationAddress) return null;
+    
+    if (this.locationName && this.locationAddress) {
+      return `${this.locationName}, ${this.locationAddress}`;
+    }
+    
+    return this.locationName || this.locationAddress;
+  };
+
+  ScheduleItem.prototype.getMapUrl = function() {
+    if (this.locationCoordinates && this.locationCoordinates.latitude && this.locationCoordinates.longitude) {
+      return `https://maps.google.com/?q=${this.locationCoordinates.latitude},${this.locationCoordinates.longitude}`;
+    }
+    
+    if (this.locationAddress) {
+      return `https://maps.google.com/?q=${encodeURIComponent(this.locationAddress)}`;
+    }
+    
+    return null;
+  };
+
+  ScheduleItem.prototype.getDuration = function() {
+    if (!this.startTime || !this.endTime) return null;
+    
+    // Parse times assuming HH:MM format
+    const [startHour, startMinute] = this.startTime.split(':').map(Number);
+    const [endHour, endMinute] = this.endTime.split(':').map(Number);
+    
+    // Calculate total minutes
+    const startTotalMinutes = startHour * 60 + startMinute;
+    const endTotalMinutes = endHour * 60 + endMinute;
+    let durationMinutes = endTotalMinutes - startTotalMinutes;
+    
+    // Handle case where end time is on the next day
+    if (durationMinutes < 0) {
+      durationMinutes += 24 * 60;
+    }
+    
+    const hours = Math.floor(durationMinutes / 60);
+    const minutes = durationMinutes % 60;
+    
+    if (hours === 0) {
+      return `${minutes} minutes`;
+    } else if (minutes === 0) {
+      return `${hours} hour${hours > 1 ? 's' : ''}`;
+    } else {
+      return `${hours} hour${hours > 1 ? 's' : ''} ${minutes} minute${minutes > 1 ? 's' : ''}`;
+    }
+  };
+
+  // Class methods
+  ScheduleItem.findByEventOrdered = function(eventId) {
+    return this.findAll({
+      where: { eventId: eventId },
+      order: [
+        ['date', 'ASC'],
+        ['startTime', 'ASC'],
+        ['order', 'ASC']
+      ]
+    });
+  };
+
+  ScheduleItem.findUpcoming = function(eventId) {
+    const now = new Date();
+    
+    return this.findAll({
+      where: {
+        eventId: eventId,
+        date: {
+          [sequelize.Op.gte]: now
+        }
+      },
+      order: [
+        ['date', 'ASC'],
+        ['startTime', 'ASC']
+      ],
+      limit: 5
+    });
+  };
+
+  ScheduleItem.getEventScheduleByDay = function(eventId) {
+    return this.findAll({
+      where: { eventId: eventId },
+      order: [
+        ['date', 'ASC'],
+        ['startTime', 'ASC'],
+        ['order', 'ASC']
+      ]
+    }).then(items => {
+      // Group schedule items by date
+      const scheduleByDay = {};
+      
+      items.forEach(item => {
+        // Format date as string for grouping (YYYY-MM-DD)
+        const dateStr = item.date ? new Date(item.date).toISOString().split('T')[0] : 'No Date';
+        
+        if (!scheduleByDay[dateStr]) {
+          scheduleByDay[dateStr] = [];
+        }
+        
+        scheduleByDay[dateStr].push(item);
+      });
+      
+      return scheduleByDay;
+    });
+  };
+
+  return ScheduleItem;
+};

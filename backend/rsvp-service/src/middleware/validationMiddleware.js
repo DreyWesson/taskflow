@@ -1,36 +1,3 @@
-// // src/middleware/validationMiddleware.js
-// const { ValidationError } = require('../errors');
-
-// /**
-//  * Creates middleware to validate request data against a Joi schema
-//  * @param {Object} schema - Joi schema for validation
-//  * @param {string} property - Request property to validate (body, params, query)
-//  * @returns {Function} Express middleware function
-//  */
-// function validate(schema, property = 'body') {
-//   return (req, res, next) => {
-//     const { error, value } = schema.validate(req[property], {
-//       abortEarly: false,
-//       stripUnknown: true,
-//     });
-
-//     if (error) {
-//       const errors = error.details.map(detail => ({
-//         field: detail.path.join('.'),
-//         message: detail.message,
-//       }));
-      
-//       return next(new ValidationError('Validation failed', errors));
-//     }
-
-//     // Replace request data with validated data
-//     req[property] = value;
-//     return next();
-//   };
-// }
-
-// module.exports = validate;
-
 // src/middleware/validationMiddleware.js
 const { ValidationError } = require('../errors');
 

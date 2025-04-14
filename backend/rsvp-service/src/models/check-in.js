@@ -2,13 +2,8 @@
  * CheckIn model
  * Represents attendance tracking for guests at events and schedule items
  */
-const { DataTypes, Model } = require('sequelize');
-const { sequelize } = require('../config/database');
-
-class CheckIn extends Model {}
-
-CheckIn.init(
-  {
+module.exports = (sequelize, DataTypes) => {
+  const CheckIn = sequelize.define('CheckIn', {
     id: {
       type: DataTypes.UUID,
       defaultValue: DataTypes.UUIDV4,
@@ -115,10 +110,7 @@ CheckIn.init(
       allowNull: false,
       field: 'updated_at',
     },
-  },
-  {
-    sequelize,
-    modelName: 'CheckIn',
+  }, {
     tableName: 'check_ins',
     timestamps: true,
     paranoid: false, // No soft deletion for check-in records
@@ -148,7 +140,50 @@ CheckIn.init(
         fields: ['check_in_method'],
       },
     ],
-  },
-);
+  });
 
-module.exports = CheckIn;
+  // Define associations
+  CheckIn.associate = function(models) {
+    // Belongs to a guest
+    CheckIn.belongsTo(models.Guest, {
+      foreignKey: 'guestId',
+    });
+
+    // Belongs to an event
+    CheckIn.belongsTo(models.Event, {
+      foreignKey: 'eventId',
+    });
+
+    // Belongs to a schedule item (optional)
+    CheckIn.belongsTo(models.ScheduleItem, {
+      foreignKey: 'scheduleItemId',
+    });
+
+    // Belongs to a QR code (optional)
+    CheckIn.belongsTo(models.QRCode, {
+      foreignKey: 'qrCodeId',
+    });
+  };
+
+  // Add any instance methods
+  CheckIn.prototype.isRecentCheckIn = function() {
+    const twentyFourHoursAgo = new Date(Date.now() - 24 * 60 * 60 * 1000);
+    return new Date(this.checkInTime) > twentyFourHoursAgo;
+  };
+
+  // Add any class methods
+  CheckIn.findRecentCheckInsForEvent = function(eventId) {
+    const twentyFourHoursAgo = new Date(Date.now() - 24 * 60 * 60 * 1000);
+    return this.findAll({
+      where: {
+        eventId: eventId,
+        checkInTime: {
+          [sequelize.Op.gte]: twentyFourHoursAgo
+        }
+      },
+      order: [['checkInTime', 'DESC']]
+    });
+  };
+
+  return CheckIn;
+};

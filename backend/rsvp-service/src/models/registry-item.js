@@ -2,13 +2,8 @@
  * RegistryItem model
  * Represents gift registry items and monetary contributions
  */
-const { DataTypes, Model } = require('sequelize');
-const { sequelize } = require('../config/database');
-
-class RegistryItem extends Model {}
-
-RegistryItem.init(
-  {
+module.exports = (sequelize, DataTypes) => {
+  const RegistryItem = sequelize.define('RegistryItem', {
     id: {
       type: DataTypes.UUID,
       defaultValue: DataTypes.UUIDV4,
@@ -143,10 +138,7 @@ RegistryItem.init(
       allowNull: true,
       field: 'deleted_at',
     },
-  },
-  {
-    sequelize,
-    modelName: 'RegistryItem',
+  }, {
     tableName: 'registry_items',
     timestamps: true,
     paranoid: true,
@@ -167,7 +159,109 @@ RegistryItem.init(
         fields: ['is_visible'],
       },
     ],
-  },
-);
+  });
 
-module.exports = RegistryItem;
+  // Define associations
+  RegistryItem.associate = function(models) {
+    // Belongs to an event
+    RegistryItem.belongsTo(models.Event, {
+      foreignKey: 'eventId',
+    });
+  };
+
+  // Instance methods
+  RegistryItem.prototype.isAvailable = function() {
+    return this.status === 'available' || 
+           (this.status === 'partially_fulfilled' && this.quantityFulfilled < this.quantity);
+  };
+
+  RegistryItem.prototype.calculateFulfillmentPercentage = function() {
+    if (this.type === 'gift' && this.quantity > 0) {
+      return (this.quantityFulfilled / this.quantity) * 100;
+    } else if (this.type === 'monetary' && this.targetAmount > 0) {
+      return (this.currentAmount / this.targetAmount) * 100;
+    }
+    return 0;
+  };
+
+  RegistryItem.prototype.addContribution = function(contributionData) {
+    const contributions = this.contributions || [];
+    const newContribution = {
+      ...contributionData,
+      timestamp: new Date(),
+      id: require('crypto').randomUUID()
+    };
+    
+    contributions.push(newContribution);
+    
+    // Update fulfilled quantities or amounts
+    if (this.type === 'gift' && contributionData.quantity) {
+      this.quantityFulfilled = (this.quantityFulfilled || 0) + contributionData.quantity;
+      
+      // Update status based on fulfillment
+      if (this.quantityFulfilled >= this.quantity) {
+        this.status = 'fulfilled';
+      } else if (this.quantityFulfilled > 0) {
+        this.status = 'partially_fulfilled';
+      }
+    } else if (this.type === 'monetary' && contributionData.amount) {
+      this.currentAmount = (this.currentAmount || 0) + parseFloat(contributionData.amount);
+      
+      // Update status based on fulfillment
+      if (this.targetAmount && this.currentAmount >= this.targetAmount) {
+        this.status = 'fulfilled';
+      } else if (this.currentAmount > 0) {
+        this.status = 'partially_fulfilled';
+      }
+    }
+    
+    return this.update({ 
+      contributions: contributions,
+      quantityFulfilled: this.quantityFulfilled,
+      currentAmount: this.currentAmount,
+      status: this.status
+    });
+  };
+
+  // Class methods
+  RegistryItem.findByCategory = function(eventId, category) {
+    return this.findAll({
+      where: {
+        eventId: eventId,
+        category: category,
+        isVisible: true
+      },
+      order: [
+        ['priority', 'ASC'],
+        ['name', 'ASC']
+      ]
+    });
+  };
+
+  RegistryItem.findUnfulfilledItems = function(eventId) {
+    return this.findAll({
+      where: {
+        eventId: eventId,
+        status: ['available', 'partially_fulfilled'],
+        isVisible: true
+      }
+    });
+  };
+
+  RegistryItem.getRegistryStatistics = function(eventId) {
+    return this.findAll({
+      where: {
+        eventId: eventId
+      },
+      attributes: [
+        'type',
+        [sequelize.fn('COUNT', sequelize.col('id')), 'count'],
+        [sequelize.fn('SUM', sequelize.col('current_amount')), 'totalContributed'],
+        [sequelize.fn('SUM', sequelize.col('target_amount')), 'totalTargeted']
+      ],
+      group: ['type']
+    });
+  };
+
+  return RegistryItem;
+};

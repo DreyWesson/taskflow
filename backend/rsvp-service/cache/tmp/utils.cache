@@ -1,0 +1,149 @@
+const logger = require('./logger');
+
+module.exports = {
+  logger,
+};
+
+const winston = require('winston');
+
+// Define log format
+const logFormat = winston.format.combine(
+  winston.format.timestamp(),
+  winston.format.errors({ stack: true }),
+  winston.format.json()
+);
+
+// Create logger instance
+const logger = winston.createLogger({
+  level: process.env.LOG_LEVEL || 'info',
+  format: logFormat,
+  defaultMeta: { service: 'rsvp-service' },
+  transports: [
+    // Console transport for all environments
+    new winston.transports.Console({
+      format: winston.format.combine(
+        winston.format.colorize(),
+        winston.format.simple()
+      )
+    })
+  ]
+});
+
+// Add file transports in production
+if (process.env.NODE_ENV === 'production') {
+  logger.add(
+    new winston.transports.File({ 
+      filename: 'logs/error.log', 
+      level: 'error',
+      maxsize: 5242880, // 5MB
+      maxFiles: 5
+    })
+  );
+  
+  logger.add(
+    new winston.transports.File({ 
+      filename: 'logs/combined.log',
+      maxsize: 5242880, // 5MB
+      maxFiles: 5
+    })
+  );
+}
+
+module.exports = logger;
+// src/utils/paginationUtils.js
+const DEFAULT_PAGE = 1;
+const DEFAULT_LIMIT = 10;
+const MAX_LIMIT = 100;
+function getPaginationOptions(query) {
+  const page = Math.max(1, parseInt(query.page) || DEFAULT_PAGE);
+  const limit = Math.min(MAX_LIMIT, Math.max(1, parseInt(query.limit) || DEFAULT_LIMIT));
+  const offset = (page - 1) * limit;
+  return {
+    page,
+    limit,
+    offset
+  };
+}
+function getPaginationMetadata(options, totalItems) {
+  const { page, limit } = options;
+  const totalPages = Math.ceil(totalItems / limit);
+  const hasNextPage = page < totalPages;
+  const hasPreviousPage = page > 1;
+  return {
+    page,
+    limit,
+    totalItems,
+    totalPages,
+    hasNextPage,
+    hasPreviousPage
+  };
+}
+module.exports = {
+  getPaginationOptions,
+  getPaginationMetadata
+};
+const { AsyncLocalStorage } = require('async_hooks');
+class RequestContext {
+  constructor() {
+    this.asyncLocalStorage = new AsyncLocalStorage();
+  }
+  middleware(req, res, next) {
+    const store = new Map();
+    this.asyncLocalStorage.run(store, () => {
+      next();
+    });
+  }
+  set(key, value) {
+    const store = this.asyncLocalStorage.getStore();
+    if (!store) {
+      throw new Error('RequestContext.set called outside of a request context');
+    }
+    store.set(key, value);
+  }
+  get(key) {
+    const store = this.asyncLocalStorage.getStore();
+    if (!store) {
+      throw new Error('RequestContext.get called outside of a request context');
+    }
+    return store.get(key);
+  }
+  has(key) {
+    const store = this.asyncLocalStorage.getStore();
+    if (!store) {
+      throw new Error('RequestContext.has called outside of a request context');
+    }
+    return store.has(key);
+  }
+  setOrganization(organization) {
+    this.set('organization', organization);
+    this.set('organizationId', organization.id);
+  }
+  getOrganization() {
+    return this.get('organization');
+  }
+  getOrganizationId() {
+    return this.get('organizationId');
+  }
+  setEvent(event) {
+    this.set('event', event);
+    this.set('eventId', event.id);
+  }
+  getEvent() {
+    return this.get('event');
+  }
+  getEventId() {
+    return this.get('eventId');
+  }
+  setUser(user) {
+    this.set('user', user);
+    this.set('userId', user.id);
+  }
+  getUser() {
+    return this.get('user');
+  }
+  getUserId() {
+    return this.get('userId');
+  }
+}
+const requestContext = new RequestContext();
+module.exports = requestContext;

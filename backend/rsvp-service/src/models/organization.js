@@ -2,13 +2,8 @@
  * Enhanced Organization model (tenant)
  * Represents an organization that owns events, with additional settings
  */
-const { DataTypes, Model } = require('sequelize');
-const { sequelize } = require('../config/database');
-
-class Organization extends Model {}
-
-Organization.init(
-  {
+module.exports = (sequelize, DataTypes) => {
+  const Organization = sequelize.define('Organization', {
     id: {
       type: DataTypes.UUID,
       defaultValue: DataTypes.UUIDV4,
@@ -145,10 +140,7 @@ Organization.init(
       allowNull: true,
       field: 'deleted_at',
     },
-  },
-  {
-    sequelize,
-    modelName: 'Organization',
+  }, {
     tableName: 'organizations',
     timestamps: true,
     paranoid: true, // Enable soft deletion
@@ -170,7 +162,103 @@ Organization.init(
         fields: ['subscription_status'],
       },
     ],
-  },
-);
+  });
 
-module.exports = Organization;
+  // Define associations
+  Organization.associate = function(models) {
+    // Has many events
+    Organization.hasMany(models.Event, {
+      foreignKey: {
+        name: 'organizationId',
+        allowNull: false,
+      },
+      onDelete: 'CASCADE',
+    });
+
+    // Has many users
+    Organization.hasMany(models.User, {
+      foreignKey: {
+        name: 'organizationId',
+        allowNull: false,
+      },
+      onDelete: 'CASCADE',
+    });
+
+    // Has many staff preferences
+    Organization.hasMany(models.StaffPreference, {
+      foreignKey: {
+        name: 'organizationId',
+        allowNull: false,
+      },
+      onDelete: 'CASCADE',
+    });
+
+    // Has many QR codes
+    Organization.hasMany(models.QRCode, {
+      foreignKey: {
+        name: 'organizationId',
+        allowNull: false,
+      },
+      onDelete: 'CASCADE',
+    });
+  };
+
+  // Instance methods
+  Organization.prototype.isSubscriptionActive = function() {
+    return this.subscriptionStatus === 'active' || this.subscriptionStatus === 'trialing';
+  };
+
+  Organization.prototype.getCurrentEventCount = function() {
+    return models.Event.count({
+      where: {
+        organizationId: this.id,
+        deletedAt: null
+      }
+    });
+  };
+
+  Organization.prototype.hasReachedEventLimit = function() {
+    return this.getCurrentEventCount().then(count => {
+      return count >= this.planLimits.maxEvents;
+    });
+  };
+
+  Organization.prototype.getActiveDomain = function() {
+    return this.slug ? `${this.slug}.yourdomain.com` : null;
+  };
+
+  Organization.prototype.getSetting = function(path) {
+    if (!path || !this.settings) return null;
+    
+    const parts = path.split('.');
+    let current = this.settings;
+    
+    for (const part of parts) {
+      if (current[part] === undefined) return null;
+      current = current[part];
+    }
+    
+    return current;
+  };
+
+  // Class methods
+  Organization.findBySlug = function(slug) {
+    return this.findOne({
+      where: { 
+        slug: slug,
+        isActive: true
+      }
+    });
+  };
+
+  Organization.findActiveOrganizations = function() {
+    return this.findAll({
+      where: { 
+        isActive: true,
+        subscriptionStatus: ['active', 'trialing']
+      }
+    });
+  };
+
+  return Organization;
+};

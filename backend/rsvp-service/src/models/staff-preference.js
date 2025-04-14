@@ -2,13 +2,8 @@
  * StaffPreference model
  * Represents individual staff UI preferences and settings
  */
-const { DataTypes, Model } = require('sequelize');
-const { sequelize } = require('../config/database');
-
-class StaffPreference extends Model {}
-
-StaffPreference.init(
-  {
+module.exports = (sequelize, DataTypes) => {
+  const StaffPreference = sequelize.define('StaffPreference', {
     id: {
       type: DataTypes.UUID,
       defaultValue: DataTypes.UUIDV4,
@@ -80,7 +75,7 @@ StaffPreference.init(
       allowNull: true,
       defaultValue: 'en',
     },
-    // Time format preference 
+    // Time format preference
     timeFormat: {
       type: DataTypes.ENUM('12h', '24h'),
       allowNull: false,
@@ -113,10 +108,7 @@ StaffPreference.init(
       allowNull: false,
       field: 'updated_at',
     },
-  },
-  {
-    sequelize,
-    modelName: 'StaffPreference',
+  }, {
     tableName: 'staff_preferences',
     timestamps: true,
     indexes: [
@@ -128,7 +120,120 @@ StaffPreference.init(
         fields: ['organization_id'],
       },
     ],
-  },
-);
+  });
 
-module.exports = StaffPreference;
+  // Define associations
+  StaffPreference.associate = function(models) {
+    // Belongs to a user
+    StaffPreference.belongsTo(models.User, {
+      foreignKey: 'userId',
+    });
+    
+    // Belongs to an organization
+    StaffPreference.belongsTo(models.Organization, {
+      foreignKey: 'organizationId',
+    });
+  };
+
+  // Instance methods
+  StaffPreference.prototype.getFormattedDateTime = function(date) {
+    if (!date) return null;
+    
+    const dateObj = new Date(date);
+    
+    try {
+      // Simple implementation - in a real app, use a library like date-fns or moment
+      let formattedDate;
+      switch (this.dateFormat) {
+        case 'DD/MM/YYYY':
+          formattedDate = `${dateObj.getDate().toString().padStart(2, '0')}/${(dateObj.getMonth() + 1).toString().padStart(2, '0')}/${dateObj.getFullYear()}`;
+          break;
+        case 'YYYY-MM-DD':
+          formattedDate = `${dateObj.getFullYear()}-${(dateObj.getMonth() + 1).toString().padStart(2, '0')}-${dateObj.getDate().toString().padStart(2, '0')}`;
+          break;
+        default: // MM/DD/YYYY
+          formattedDate = `${(dateObj.getMonth() + 1).toString().padStart(2, '0')}/${dateObj.getDate().toString().padStart(2, '0')}/${dateObj.getFullYear()}`;
+      }
+      
+      // Format time according to preference
+      let formattedTime;
+      const hours = dateObj.getHours();
+      const minutes = dateObj.getMinutes().toString().padStart(2, '0');
+      
+      if (this.timeFormat === '24h') {
+        formattedTime = `${hours.toString().padStart(2, '0')}:${minutes}`;
+      } else {
+        const period = hours >= 12 ? 'PM' : 'AM';
+        const hours12 = hours % 12 || 12;
+        formattedTime = `${hours12}:${minutes} ${period}`;
+      }
+      
+      return `${formattedDate} ${formattedTime}`;
+    } catch (error) {
+      return date.toString();
+    }
+  };
+
+  StaffPreference.prototype.updateNotificationChannel = function(channel, enabled) {
+    if (!this.notifications) {
+      this.notifications = {
+        email: false,
+        inApp: false,
+        push: false,
+        sms: false,
+      };
+    }
+    
+    this.notifications[channel] = enabled;
+    return this.save();
+  };
+
+  StaffPreference.prototype.setDashboardWidget = function(widgetId, config) {
+    if (!this.dashboardLayout) {
+      this.dashboardLayout = { widgets: {} };
+    }
+    
+    if (!this.dashboardLayout.widgets) {
+      this.dashboardLayout.widgets = {};
+    }
+    
+    this.dashboardLayout.widgets[widgetId] = {
+      ...this.dashboardLayout.widgets[widgetId],
+      ...config
+    };
+    
+    return this.save();
+  };
+
+  // Class methods
+  StaffPreference.findOrCreateDefault = function(userId, organizationId) {
+    return this.findOne({
+      where: { userId: userId }
+    }).then(preference => {
+      if (preference) return preference;
+      
+      return this.create({
+        userId: userId,
+        organizationId: organizationId,
+        // Default values are already set in the model definition
+      });
+    });
+  };
+
+  StaffPreference.applyOrganizationDefaults = function(organizationId, defaultSettings) {
+    return this.update(
+      defaultSettings,
+      {
+        where: {
+          organizationId: organizationId,
+          // Only apply to preferences that haven't been customized
+          updatedAt: {
+            [sequelize.Op.eq]: sequelize.col('createdAt')
+          }
+        }
+      }
+    );
+  };
+
+  return StaffPreference;
+};

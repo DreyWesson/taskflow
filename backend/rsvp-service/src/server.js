@@ -2,7 +2,8 @@
  * Server entry point
  */
 const app = require('./app');
-const { environment, database } = require('./config');
+const environment = require('./config/environment');
+const db = require('./models');
 const logger = require('./utils/logger');
 
 /**
@@ -12,15 +13,15 @@ async function startServer() {
   try {
     // Validate environment variables
     environment.validateEnvironment();
-    
+
     // Test database connection
-    await database.testConnection();
-    
+    await db.testConnection();
+
     // Start server
     const server = app.listen(environment.PORT, () => {
       logger.info(`Server started on port ${environment.PORT} in ${environment.NODE_ENV} mode`);
     });
-    
+
     // Handle graceful shutdown
     setupGracefulShutdown(server);
     
@@ -41,7 +42,7 @@ function setupGracefulShutdown(server) {
     logger.info('SIGTERM received, shutting down gracefully');
     gracefulShutdown(server);
   });
-  
+
   // Handle SIGINT (e.g., Ctrl+C)
   process.on('SIGINT', () => {
     logger.info('SIGINT received, shutting down gracefully');
@@ -63,7 +64,7 @@ function gracefulShutdown(server) {
     logger.info('Server closed, closing database connections');
     
     // Close database connections
-    database.sequelize.close()
+    db.sequelize.close()
       .then(() => {
         logger.info('Database connections closed, exiting process');
         process.exit(0);

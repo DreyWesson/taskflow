@@ -2,13 +2,8 @@
  * Attire model
  * Represents dress code options for events (including Aso-ebi for Nigerian weddings)
  */
-const { DataTypes, Model } = require('sequelize');
-const { sequelize } = require('../config/database');
-
-class Attire extends Model {}
-
-Attire.init(
-  {
+module.exports = (sequelize, DataTypes) => {
+  const Attire = sequelize.define('Attire', {
     id: {
       type: DataTypes.UUID,
       defaultValue: DataTypes.UUIDV4,
@@ -110,10 +105,7 @@ Attire.init(
       allowNull: true,
       field: 'deleted_at',
     },
-  },
-  {
-    sequelize,
-    modelName: 'Attire',
+  }, {
     tableName: 'attires',
     timestamps: true,
     paranoid: true,
@@ -131,7 +123,36 @@ Attire.init(
         fields: ['order_deadline'],
       },
     ],
-  },
-);
+  });
 
-module.exports = Attire;
+  // Define associations
+  Attire.associate = function(models) {
+    // Belongs to an event (optional)
+    Attire.belongsTo(models.Event, {
+      foreignKey: 'eventId',
+    });
+
+    // Belongs to a schedule item (optional)
+    Attire.belongsTo(models.ScheduleItem, {
+      foreignKey: 'scheduleItemId',
+    });
+  };
+
+  // Example of adding instance methods
+  Attire.prototype.isOrderDeadlinePast = function() {
+    if (!this.orderDeadline) return false;
+    return new Date() > new Date(this.orderDeadline);
+  };
+
+  // Example of adding a class method
+  Attire.findByEventAndType = function(eventId, isAsoEbi) {
+    return this.findAll({
+      where: {
+        eventId: eventId,
+        isAsoEbi: isAsoEbi
+      }
+    });
+  };
+
+  return Attire;
+};

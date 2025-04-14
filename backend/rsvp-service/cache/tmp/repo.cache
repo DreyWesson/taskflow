@@ -1,0 +1,739 @@
+const { models, sequelize } = require('../models');
+const requestContext = require('../utils/RequestContext');
+const { NotFoundError } = require('../errors');
+class BaseRepository {
+  constructor(model, options = {}) {
+    this.model = model;
+    this.options = {
+      tenantRequired: true,
+      tenantField: 'organizationId',
+      ...options
+    };
+  }
+  getTenantId() {
+    const organizationId = requestContext.getOrganizationId();
+    
+    if (!organizationId && this.options.tenantRequired) {
+      throw new Error('Tenant ID is required but not found in request context');
+    }
+    
+    return organizationId;
+  }
+  applyTenantScope(options = {}) {
+    const tenantId = this.getTenantId();
+    if (!tenantId) {
+      return options;
+    }
+    return {
+      ...options,
+      where: {
+        ...options.where,
+        [this.options.tenantField]: tenantId
+      }
+    };
+  }
+  async findAll(options = {}) {
+    const scopedOptions = this.applyTenantScope(options);
+    return this.model.findAll(scopedOptions);
+  }
+  async findOne(options = {}) {
+    const scopedOptions = this.applyTenantScope(options);
+    return this.model.findOne(scopedOptions);
+  }
+  async findById(id, options = {}) {
+    const scopedOptions = this.applyTenantScope({
+      ...options,
+      where: {
+        ...options.where,
+        id
+      }
+    });
+    const record = await this.model.findOne(scopedOptions);
+    if (!record) {
+      throw new NotFoundError(`${this.model.name} with ID "${id}" not found`);
+    }
+    return record;
+  }
+  async create(data, options = {}) {
+    const tenantId = this.getTenantId();
+    if (tenantId) {
+      data[this.options.tenantField] = tenantId;
+    }
+    return this.model.create(data, options);
+  }
+  async update(id, data, options = {}) {
+    const scopedOptions = this.applyTenantScope({
+      ...options,
+      where: {
+        ...options.where,
+        id
+      }
+    });
+    const [affectedCount] = await this.model.update(data, scopedOptions);
+    if (affectedCount === 0) {
+      throw new NotFoundError(`${this.model.name} with ID "${id}" not found`);
+    }
+    return this.findById(id, options);
+  }
+  async delete(id, options = {}) {
+    const scopedOptions = this.applyTenantScope({
+      ...options,
+      where: {
+        ...options.where,
+        id
+      }
+    });
+    const affectedCount = await this.model.destroy(scopedOptions);
+    if (affectedCount === 0) {
+      throw new NotFoundError(`${this.model.name} with ID "${id}" not found`);
+    }
+    return true;
+  }
+  async count(options = {}) {
+    const scopedOptions = this.applyTenantScope(options);
+    return this.model.count(scopedOptions);
+  }
+  async withTransaction(callback) {
+    const transaction = await sequelize.transaction();
+    try {
+      const result = await callback(transaction);
+      await transaction.commit();
+      return result;
+    } catch (error) {
+      await transaction.rollback();
+      throw error;
+    }
+  }
+}
+module.exports = BaseRepository;
+const BaseRepository = require("./BaseRepository");
+const models = require("../models");
+const { NotFoundError } = require("../errors");
+
+class EventRepository extends BaseRepository {
+  constructor() {
+    super(models.Event);
+  }
+  async findBySlug(slug, options = {}) {
+    const scopedOptions = this.applyTenantScope({
+      ...options,
+      where: {
+        ...options.where,
+        slug,
+      },
+    });
+
+    const event = await this.model.findOne(scopedOptions);
+
+    if (!event) {
+      throw new NotFoundError(`Event with slug "${slug}" not found`);
+    }
+
+    return event;
+  }
+
+  async findBySlugWithDetails(slug) {
+    const event = await this.model.findOne({
+      where: { slug },
+      include: [
+        {
+          model: models.Organization,
+          as: "organization",
+          attributes: ["id", "name", "slug", "isActive"],
+        },
+        {
+          model: models.EventImage,
+          as: "images",
+        },
+        {
+          model: models.ScheduleItem,
+          as: "scheduleItems",
+        },
+        {
+          model: models.EventSection,
+          as: "sections",
+          where: { isEnabled: true },
+          required: false,
+        },
+        {
+          model: models.FormConfig,
+          as: "formConfigs",
+          where: { isActive: true },
+          required: false,
+          limit: 1,
+        },
+        {
+          model: models.Attire,
+          as: "attires",
+          where: { scheduleItemId: null }, // Only event-level attires
+          required: false,
+        },
+        {
+          model: models.RegistryItem,
+          as: "registryItems",
+          required: false,
+        },
+      ],
+    });
+    if (!event) {
+      throw new NotFoundError(`Event with slug "${slug}" not found`);
+    }
+    if (!event.organization.isActive) {
+      throw new NotFoundError(
+        `Event with slug "${slug}" belongs to an inactive organization`
+      );
+    }
+    return event;
+  }
+  async updateSettings(id, settings, options = {}) {
+    const event = await this.findById(id, options);
+    const updatedSettings = {
+      ...(event.settings || {}),
+      ...settings,
+    };
+    return this.update(id, { settings: updatedSettings }, options);
+  }
+  async findAllWithFilters(filters = {}, options = {}) {
+    const where = {};
+    if (filters.status) {
+      where.status = filters.status;
+    }
+    if (filters.visibility) {
+      where.visibility = filters.visibility;
+    }
+    if (filters.eventType) {
+      where.eventType = filters.eventType;
+    }
+    return this.findAll({
+      ...options,
+      where: {
+        ...options.where,
+        ...where,
+      },
+    });
+  }
+  async getEventStatistics(id) {
+    const event = await this.findById(id);
+    const totalGuests = await models.Guest.count({
+      where: { eventId: id },
+    });
+    const rsvpStats = await models.RSVP.findAll({
+      attributes: [
+        "status",
+        [models.sequelize.fn("COUNT", models.sequelize.col("id")), "count"],
+      ],
+      where: { eventId: id },
+      group: ["status"],
+    });
+    const rsvpCounts = {
+      attending: 0,
+      notAttending: 0,
+      pending: 0,
+      total: 0,
+    };
+    rsvpStats.forEach((stat) => {
+      const status = stat.status;
+      const count = parseInt(stat.get("count"), 10);
+      rsvpCounts.total += count;
+      if (status === "attending") {
+        rsvpCounts.attending += count;
+      } else if (status === "not_attending") {
+        rsvpCounts.notAttending += count;
+      } else if (status === "pending") {
+        rsvpCounts.pending += count;
+      }
+    });
+    const plusOneCounts =
+      (await models.RSVP.sum("plusOneCount", {
+        where: {
+          eventId: id,
+          status: "attending",
+        },
+      })) || 0;
+    return {
+      event: {
+        id: event.id,
+        title: event.title,
+        status: event.status,
+      },
+      guests: {
+        total: totalGuests,
+      },
+      rsvp: rsvpCounts,
+      attendees: {
+        confirmed: rsvpCounts.attending,
+        plusOnes: plusOneCounts,
+        total: rsvpCounts.attending + plusOneCounts,
+      },
+    };
+  }
+  async findAndCountAll(filters = {}, options = {}) {
+    const where = {};
+    if (filters.status) {
+      where.status = filters.status;
+    }
+    if (filters.visibility) {
+      where.visibility = filters.visibility;
+    }
+    if (filters.eventType) {
+      where.eventType = filters.eventType;
+    }
+    const findOptions = {
+      ...options,
+      where: {
+        ...options.where,
+        ...where,
+      },
+    };
+    return this.model.findAndCountAll(this.applyTenantScope(findOptions));
+  }
+}
+module.exports = new EventRepository();
+const BaseRepository = require('./BaseRepository');
+const models = require('../models');
+const { sequelize } = models;
+const { NotFoundError, ConflictError } = require('../errors');
+const { Op } = require('sequelize');
+const crypto = require('crypto');
+const requestContext = require('../utils/RequestContext');
+class GuestRepository extends BaseRepository {
+  constructor() {
+    super(models.Guest, { tenantField: 'eventId', tenantRequired: true });
+  }
+  getTenantId() {
+    return requestContext.getEventId();
+  }
+  async findByInvitationCode(invitationCode, options = {}) {
+    const scopedOptions = this.applyTenantScope({
+      ...options,
+      where: {
+        ...options.where,
+        invitationCode
+      }
+    });
+    const guest = await this.model.findOne(scopedOptions);
+    if (!guest) {
+      throw new NotFoundError(`Guest with invitation code "${invitationCode}" not found`);
+    }
+    return guest;
+  }
+  async findByEmail(email, options = {}) {
+    const scopedOptions = this.applyTenantScope({
+      ...options,
+      where: {
+        ...options.where,
+        email
+      }
+    });
+
+    return this.model.findOne(scopedOptions);
+  }
+  async create(data, options = {}) {
+    if (!data.invitationCode) {
+      data.invitationCode = await this.generateUniqueInvitationCode();
+    }
+    if (data.email) {
+      const existingGuest = await this.findByEmail(data.email);
+      if (existingGuest) {
+        throw new ConflictError(`Guest with email "${data.email}" already exists`);
+      }
+    }
+    return super.create(data, options);
+  }
+  async generateUniqueInvitationCode() {
+    const eventId = this.getTenantId();
+    let isUnique = false;
+    let code;
+    
+    while (!isUnique) {
+      code = crypto.randomBytes(3).toString('hex').toUpperCase();
+      const existingGuest = await this.model.findOne({
+        where: {
+          eventId,
+          invitationCode: code
+        }
+      });
+      if (!existingGuest) {
+        isUnique = true;
+      }
+    }
+    
+    return code;
+  }
+  async findAllWithFilters(filters = {}, options = {}) {
+    const where = {};
+    if (filters.name) {
+      where[Op.or] = [
+        { firstName: { [Op.iLike]: `%${filters.name}%` } },
+        { lastName: { [Op.iLike]: `%${filters.name}%` } },
+        { fullName: { [Op.iLike]: `%${filters.name}%` } }
+      ];
+    }
+    if (filters.email) {
+      where.email = { [Op.iLike]: `%${filters.email}%` };
+    }
+    if (filters.group) {
+      where.group = filters.group;
+    }
+    if (filters.table) {
+      where.table = filters.table;
+    }
+    if (filters.relationshipCategory) {
+      where.relationshipCategory = filters.relationshipCategory;
+    }
+    return this.findAll({
+      ...options,
+      where: {
+        ...options.where,
+        ...where
+      }
+    });
+  }
+  async findPrimaryGuests(options = {}) {
+    return this.findAll({
+      ...options,
+      where: {
+        ...options.where,
+        type: 'primary',
+        primaryGuestId: null
+      }
+    });
+  }
+  async findPlusOnes(primaryGuestId, options = {}) {
+    return this.findAll({
+      ...options,
+      where: {
+        ...options.where,
+        primaryGuestId
+      }
+    });
+  }
+  async getGuestStatistics() {
+    const eventId = this.getTenantId();
+    const totalGuests = await this.count();
+    const relationshipStats = await this.model.findAll({
+      attributes: [
+        'relationshipCategory',
+        [sequelize.fn('COUNT', sequelize.col('id')), 'count']
+      ],
+      where: { eventId },
+      group: ['relationshipCategory']
+    });
+    const invitationStats = await this.model.findAll({
+      attributes: [
+        'invitationStatus',
+        [sequelize.fn('COUNT', sequelize.col('id')), 'count']
+      ],
+      where: { eventId },
+      group: ['invitationStatus']
+    });
+    const relationshipCounts = {};
+    relationshipStats.forEach(stat => {
+      const category = stat.relationshipCategory || 'Uncategorized';
+      const count = parseInt(stat.get('count'), 10);
+      relationshipCounts[category] = count;
+    });
+    const invitationCounts = {
+      sent: 0,
+      not_sent: 0,
+      delivered: 0,
+      failed: 0
+    };
+    invitationStats.forEach(stat => {
+      const status = stat.invitationStatus || 'not_sent';
+      const count = parseInt(stat.get('count'), 10);
+      invitationCounts[status] = count;
+    });
+    return {
+      total: totalGuests,
+      byRelationship: relationshipCounts,
+      byInvitationStatus: invitationCounts
+    };
+  }
+}
+module.exports = new GuestRepository();
+const organizationRepository = require('./OrganizationRepository');
+const eventRepository = require('./EventRepository');
+const guestRepository = require('./GuestRepository');
+const rsvpRepository = require('./RSVPRepository');
+module.exports = {
+  organizationRepository,
+  eventRepository,
+  guestRepository,
+  rsvpRepository
+};
+// src/repositories/organizationRepository.js
+const BaseRepository = require('./BaseRepository');
+const models = require('../models');
+const { NotFoundError } = require('../errors');
+const { Op } = require('sequelize');
+class OrganizationRepository extends BaseRepository {
+  constructor() {
+    // Organization model doesn't require tenant scoping
+    super(models.Organization, { tenantRequired: false });
+  }
+  async findBySlug(slug, options = {}) {
+    const organization = await this.model.findOne({
+      ...options,
+      where: {
+        ...options.where,
+        slug
+      }
+    });
+    if (!organization) {
+      throw new NotFoundError(`Organization with slug "${slug}" not found`);
+    }
+    return organization;
+  }
+  async findActiveBySlug(slug, options = {}) {
+    const organization = await this.model.findOne({
+      ...options,
+      where: {
+        ...options.where,
+        slug,
+        isActive: true
+      }
+    });
+    if (!organization) {
+      throw new NotFoundError(`Organization with slug "${slug}" not found or inactive`);
+    }
+    return organization;
+  }
+  async findAndCountAllWithFilters(filters = {}, options = {}) {
+    const where = {};
+    if (filters.name) {
+      where.name = { [Op.iLike]: `%${filters.name}%` };
+    }
+    if (filters.isActive !== undefined) {
+      where.isActive = filters.isActive;
+    }
+    if (filters.plan) {
+      where.plan = filters.plan;
+    }
+    const order = [];
+    if (filters.sort) {
+      const direction = filters.order === 'desc' ? 'DESC' : 'ASC';
+      order.push([filters.sort, direction]);
+    } else {
+      order.push(['createdAt', 'DESC']);
+    }
+    return this.model.findAndCountAll({
+      ...options,
+      where: {
+        ...options.where,
+        ...where
+      },
+      order
+    });
+  }
+  async updateSettings(id, settings, options = {}) {
+    const organization = await this.findById(id, options);
+    const updatedSettings = {
+      ...(organization.settings || {}),
+      ...settings
+    };
+    return this.update(id, { settings: updatedSettings }, options);
+  }
+  async updateThemeSettings(id, themeSettings, options = {}) {
+    const organization = await this.findById(id, options);
+    const updatedThemeSettings = {
+      ...(organization.defaultThemeSettings || {}),
+      ...themeSettings
+    };
+    return this.update(id, { defaultThemeSettings: updatedThemeSettings }, options);
+  }
+}
+module.exports = new OrganizationRepository();
+
+// src/repositories/rsvpRepository.js
+const BaseRepository = require('./BaseRepository');
+const models = require('../models');
+const { NotFoundError } = require('../errors');
+const requestContext = require('../utils/RequestContext');
+const { Op } = require('sequelize');
+class RSVPRepository extends BaseRepository {
+  constructor() {
+    super(models.RSVP, { tenantField: 'eventId', tenantRequired: true });
+  }
+  getTenantId() {
+    return requestContext.getEventId();
+  }
+  async findByGuestId(guestId, options = {}) {
+    const scopedOptions = this.applyTenantScope({
+      ...options,
+      where: {
+        ...options.where,
+        guestId
+      }
+    });
+
+    return this.model.findOne(scopedOptions);
+  }
+  async createOrUpdate(guestId, data, options = {}) {
+    const eventId = this.getTenantId();
+    const existingRSVP = await this.findByGuestId(guestId, options);
+    if (existingRSVP) {
+      return this.update(existingRSVP.id, {
+        ...data,
+        responseDate: new Date()
+      }, options);
+    } else {
+      return this.create({
+        ...data,
+        guestId,
+        eventId,
+        responseDate: new Date()
+      }, options);
+    }
+  }
+  async findByStatus(status, options = {}) {
+    return this.findAll({
+      ...options,
+      where: {
+        ...options.where,
+        status
+      }
+    });
+  }
+  async findAllWithGuestInfo(filters = {}, options = {}) {
+    const eventId = this.getTenantId();
+    const where = { eventId };
+    const guestWhere = {};
+    if (filters.status) {
+      where.status = filters.status;
+    }
+    if (filters.scheduleItemId) {
+      where.scheduleItems = {
+        [Op.contains]: [{
+          id: filters.scheduleItemId,
+          attending: true
+        }]
+      };
+    }
+    if (filters.guestName) {
+      guestWhere[Op.or] = [
+        { firstName: { [Op.iLike]: `%${filters.guestName}%` } },
+        { lastName: { [Op.iLike]: `%${filters.guestName}%` } },
+        { fullName: { [Op.iLike]: `%${filters.guestName}%` } }
+      ];
+    }
+    return this.model.findAll({
+      ...options,
+      where: {
+        ...options.where,
+        ...where
+      },
+      include: [{
+        model: models.Guest,
+        as: 'guest',
+        where: guestWhere,
+        required: true
+      }]
+    });
+  }
+  async findAndCountAllWithGuestInfo(filters = {}, options = {}) {
+    const eventId = this.getTenantId();
+    const where = { eventId };
+    const guestWhere = {};
+    if (filters.status) {
+      where.status = filters.status;
+    }
+    if (filters.scheduleItemId) {
+      where.scheduleItems = {
+        [Op.contains]: [{
+          id: filters.scheduleItemId,
+          attending: true
+        }]
+      };
+    }
+    if (filters.guestName) {
+      guestWhere[Op.or] = [
+        { firstName: { [Op.iLike]: `%${filters.guestName}%` } },
+        { lastName: { [Op.iLike]: `%${filters.guestName}%` } },
+        { fullName: { [Op.iLike]: `%${filters.guestName}%` } }
+      ];
+    }
+    const order = [];
+    if (filters.sort) {
+      const direction = filters.order === 'desc' ? 'DESC' : 'ASC';
+      order.push([filters.sort, direction]);
+    } else {
+      order.push(['responseDate', 'DESC']);
+    }
+    return this.model.findAndCountAll({
+      ...options,
+      where: {
+        ...options.where,
+        ...where
+      },
+      include: [{
+        model: models.Guest,
+        as: 'guest',
+        where: guestWhere,
+        required: true
+      }],
+      order,
+      distinct: true
+    });
+  }
+  async getRSVPStatistics() {
+    const eventId = this.getTenantId();
+    const statusStats = await this.model.findAll({
+      attributes: [
+        'status',
+        [models.sequelize.fn('COUNT', models.sequelize.col('id')), 'count'],
+        [models.sequelize.fn('SUM', models.sequelize.col('plusOneCount')), 'plusOneTotal']
+      ],
+      where: { eventId },
+      group: ['status']
+    });
+    const statusCounts = {
+      attending: { count: 0, plusOnes: 0 },
+      not_attending: { count: 0, plusOnes: 0 },
+      pending: { count: 0, plusOnes: 0 },
+      maybe: { count: 0, plusOnes: 0 }
+    };
+    statusStats.forEach(stat => {
+      const status = stat.status;
+      const count = parseInt(stat.get('count'), 10);
+      const plusOnes = parseInt(stat.get('plusOneTotal') || 0, 10);
+      if (statusCounts[status]) {
+        statusCounts[status].count = count;
+        statusCounts[status].plusOnes = plusOnes;
+      }
+    });
+    const dietaryStats = await this.model.findAll({
+      attributes: [
+        [models.sequelize.literal(`jsonb_array_elements_text("dietaryRestrictions")`), 'restriction'],
+        [models.sequelize.fn('COUNT', models.sequelize.col('id')), 'count']
+      ],
+      where: { 
+        eventId,
+        status: 'attending',
+        dietaryRestrictions: { [Op.ne]: null }
+      },
+      group: [models.sequelize.literal(`jsonb_array_elements_text("dietaryRestrictions")`)],
+      raw: true
+    });
+    const dietaryRestrictions = {};
+    dietaryStats.forEach(stat => {
+      const restriction = stat.restriction;
+      const count = parseInt(stat.count, 10);
+      dietaryRestrictions[restriction] = count;
+    });
+    const totalGuests = await models.Guest.count({
+      where: { eventId }
+    });
+    return {
+      byStatus: statusCounts,
+      totalAttending: statusCounts.attending.count + statusCounts.attending.plusOnes,
+      totalResponded: statusCounts.attending.count + statusCounts.not_attending.count + statusCounts.maybe.count,
+      totalGuests,
+      responseRate: totalGuests > 0 ? 
+        Math.round((statusCounts.attending.count + statusCounts.not_attending.count + statusCounts.maybe.count) / totalGuests * 100) : 
+        0,
+      dietaryRestrictions
+    };
+  }
+}
+module.exports = new RSVPRepository();

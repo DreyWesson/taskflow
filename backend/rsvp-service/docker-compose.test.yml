@@ -1,0 +1,52 @@
+version: '3'
+services:
+  api-test:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: development
+    container_name: rsvp-service-api-test
+    depends_on:
+      postgres-test:
+        condition: service_healthy
+    environment:
+      - NODE_ENV=test
+      - PORT=3000
+      - DB_HOST=postgres-test
+      - DB_PORT=5432
+      - DB_NAME=rsvp_service_test
+      - DB_USER=postgres
+      - DB_PASSWORD=postgres
+      - LOG_LEVEL=debug
+    volumes:
+      - ./:/app
+      - /app/node_modules
+    networks:
+      - rsvp-test-network
+    command: npm test
+
+  postgres-test:
+    image: postgres:15-alpine
+    container_name: rsvp-service-postgres-test
+    environment:
+      - POSTGRES_DB=rsvp_service_test
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=postgres
+      - PGDATA=/var/lib/postgresql/data/pgdata
+    volumes:
+      - postgres-test-data:/var/lib/postgresql/data
+    networks:
+      - rsvp-test-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d rsvp_service_test"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+networks:
+  rsvp-test-network:
+    driver: bridge
+
+volumes:
+  postgres-test-data:

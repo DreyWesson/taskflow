@@ -1,14 +1,10 @@
+
 /**
  * FormConfig model
  * Represents the configuration for event RSVP forms
  */
-const { DataTypes, Model } = require('sequelize');
-const { sequelize } = require('../config/database');
-
-class FormConfig extends Model {}
-
-FormConfig.init(
-  {
+module.exports = (sequelize, DataTypes) => {
+  const FormConfig = sequelize.define('FormConfig', {
     id: {
       type: DataTypes.UUID,
       defaultValue: DataTypes.UUIDV4,
@@ -39,29 +35,29 @@ FormConfig.init(
      * Configuration for the form steps and fields
      * Structure:
      * {
-     *   steps: [
-     *     {
-     *       id: string,
-     *       title: string,
-     *       conditionalDisplay: { field: string, value: any },
-     *       fields: [
-     *         {
-     *           id: string,
-     *           type: string,
-     *           label: string,
-     *           placeholder: string,
-     *           required: boolean,
-     *           options: array,
-     *           defaultValue: any,
-     *           conditionalDisplay: { field: string, value: any },
-     *           ...
-     *         }
-     *       ]
-     *     }
-     *   ],
-     *   subGuestFormTemplate: {
-     *     fields: [...]
+     * steps: [
+     *   {
+     *     id: string,
+     *     title: string,
+     *     conditionalDisplay: { field: string, value: any },
+     *     fields: [
+     *       {
+     *         id: string,
+     *         type: string,
+     *         label: string,
+     *         placeholder: string,
+     *         required: boolean,
+     *         options: array,
+     *         defaultValue: any,
+     *         conditionalDisplay: { field: string, value: any },
+     *         ...
+     *       }
+     *     ]
      *   }
+     * ],
+     * subGuestFormTemplate: {
+     *   fields: [...]
+     * }
      * }
      */
     config: {
@@ -132,10 +128,7 @@ FormConfig.init(
       allowNull: true,
       field: 'deleted_at',
     },
-  },
-  {
-    sequelize,
-    modelName: 'FormConfig',
+  }, {
     tableName: 'form_configs',
     timestamps: true,
     paranoid: true,
@@ -150,7 +143,86 @@ FormConfig.init(
         fields: ['event_id', 'version'],
       },
     ],
-  },
-);
+  });
 
-module.exports = FormConfig;
+  // Define associations
+  FormConfig.associate = function(models) {
+    // Belongs to an event
+    FormConfig.belongsTo(models.Event, {
+      foreignKey: 'eventId',
+    });
+  };
+
+  // Instance methods
+  FormConfig.prototype.getFieldById = function(fieldId) {
+    if (!this.config || !this.config.steps) return null;
+    
+    for (const step of this.config.steps) {
+      if (!step.fields) continue;
+      
+      const field = step.fields.find(f => f.id === fieldId);
+      if (field) return field;
+    }
+    
+    return null;
+  };
+
+  FormConfig.prototype.getStepById = function(stepId) {
+    if (!this.config || !this.config.steps) return null;
+    return this.config.steps.find(step => step.id === stepId);
+  };
+
+  FormConfig.prototype.getRequiredFields = function() {
+    if (!this.config || !this.config.steps) return [];
+    
+    const requiredFields = [];
+    
+    for (const step of this.config.steps) {
+      if (!step.fields) continue;
+      
+      step.fields.forEach(field => {
+        if (field.required) {
+          requiredFields.push(field);
+        }
+      });
+    }
+    
+    return requiredFields;
+  };
+
+  // Class methods
+  FormConfig.findActiveConfig = function(eventId) {
+    return this.findOne({
+      where: {
+        eventId: eventId,
+        isActive: true
+      },
+      order: [['version', 'DESC']]
+    });
+  };
+
+  FormConfig.createNewVersion = function(eventId, baseConfig) {
+    return this.findOne({
+      where: { eventId: eventId },
+      order: [['version', 'DESC']]
+    }).then(latestConfig => {
+      const newVersion = latestConfig ? latestConfig.version + 1 : 1;
+      
+      // Deactivate all previous configs
+      return this.update(
+        { isActive: false },
+        { where: { eventId: eventId } }
+      ).then(() => {
+        // Create new config version
+        return this.create({
+          eventId: eventId,
+          version: newVersion,
+          isActive: true,
+          config: baseConfig || (latestConfig ? latestConfig.config : undefined)
+        });
+      });
+    });
+  };
+
+  return FormConfig;
+};

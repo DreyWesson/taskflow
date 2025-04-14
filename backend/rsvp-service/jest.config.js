@@ -1,25 +1,21 @@
-// module.exports = {
-//     testEnvironment: 'node',
-//     testMatch: ['**/__tests__/**/*.js', '**/?(*.)+(spec|test).js'],
-//     collectCoverage: true,
-//     coverageDirectory: 'coverage',
-//     coveragePathIgnorePatterns: ['/node_modules/', '/tests/'],
-//     verbose: true,
-//     forceExit: true,
-//     clearMocks: true,
-//     resetMocks: true,
-//     restoreMocks: true,
-//     setupFilesAfterEnv: ['./tests/setup.js']
-//   };
-// jest.config.js
 module.exports = {
-    testEnvironment: 'node',
-    setupFilesAfterEnv: ['./tests/setup.js'],
-    testMatch: ['**/__tests__/**/*.js', '**/*.test.js'],
-    clearMocks: true,
-    collectCoverage: true,
-    coverageDirectory: 'coverage',
-    coverageReporters: ['text', 'lcov'],
-    verbose: true,
-    testTimeout: 10000 // Increase timeout if needed
-  };
+  testEnvironment: 'node',
+  verbose: true,
+  collectCoverage: true,
+  collectCoverageFrom: [
+    'src/**/*.js',
+    '!src/models/index.js',
+    '!src/server.js',
+    '!src/config/**/*.js'
+  ],
+  coverageDirectory: 'coverage',
+  coverageReporters: ['text', 'lcov'],
+  setupFilesAfterEnv: [
+    '<rootDir>/tests/setup.js'
+  ],
+  testMatch: [
+    '**/tests/unit/**/*.test.js',
+    '**/tests/integration/**/*.test.js'
+  ],
+  testTimeout: 30000
+};

@@ -8,25 +8,30 @@
     "dev": "nodemon src/server.js",
     "dev:mock": "nodemon dev.js",
     "lint": "eslint .",
+
     "db:migrate": "sequelize-cli db:migrate",
     "db:seed": "sequelize-cli db:seed:all",
     "db:create": "sequelize-cli db:create",
     "db:drop": "sequelize-cli db:drop",
     "db:sync": "node src/scripts/sync-database.js",
+
     "dev:org": "node dev/index.js organization",
     "dev:event": "node dev/index.js event",
     "dev:guest": "node dev/index.js guest",
     "dev:rsvp": "node dev/index.js rsvp",
     "dev:schedule-item": "node dev/index.js schedule-item",
     "dev:form-config": "node dev/index.js form-config",
+
+    "migrate": "npx sequelize-cli db:migrate",
+    "seed": "npx sequelize-cli db:seed:all",
+
     "test": "jest",
-    "test:watch": "jest --watch",
+    "test:unit": "jest --testPathPattern=tests/unit",
+    "test:integration": "jest --testPathPattern=tests/integration",
     "test:coverage": "jest --coverage",
-    "test:integration": "jest --testMatch=\"**/__tests__/**/*.integration.js\"",
-    "test:unit": "jest --testMatch=\"**/__tests__/**/*.unit.js\"",
+
     "db:test:create": "NODE_ENV=test sequelize-cli db:create",
-    "db:test:sync": "NODE_ENV=test node src/scripts/sync-database.js",
-    "test:middleware": "jest tests/middleware"
+    "db:test:sync": "NODE_ENV=test node src/scripts/sync-database.js"
   },
   "dependencies": {
     "async_hooks": "^1.0.0",

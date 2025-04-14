@@ -1,303 +1,79 @@
+
 /**
- * Complete Models index module
+ * Models index module using factory pattern
  * Initializes Sequelize models and their associations
  */
-const { sequelize } = require('../config/database');
+const fs = require('fs');
+const path = require('path');
+const { Sequelize } = require('sequelize');
+const basename = path.basename(__filename);
+const environment = require('../config/environment');
+const logger = require('../utils/logger');
 
-// Core models
-const User = require('./user');
-const RSVP = require('./rsvp');
-const Event = require('./event');
-const Guest = require('./guest');
-const Organization = require('./organization');
-const StaffPreference = require('./staff-preference');
+// Get the database configuration for the current environment
+const config = require('../config/config')[environment.NODE_ENV];
 
-// Additional models
-const EventImage = require('./event-image');
-const ScheduleItem = require('./schedule-item');
-const EventSection = require('./event-section');
-const FormConfig = require('./form-config');
-const QRCode = require('./qr-code');
-const Attire = require('./attire');
-const CheckIn = require('./check-in');
-const RegistryItem = require('./registry-item');
+// Create Sequelize instance
+const sequelize = new Sequelize(
+  config.database,
+  config.username,
+  config.password,
+  {
+    host: config.host,
+    port: config.port,
+    dialect: config.dialect,
+    logging: config.logging,
+    dialectOptions: config.dialectOptions,
+    pool: {
+      min: environment.DB_POOL_MIN,
+      max: environment.DB_POOL_MAX,
+      idle: environment.DB_POOL_IDLE
+    }
+  }
+);
 
-// Define model associations
-function initializeAssociations() {
-  // Organization (tenant) associations
-  Organization.hasMany(Event, {
-    foreignKey: {
-      name: 'organizationId',
-      allowNull: false,
-    },
-    onDelete: 'CASCADE',
-  });
-  Event.belongsTo(Organization, {
-    foreignKey: 'organizationId',
-  });
+// Container for all models
+const db = {};
 
-  Organization.hasMany(User, {
-    foreignKey: {
-      name: 'organizationId',
-      allowNull: false,
-    },
-    onDelete: 'CASCADE',
-  });
-  User.belongsTo(Organization, {
-    foreignKey: 'organizationId',
-  });
-
-  Organization.hasMany(StaffPreference, {
-    foreignKey: {
-      name: 'organizationId',
-      allowNull: false,
-    },
-    onDelete: 'CASCADE',
-  });
-  StaffPreference.belongsTo(Organization, {
-    foreignKey: 'organizationId',
+// Automatically load all model files in this directory
+fs
+  .readdirSync(__dirname)
+  .filter(file => {
+    return (
+      file.indexOf('.') !== 0 &&
+      file !== basename &&
+      file.slice(-3) === '.js' &&
+      file.indexOf('.test.js') === -1
+    );
+  })
+  .forEach(file => {
+    // Import model factory and initialize with sequelize instance
+    const model = require(path.join(__dirname, file))(sequelize, Sequelize.DataTypes);
+    db[model.name] = model;
   });
 
-  Organization.hasMany(QRCode, {
-    foreignKey: {
-      name: 'organizationId',
-      allowNull: false,
-    },
-    onDelete: 'CASCADE',
-  });
-  QRCode.belongsTo(Organization, {
-    foreignKey: 'organizationId',
-  });
+// Associate models if they have an associate method
+Object.keys(db).forEach(modelName => {
+  if (db[modelName].associate) {
+    db[modelName].associate(db);
+  }
+});
 
-  // User and preferences associations
-  User.hasOne(StaffPreference, {
-    foreignKey: {
-      name: 'userId',
-      allowNull: false,
-    },
-    onDelete: 'CASCADE',
-  });
-  StaffPreference.belongsTo(User, {
-    foreignKey: 'userId',
-  });
-
-  // Event associations
-  Event.hasMany(EventImage, {
-    foreignKey: {
-      name: 'eventId',
-      allowNull: false,
-    },
-    onDelete: 'CASCADE',
-  });
-  EventImage.belongsTo(Event, {
-    foreignKey: 'eventId',
-  });
-
-  Event.hasMany(ScheduleItem, {
-    foreignKey: {
-      name: 'eventId',
-      allowNull: false,
-    },
-    onDelete: 'CASCADE',
-  });
-  ScheduleItem.belongsTo(Event, {
-    foreignKey: 'eventId',
-  });
-
-  Event.hasMany(EventSection, {
-    foreignKey: {
-      name: 'eventId',
-      allowNull: false,
-    },
-    onDelete: 'CASCADE',
-  });
-  EventSection.belongsTo(Event, {
-    foreignKey: 'eventId',
-  });
-
-  Event.hasMany(FormConfig, {
-    foreignKey: {
-      name: 'eventId',
-      allowNull: false,
-    },
-    onDelete: 'CASCADE',
-  });
-  FormConfig.belongsTo(Event, {
-    foreignKey: 'eventId',
-  });
-
-  Event.hasMany(Attire, {
-    foreignKey: {
-      name: 'eventId',
-      allowNull: true,
-    },
-    onDelete: 'CASCADE',
-  });
-  Attire.belongsTo(Event, {
-    foreignKey: 'eventId',
-  });
-
-  Event.hasMany(QRCode, {
-    foreignKey: {
-      name: 'eventId',
-      allowNull: true,
-    },
-    onDelete: 'CASCADE',
-  });
-  QRCode.belongsTo(Event, {
-    foreignKey: 'eventId',
-  });
-
-  Event.hasMany(RegistryItem, {
-    foreignKey: {
-      name: 'eventId',
-      allowNull: false,
-    },
-    onDelete: 'CASCADE',
-  });
-  RegistryItem.belongsTo(Event, {
-    foreignKey: 'eventId',
-  });
-
-  Event.hasMany(Guest, {
-    foreignKey: {
-      name: 'eventId',
-      allowNull: false,
-    },
-    onDelete: 'CASCADE',
-  });
-  Guest.belongsTo(Event, {
-    foreignKey: 'eventId',
-  });
-
-  Event.hasMany(RSVP, {
-    foreignKey: 'eventId',
-    allowNull: false,
-  });
-  RSVP.belongsTo(Event, {
-    foreignKey: 'eventId',
-  });
-
-  Event.hasMany(CheckIn, {
-    foreignKey: {
-      name: 'eventId',
-      allowNull: false,
-    },
-    onDelete: 'CASCADE',
-  });
-  CheckIn.belongsTo(Event, {
-    foreignKey: 'eventId',
-  });
-
-  // Schedule Item associations
-  ScheduleItem.hasMany(Attire, {
-    foreignKey: {
-      name: 'scheduleItemId',
-      allowNull: true,
-    },
-    onDelete: 'CASCADE',
-  });
-  Attire.belongsTo(ScheduleItem, {
-    foreignKey: 'scheduleItemId',
-  });
-
-  ScheduleItem.hasMany(QRCode, {
-    foreignKey: {
-      name: 'scheduleItemId',
-      allowNull: true,
-    },
-    onDelete: 'CASCADE',
-  });
-  QRCode.belongsTo(ScheduleItem, {
-    foreignKey: 'scheduleItemId',
-  });
-
-  ScheduleItem.hasMany(CheckIn, {
-    foreignKey: {
-      name: 'scheduleItemId',
-      allowNull: true,
-    },
-    onDelete: 'CASCADE',
-  });
-  CheckIn.belongsTo(ScheduleItem, {
-    foreignKey: 'scheduleItemId',
-  });
-
-  // Guest associations
-  Guest.hasOne(RSVP, {
-    foreignKey: {
-      name: 'guestId',
-      allowNull: false,
-    },
-    onDelete: 'CASCADE',
-  });
-  RSVP.belongsTo(Guest, {
-    foreignKey: 'guestId',
-  });
-
-  Guest.hasMany(QRCode, {
-    foreignKey: {
-      name: 'guestId',
-      allowNull: true,
-    },
-    onDelete: 'CASCADE',
-  });
-  QRCode.belongsTo(Guest, {
-    foreignKey: 'guestId',
-  });
-
-  Guest.hasMany(CheckIn, {
-    foreignKey: {
-      name: 'guestId',
-      allowNull: false,
-    },
-    onDelete: 'CASCADE',
-  });
-  CheckIn.belongsTo(Guest, {
-    foreignKey: 'guestId',
-  });
-
-  // Plus-one relationship (self-reference)
-  Guest.hasMany(Guest, {
-    as: 'plusOnes',
-    foreignKey: 'primaryGuestId',
-    onDelete: 'CASCADE',
-  });
-  Guest.belongsTo(Guest, {
-    as: 'primaryGuest',
-    foreignKey: 'primaryGuestId',
-  });
-
-  // QR Code associations
-  QRCode.hasMany(CheckIn, {
-    foreignKey: {
-      name: 'qrCodeId',
-      allowNull: true,
-    },
-    onDelete: 'SET NULL',
-  });
-  CheckIn.belongsTo(QRCode, {
-    foreignKey: 'qrCodeId',
-  });
-}
-
-// Initialize associations
-initializeAssociations();
-
-module.exports = {
-  sequelize,
-  Organization,
-  User,
-  StaffPreference,
-  Event,
-  Guest,
-  RSVP,
-  EventImage,
-  ScheduleItem,
-  EventSection,
-  FormConfig,
-  QRCode,
-  Attire,
-  CheckIn,
-  RegistryItem,
+// Add method to test database connection
+const testConnection = async () => {
+  try {
+    await sequelize.authenticate();
+    logger.info('Database connection established successfully');
+    return true;
+  } catch (error) {
+    logger.error('Unable to connect to the database', { error });
+    throw error;
+  }
 };
+
+// Add Sequelize and the connection to the db object
+db.sequelize = sequelize;
+db.Sequelize = Sequelize;
+db.testConnection = testConnection;
+
+module.exports = db;

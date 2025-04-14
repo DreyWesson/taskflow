@@ -1,0 +1,374 @@
+const GuestService = require('../../../src/services/GuestService');
+const { NotFoundError, ConflictError } = require('../../../src/errors');
+
+jest.mock('../../../src/repositories', () => ({
+  guestRepository: {
+    findAll: jest.fn(),
+    findAndCountAll: jest.fn(),
+    findById: jest.fn(),
+    findOne: jest.fn(),
+    create: jest.fn(),
+    update: jest.fn(),
+    delete: jest.fn(),
+    count: jest.fn(),
+    findByInvitationCode: jest.fn(),
+    findByEmail: jest.fn(),
+    findAllWithFilters: jest.fn(),
+    findAndCountAllWithFilters: jest.fn(),
+    findPrimaryGuests: jest.fn(),
+    findPlusOnes: jest.fn(),
+    generateUniqueInvitationCode: jest.fn(),
+    withTransaction: jest.fn(callback => callback({ commit: jest.fn() })),
+    getGuestStatistics: jest.fn()
+  }
+}));
+
+describe('GuestService', () => {
+  const { guestRepository } = require('../../../src/repositories');
+  
+  beforeEach(() => {
+    jest.clearAllMocks();
+  });
+
+  describe('create', () => {
+    it('should create a guest with given data', async () => {
+      const guestData = {
+        firstName: 'John',
+        lastName: 'Doe',
+        email: 'john.doe@example.com',
+        eventId: '123',
+        relationshipCategory: 'Friend'
+      };
+
+      guestRepository.findByEmail.mockResolvedValue(null);
+      guestRepository.create.mockResolvedValue({
+        id: 'guest-123',
+        ...guestData,
+        fullName: 'John Doe',
+        invitationCode: 'ABC123'
+      });
+
+      const result = await GuestService.create(guestData);
+      
+      expect(guestRepository.findByEmail).toHaveBeenCalledWith('john.doe@example.com');
+      expect(guestRepository.create).toHaveBeenCalledWith({
+        ...guestData,
+        fullName: 'John Doe'
+      });
+      expect(result.invitationCode).toBe('ABC123');
+    });
+
+    it('should throw conflict error if email already exists', async () => {
+      const guestData = {
+        firstName: 'John',
+        lastName: 'Doe',
+        email: 'existing@example.com',
+        eventId: '123'
+      };
+
+      guestRepository.findByEmail.mockResolvedValue({ id: 'existing-id', email: 'existing@example.com' });
+
+      await expect(GuestService.create(guestData))
+        .rejects.toThrow(ConflictError);
+      
+      expect(guestRepository.findByEmail).toHaveBeenCalledWith('existing@example.com');
+      expect(guestRepository.create).not.toHaveBeenCalled();
+    });
+
+    it('should use provided fullName if available', async () => {
+      const guestData = {
+        fullName: 'Full Name Test',
+        email: 'fullname@example.com',
+        eventId: '123'
+      };
+
+      guestRepository.findByEmail.mockResolvedValue(null);
+      guestRepository.create.mockResolvedValue({
+        id: 'guest-123',
+        ...guestData,
+        invitationCode: 'ABC123'
+      });
+
+      const result = await GuestService.create(guestData);
+      
+      expect(guestRepository.create).toHaveBeenCalledWith(guestData);
+      expect(result.fullName).toBe('Full Name Test');
+    });
+  });
+
+  describe('update', () => {
+    it('should update a guest with given data', async () => {
+      const guestId = 'guest-123';
+      const guestData = {
+        firstName: 'John',
+        lastName: 'Updated'
+      };
+
+      guestRepository.findById.mockResolvedValue({
+        id: guestId,
+        firstName: 'John',
+        lastName: 'Doe',
+        fullName: 'John Doe'
+      });
+
+      guestRepository.update.mockResolvedValue({
+        id: guestId,
+        firstName: 'John',
+        lastName: 'Updated',
+        fullName: 'John Updated'
+      });
+
+      const result = await GuestService.update(guestId, guestData);
+      
+      expect(guestRepository.findById).toHaveBeenCalledWith(guestId);
+      expect(guestRepository.update).toHaveBeenCalledWith(guestId, {
+        ...guestData,
+        fullName: 'John Updated'
+      });
+      expect(result.lastName).toBe('Updated');
+      expect(result.fullName).toBe('John Updated');
+    });
+
+    it('should keep existing fullName if not updating first/last name', async () => {
+      const guestId = 'guest-123';
+      const guestData = {
+        group: 'VIP'
+      };
+
+      guestRepository.findById.mockResolvedValue({
+        id: guestId,
+        firstName: 'John',
+        lastName: 'Doe',
+        fullName: 'John Doe'
+      });
+
+      guestRepository.update.mockResolvedValue({
+        id: guestId,
+        firstName: 'John',
+        lastName: 'Doe',
+        fullName: 'John Doe',
+        group: 'VIP'
+      });
+
+      const result = await GuestService.update(guestId, guestData);
+      
+      expect(guestRepository.update).toHaveBeenCalledWith(guestId, {
+        group: 'VIP'
+      });
+      expect(result.group).toBe('VIP');
+    });
+  });
+
+  describe('findByInvitationCode', () => {
+    it('should retrieve guest by invitation code', async () => {
+      const invitationCode = 'ABC123';
+      const expected = {
+        id: 'guest-123',
+        firstName: 'John',
+        lastName: 'Doe',
+        invitationCode
+      };
+
+      guestRepository.findByInvitationCode.mockResolvedValue(expected);
+
+      const result = await GuestService.findByInvitationCode(invitationCode);
+      
+      expect(guestRepository.findByInvitationCode).toHaveBeenCalledWith(invitationCode);
+      expect(result).toEqual(expected);
+    });
+
+    it('should throw NotFoundError if guest not found', async () => {
+      const invitationCode = 'INVALID';
+
+      guestRepository.findByInvitationCode.mockRejectedValue(new NotFoundError('Guest not found'));
+
+      await expect(GuestService.findByInvitationCode(invitationCode))
+        .rejects.toThrow(NotFoundError);
+    });
+  });
+
+  describe('createPlusOne', () => {
+    it('should create a plus-one guest for a primary guest', async () => {
+      const primaryGuestId = 'primary-123';
+      const primaryGuest = {
+        id: primaryGuestId,
+        firstName: 'Primary',
+        lastName: 'Guest',
+        eventId: 'event-123',
+        allowedPlusOnes: 2,
+        type: 'primary'
+      };
+      
+      const plusOneData = {
+        firstName: 'Plus',
+        lastName: 'One'
+      };
+
+      guestRepository.findById.mockResolvedValue(primaryGuest);
+      guestRepository.findPlusOnes.mockResolvedValue([]);
+      guestRepository.create.mockResolvedValue({
+        id: 'plus-one-123',
+        ...plusOneData,
+        fullName: 'Plus One',
+        primaryGuestId,
+        eventId: 'event-123',
+        type: 'plus_one'
+      });
+
+      const result = await GuestService.createPlusOne(primaryGuestId, plusOneData);
+      
+      expect(guestRepository.findById).toHaveBeenCalledWith(primaryGuestId);
+      expect(guestRepository.findPlusOnes).toHaveBeenCalledWith(primaryGuestId);
+      expect(guestRepository.create).toHaveBeenCalledWith({
+        ...plusOneData,
+        primaryGuestId,
+        type: 'plus_one',
+        eventId: 'event-123',
+        fullName: 'Plus One'
+      });
+      expect(result.type).toBe('plus_one');
+      expect(result.primaryGuestId).toBe(primaryGuestId);
+    });
+
+    it('should throw error if exceeding allowed plus-ones', async () => {
+      const primaryGuestId = 'primary-123';
+      const primaryGuest = {
+        id: primaryGuestId,
+        firstName: 'Primary',
+        lastName: 'Guest',
+        allowedPlusOnes: 1
+      };
+      
+      const existingPlusOnes = [{ id: 'existing-plus-one' }];
+      const plusOneData = {
+        firstName: 'Another',
+        lastName: 'PlusOne'
+      };
+
+      guestRepository.findById.mockResolvedValue(primaryGuest);
+      guestRepository.findPlusOnes.mockResolvedValue(existingPlusOnes);
+
+      await expect(GuestService.createPlusOne(primaryGuestId, plusOneData))
+        .rejects.toThrow('Guest has reached the maximum number of allowed plus-ones');
+      
+      expect(guestRepository.create).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('bulkImport', () => {
+    it('should import multiple guests in a transaction', async () => {
+      const guestsData = [
+        {
+          firstName: 'Guest1',
+          lastName: 'One',
+          email: 'guest1@example.com',
+          eventId: 'event-123'
+        },
+        {
+          firstName: 'Guest2',
+          lastName: 'Two',
+          email: 'guest2@example.com',
+          eventId: 'event-123'
+        }
+      ];
+
+      guestRepository.create
+        .mockResolvedValueOnce({
+          id: 'guest1-id',
+          ...guestsData[0],
+          fullName: 'Guest1 One'
+        })
+        .mockResolvedValueOnce({
+          id: 'guest2-id',
+          ...guestsData[1],
+          fullName: 'Guest2 Two'
+        });
+
+      const result = await GuestService.bulkImport(guestsData);
+      
+      expect(guestRepository.withTransaction).toHaveBeenCalled();
+      expect(guestRepository.create).toHaveBeenCalledTimes(2);
+      expect(result.successful.length).toBe(2);
+      expect(result.failed.length).toBe(0);
+    });
+
+    it('should track failed imports', async () => {
+      const guestsData = [
+        {
+          firstName: 'Valid',
+          lastName: 'Guest',
+          email: 'valid@example.com',
+          eventId: 'event-123'
+        },
+        {
+          // Missing required fields
+          email: 'invalid@example.com',
+          eventId: 'event-123'
+        }
+      ];
+
+      guestRepository.create
+        .mockResolvedValueOnce({
+          id: 'valid-id',
+          ...guestsData[0],
+          fullName: 'Valid Guest'
+        })
+        .mockRejectedValueOnce(new Error('Validation error'));
+
+      const result = await GuestService.bulkImport(guestsData);
+      
+      expect(result.successful.length).toBe(1);
+      expect(result.failed.length).toBe(1);
+      expect(result.failed[0].data).toEqual(guestsData[1]);
+      expect(result.failed[0].error).toBe('Validation error');
+    });
+  });
+
+  describe('markInvitationSent', () => {
+    it('should update invitation status and timestamp', async () => {
+      const guestId = 'guest-123';
+      const method = 'email';
+      const updatedGuest = {
+        id: guestId,
+        invitationStatus: 'sent',
+        invitationSentAt: expect.any(Date),
+        invitationMethod: method
+      };
+
+      guestRepository.update.mockResolvedValue(updatedGuest);
+
+      const result = await GuestService.markInvitationSent(guestId, method);
+      
+      expect(guestRepository.update).toHaveBeenCalledWith(guestId, {
+        invitationStatus: 'sent',
+        invitationSentAt: expect.any(Date),
+        invitationMethod: method
+      });
+      expect(result).toEqual(updatedGuest);
+    });
+  });
+
+  describe('getGuestStatistics', () => {
+    it('should retrieve guest statistics', async () => {
+      const stats = {
+        total: 100,
+        byRelationship: {
+          'Family': 50,
+          'Friend': 30,
+          'Colleague': 20
+        },
+        byInvitationStatus: {
+          'sent': 80,
+          'not_sent': 20
+        }
+      };
+
+      guestRepository.getGuestStatistics.mockResolvedValue(stats);
+
+      const result = await GuestService.getGuestStatistics();
+      
+      expect(guestRepository.getGuestStatistics).toHaveBeenCalled();
+      expect(result).toEqual(stats);
+    });
+  });
+});
