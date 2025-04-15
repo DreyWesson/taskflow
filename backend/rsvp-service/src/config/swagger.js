@@ -22,6 +22,10 @@ const options = {
         url: '/api/v1',
         description: 'Main API server',
       },
+      {
+        url: '/',
+        description: 'Root server (for health endpoint)',
+      },
     ],
     components: {
       securitySchemes: {

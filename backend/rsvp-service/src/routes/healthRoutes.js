@@ -71,7 +71,12 @@ router.get('/', async (req, res) => {
   } catch (error) {
     healthStatus.status = 'error';
     healthStatus.services.database.status = 'error';
-    healthStatus.services.database.message = 'Database connection failed';
+    // healthStatus.services.database.message = 'Database connection failed';
+    healthStatus.details = {
+      database: {
+        message: 'Database connection failed'
+      }
+    };
     
     return res.status(503).json(healthStatus);
   }
