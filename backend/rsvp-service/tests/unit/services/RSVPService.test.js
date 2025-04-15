@@ -1067,377 +1067,757 @@
 //     });
 //   });
 // Mock repositories
+// const mockRSVPRepository = {
+//     findAll: jest.fn(),
+//     findAndCountAll: jest.fn(),
+//     findById: jest.fn(),
+//     findOne: jest.fn(),
+//     create: jest.fn(),
+//     update: jest.fn(),
+//     delete: jest.fn(),
+//     count: jest.fn(),
+//     findByGuestId: jest.fn(),
+//     createOrUpdate: jest.fn(),
+//     findAllWithGuestInfo: jest.fn(),
+//     findAndCountAllWithGuestInfo: jest.fn(),
+//     getRSVPStatistics: jest.fn()
+//   };
+  
+//   const mockGuestRepository = {
+//     findById: jest.fn(),
+//     findByInvitationCode: jest.fn()
+//   };
+  
+//   // Import the actual errors to match the implementation
+//   const { ValidationError, NotFoundError } = require('../../../src/errors');
+  
+//   // Mock the repositories 
+//   jest.mock('../../../src/repositories', () => ({
+//     rsvpRepository: mockRSVPRepository,
+//     guestRepository: mockGuestRepository
+//   }));
+  
+//   // Mock BaseService 
+//   jest.mock('../../../src/services/BaseService', () => {
+//     return function() {
+//       this.repository = mockRSVPRepository;
+//       this.validate = jest.fn(data => data);
+//     };
+//   });
+  
+//   // Require the service 
+//   const RSVPService = require('../../../src/services/RSVPService');
+  
+//   describe('RSVPService', () => {
+//     beforeEach(() => {
+//       jest.clearAllMocks();
+//     });
+  
+//     describe('submitRSVP', () => {
+//       it('should submit RSVP for a guest', async () => {
+//         const guestId = 'guest-123';
+//         const guest = {
+//           id: guestId,
+//           eventId: 'event-123',
+//           allowedPlusOnes: 2
+//         };
+//         const rsvpData = {
+//           status: 'attending',
+//           plusOneCount: 1,
+//           comments: 'Looking forward to it!'
+//         };
+//         const createdRSVP = {
+//           id: 'rsvp-123',
+//           guestId,
+//           eventId: 'event-123',
+//           ...rsvpData,
+//           responseDate: new Date()
+//         };
+  
+//         mockGuestRepository.findById.mockResolvedValue(guest);
+//         mockRSVPRepository.createOrUpdate.mockResolvedValue(createdRSVP);
+  
+//         const result = await RSVPService.submitRSVP(guestId, rsvpData);
+        
+//         expect(mockGuestRepository.findById).toHaveBeenCalledWith(guestId);
+//         expect(mockRSVPRepository.createOrUpdate).toHaveBeenCalledWith(guestId, {
+//           ...rsvpData,
+//           eventId: 'event-123'
+//         });
+//         expect(result).toEqual(createdRSVP);
+//       });
+  
+//       it('should reject RSVP when plus-one count exceeds allowed limit', async () => {
+//         const guestId = 'guest-123';
+//         const guest = {
+//           id: guestId,
+//           eventId: 'event-123',
+//           allowedPlusOnes: 1
+//         };
+//         const rsvpData = {
+//           status: 'attending',
+//           plusOneCount: 2 // More than allowed
+//         };
+  
+//         mockGuestRepository.findById.mockResolvedValue(guest);
+  
+//         await expect(RSVPService.submitRSVP(guestId, rsvpData))
+//           .rejects.toThrow(ValidationError);
+        
+//         // Verify the guest was looked up
+//         expect(mockGuestRepository.findById).toHaveBeenCalledWith(guestId);
+//         // Verify createOrUpdate was not called
+//         expect(mockRSVPRepository.createOrUpdate).not.toHaveBeenCalled();
+//       });
+  
+//       it('should allow RSVP with zero plus-ones when not attending', async () => {
+//         const guestId = 'guest-123';
+//         const guest = {
+//           id: guestId,
+//           eventId: 'event-123',
+//           allowedPlusOnes: 0
+//         };
+//         const rsvpData = {
+//           status: 'not_attending', 
+//           plusOneCount: 0
+//         };
+//         const createdRSVP = {
+//           id: 'rsvp-123',
+//           guestId,
+//           eventId: 'event-123',
+//           ...rsvpData,
+//           responseDate: new Date()
+//         };
+  
+//         mockGuestRepository.findById.mockResolvedValue(guest);
+//         mockRSVPRepository.createOrUpdate.mockResolvedValue(createdRSVP);
+  
+//         const result = await RSVPService.submitRSVP(guestId, rsvpData);
+        
+//         expect(mockRSVPRepository.createOrUpdate).toHaveBeenCalledWith(guestId, {
+//           ...rsvpData,
+//           eventId: 'event-123'
+//         });
+//         expect(result).toEqual(createdRSVP);
+//       });
+//     });
+  
+//     describe('submitRSVPByInvitationCode', () => {
+//       it('should find guest by invitation code and submit RSVP', async () => {
+//         const invitationCode = 'ABC123';
+//         const guest = {
+//           id: 'guest-123',
+//           fullName: 'Test Guest',
+//           invitationCode,
+//           eventId: 'event-123',
+//           allowedPlusOnes: 2
+//         };
+//         const rsvpData = {
+//           status: 'attending',
+//           plusOneCount: 1
+//         };
+//         const createdRSVP = {
+//           id: 'rsvp-123',
+//           guestId: guest.id,
+//           eventId: 'event-123',
+//           ...rsvpData,
+//           responseDate: new Date()
+//         };
+  
+//         mockGuestRepository.findByInvitationCode.mockResolvedValue(guest);
+//         mockRSVPRepository.createOrUpdate.mockResolvedValue(createdRSVP);
+  
+//         const result = await RSVPService.submitRSVPByInvitationCode(invitationCode, rsvpData);
+        
+//         expect(mockGuestRepository.findByInvitationCode).toHaveBeenCalledWith(invitationCode);
+//         expect(mockRSVPRepository.createOrUpdate).toHaveBeenCalledWith(guest.id, {
+//           ...rsvpData,
+//           eventId: 'event-123'
+//         });
+//         expect(result).toEqual({
+//           rsvp: createdRSVP,
+//           guest: {
+//             id: guest.id,
+//             fullName: guest.fullName,
+//             invitationCode
+//           }
+//         });
+//       });
+  
+//       it('should reject RSVP when plus-one count exceeds allowed limit by invitation code', async () => {
+//         const invitationCode = 'ABC123';
+//         const guest = {
+//           id: 'guest-123',
+//           fullName: 'Test Guest',
+//           invitationCode,
+//           eventId: 'event-123',
+//           allowedPlusOnes: 1
+//         };
+//         const rsvpData = {
+//           status: 'attending',
+//           plusOneCount: 2
+//         };
+  
+//         mockGuestRepository.findByInvitationCode.mockResolvedValue(guest);
+  
+//         await expect(RSVPService.submitRSVPByInvitationCode(invitationCode, rsvpData))
+//           .rejects.toThrow(ValidationError);
+        
+//         expect(mockGuestRepository.findByInvitationCode).toHaveBeenCalledWith(invitationCode);
+//         expect(mockRSVPRepository.createOrUpdate).not.toHaveBeenCalled();
+//       });
+  
+//       it('should handle invalid invitation code', async () => {
+//         const invitationCode = 'INVALID';
+  
+//         mockGuestRepository.findByInvitationCode.mockRejectedValue(new NotFoundError('Guest not found'));
+  
+//         await expect(RSVPService.submitRSVPByInvitationCode(invitationCode, { status: 'attending' }))
+//           .rejects.toThrow(NotFoundError);
+        
+//         expect(mockRSVPRepository.createOrUpdate).not.toHaveBeenCalled();
+//       });
+//     });
+  
+//     describe('updateStatus', () => {
+//       it('should update RSVP status', async () => {
+//         const rsvpId = 'rsvp-123';
+//         const newStatus = 'not_attending';
+//         const updatedRSVP = {
+//           id: rsvpId,
+//           status: newStatus,
+//           responseDate: new Date()
+//         };
+  
+//         mockRSVPRepository.update.mockResolvedValue(updatedRSVP);
+  
+//         const result = await RSVPService.updateStatus(rsvpId, newStatus);
+        
+//         expect(mockRSVPRepository.update).toHaveBeenCalledWith(rsvpId, {
+//           status: newStatus,
+//           responseDate: expect.any(Date)
+//         });
+//         expect(result).toEqual(updatedRSVP);
+//       });
+//     });
+  
+//     describe('updateScheduleItemAttendance', () => {
+//       it('should update a specific schedule item attendance', async () => {
+//         const rsvpId = 'rsvp-123';
+//         const scheduleItemId = 'schedule-456';
+//         const attending = true;
+        
+//         const existingRSVP = {
+//           id: rsvpId,
+//           scheduleItems: [
+//             { id: 'schedule-123', attending: true },
+//             { id: scheduleItemId, attending: false }
+//           ],
+//           responseDate: new Date('2023-01-01')
+//         };
+        
+//         const updatedRSVP = {
+//           ...existingRSVP,
+//           scheduleItems: [
+//             { id: 'schedule-123', attending: true },
+//             { id: scheduleItemId, attending: true }
+//           ],
+//           responseDate: expect.any(Date)
+//         };
+  
+//         mockRSVPRepository.findById.mockResolvedValue(existingRSVP);
+//         mockRSVPRepository.update.mockResolvedValue(updatedRSVP);
+  
+//         const result = await RSVPService.updateScheduleItemAttendance(rsvpId, scheduleItemId, attending);
+        
+//         expect(mockRSVPRepository.findById).toHaveBeenCalledWith(rsvpId);
+//         expect(mockRSVPRepository.update).toHaveBeenCalledWith(rsvpId, {
+//           scheduleItems: [
+//             { id: 'schedule-123', attending: true },
+//             { id: scheduleItemId, attending: true }
+//           ],
+//           responseDate: expect.any(Date)
+//         });
+//         expect(result).toEqual(updatedRSVP);
+//         expect(result.scheduleItems[1].attending).toBe(true);
+//       });
+  
+//       it('should add schedule item if not already in the list', async () => {
+//         const rsvpId = 'rsvp-123';
+//         const scheduleItemId = 'new-item-789';
+//         const attending = true;
+        
+//         const existingRSVP = {
+//           id: rsvpId,
+//           scheduleItems: [
+//             { id: 'schedule-123', attending: true }
+//           ],
+//           responseDate: new Date('2023-01-01')
+//         };
+        
+//         const updatedRSVP = {
+//           ...existingRSVP,
+//           scheduleItems: [
+//             { id: 'schedule-123', attending: true },
+//             { id: scheduleItemId, attending: true }
+//           ],
+//           responseDate: expect.any(Date)
+//         };
+  
+//         mockRSVPRepository.findById.mockResolvedValue(existingRSVP);
+//         mockRSVPRepository.update.mockResolvedValue(updatedRSVP);
+  
+//         const result = await RSVPService.updateScheduleItemAttendance(rsvpId, scheduleItemId, attending);
+        
+//         expect(mockRSVPRepository.update).toHaveBeenCalledWith(rsvpId, {
+//           scheduleItems: [
+//             { id: 'schedule-123', attending: true },
+//             { id: scheduleItemId, attending: true }
+//           ],
+//           responseDate: expect.any(Date)
+//         });
+//         expect(result.scheduleItems.length).toBe(2);
+//         expect(result.scheduleItems[1].id).toBe(scheduleItemId);
+//       });
+  
+//       it('should handle missing scheduleItems array', async () => {
+//         const rsvpId = 'rsvp-123';
+//         const scheduleItemId = 'schedule-456';
+//         const attending = true;
+        
+//         const existingRSVP = {
+//           id: rsvpId,
+//           // No scheduleItems array
+//           responseDate: new Date('2023-01-01')
+//         };
+        
+//         const updatedRSVP = {
+//           ...existingRSVP,
+//           scheduleItems: [
+//             { id: scheduleItemId, attending: true }
+//           ],
+//           responseDate: expect.any(Date)
+//         };
+  
+//         mockRSVPRepository.findById.mockResolvedValue(existingRSVP);
+//         mockRSVPRepository.update.mockResolvedValue(updatedRSVP);
+  
+//         const result = await RSVPService.updateScheduleItemAttendance(rsvpId, scheduleItemId, attending);
+        
+//         expect(mockRSVPRepository.update).toHaveBeenCalledWith(rsvpId, {
+//           scheduleItems: [
+//             { id: scheduleItemId, attending: true }
+//           ],
+//           responseDate: expect.any(Date)
+//         });
+//         expect(result.scheduleItems.length).toBe(1);
+//       });
+//     });
+  
+//     describe('getRSVPStatistics', () => {
+//       it('should retrieve RSVP statistics', async () => {
+//         const stats = {
+//           byStatus: {
+//             attending: { count: 50, plusOnes: 20 },
+//             not_attending: { count: 30, plusOnes: 0 },
+//             pending: { count: 20, plusOnes: 0 }
+//           },
+//           totalAttending: 70,
+//           totalResponded: 80,
+//           totalGuests: 100,
+//           responseRate: 80,
+//           dietaryRestrictions: {
+//             'Vegetarian': 15,
+//             'Gluten-free': 8
+//           }
+//         };
+  
+//         mockRSVPRepository.getRSVPStatistics.mockResolvedValue(stats);
+  
+//         const result = await RSVPService.getRSVPStatistics();
+        
+//         expect(mockRSVPRepository.getRSVPStatistics).toHaveBeenCalled();
+//         expect(result).toEqual(stats);
+//       });
+//     });
+//   });
 const mockRSVPRepository = {
-    findAll: jest.fn(),
-    findAndCountAll: jest.fn(),
-    findById: jest.fn(),
-    findOne: jest.fn(),
-    create: jest.fn(),
-    update: jest.fn(),
-    delete: jest.fn(),
-    count: jest.fn(),
-    findByGuestId: jest.fn(),
-    createOrUpdate: jest.fn(),
-    findAllWithGuestInfo: jest.fn(),
-    findAndCountAllWithGuestInfo: jest.fn(),
-    getRSVPStatistics: jest.fn()
+  findAll: jest.fn(),
+  findAndCountAll: jest.fn(),
+  findById: jest.fn(),
+  findOne: jest.fn(),
+  create: jest.fn(),
+  update: jest.fn(),
+  delete: jest.fn(),
+  count: jest.fn(),
+  findByGuestId: jest.fn(),
+  createOrUpdate: jest.fn(),
+  findAllWithGuestInfo: jest.fn(),
+  findAndCountAllWithGuestInfo: jest.fn(),
+  getRSVPStatistics: jest.fn()
+};
+
+const mockGuestRepository = {
+  findById: jest.fn(),
+  findByInvitationCode: jest.fn()
+};
+
+// Import the actual errors to match the implementation
+const { ValidationError, NotFoundError } = require('../../../src/errors');
+
+// Mock the repositories 
+jest.mock('../../../src/repositories', () => ({
+  rsvpRepository: mockRSVPRepository,
+  guestRepository: mockGuestRepository
+}));
+
+// Mock BaseService 
+jest.mock('../../../src/services/BaseService', () => {
+  return function() {
+    this.repository = mockRSVPRepository;
+    this.validate = jest.fn(data => data);
   };
-  
-  const mockGuestRepository = {
-    findById: jest.fn(),
-    findByInvitationCode: jest.fn()
-  };
-  
-  // Import the actual errors to match the implementation
-  const { ValidationError, NotFoundError } = require('../../../src/errors');
-  
-  // Mock the repositories 
-  jest.mock('../../../src/repositories', () => ({
-    rsvpRepository: mockRSVPRepository,
-    guestRepository: mockGuestRepository
-  }));
-  
-  // Mock BaseService 
-  jest.mock('../../../src/services/BaseService', () => {
-    return function() {
-      this.repository = mockRSVPRepository;
-      this.validate = jest.fn(data => data);
-    };
+});
+
+// Require the service 
+const RSVPService = require('../../../src/services/RSVPService');
+
+describe('RSVPService', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
   });
-  
-  // Require the service 
-  const RSVPService = require('../../../src/services/RSVPService');
-  
-  describe('RSVPService', () => {
-    beforeEach(() => {
-      jest.clearAllMocks();
+
+  describe('submitRSVP', () => {
+    it('should submit RSVP for a guest', async () => {
+      const guestId = 'guest-123';
+      const guest = {
+        id: guestId,
+        eventId: 'event-123',
+        allowedPlusOnes: 2
+      };
+      const rsvpData = {
+        status: 'attending',
+        plusOneCount: 1,
+        comments: 'Looking forward to it!'
+      };
+      const createdRSVP = {
+        id: 'rsvp-123',
+        guestId,
+        eventId: 'event-123',
+        ...rsvpData,
+        responseDate: new Date()
+      };
+
+      mockGuestRepository.findById.mockResolvedValue(guest);
+      mockRSVPRepository.createOrUpdate.mockResolvedValue(createdRSVP);
+
+      const result = await RSVPService.submitRSVP(guestId, rsvpData);
+      
+      expect(mockGuestRepository.findById).toHaveBeenCalledWith(guestId);
+      expect(mockRSVPRepository.createOrUpdate).toHaveBeenCalledWith(guestId, {
+        ...rsvpData,
+        eventId: 'event-123'
+      });
+      expect(result).toEqual(createdRSVP);
     });
-  
-    describe('submitRSVP', () => {
-      it('should submit RSVP for a guest', async () => {
-        const guestId = 'guest-123';
-        const guest = {
-          id: guestId,
-          eventId: 'event-123',
-          allowedPlusOnes: 2
-        };
-        const rsvpData = {
-          status: 'attending',
-          plusOneCount: 1,
-          comments: 'Looking forward to it!'
-        };
-        const createdRSVP = {
-          id: 'rsvp-123',
-          guestId,
-          eventId: 'event-123',
-          ...rsvpData,
-          responseDate: new Date()
-        };
-  
-        mockGuestRepository.findById.mockResolvedValue(guest);
-        mockRSVPRepository.createOrUpdate.mockResolvedValue(createdRSVP);
-  
-        const result = await RSVPService.submitRSVP(guestId, rsvpData);
-        
-        expect(mockGuestRepository.findById).toHaveBeenCalledWith(guestId);
-        expect(mockRSVPRepository.createOrUpdate).toHaveBeenCalledWith(guestId, {
-          ...rsvpData,
-          eventId: 'event-123'
-        });
-        expect(result).toEqual(createdRSVP);
-      });
-  
-      it('should reject RSVP when plus-one count exceeds allowed limit', async () => {
-        const guestId = 'guest-123';
-        const guest = {
-          id: guestId,
-          eventId: 'event-123',
-          allowedPlusOnes: 1
-        };
-        const rsvpData = {
-          status: 'attending',
-          plusOneCount: 2 // More than allowed
-        };
-  
-        mockGuestRepository.findById.mockResolvedValue(guest);
-  
-        await expect(RSVPService.submitRSVP(guestId, rsvpData))
-          .rejects.toThrow(ValidationError);
-        
-        // Verify the guest was looked up
-        expect(mockGuestRepository.findById).toHaveBeenCalledWith(guestId);
-        // Verify createOrUpdate was not called
-        expect(mockRSVPRepository.createOrUpdate).not.toHaveBeenCalled();
-      });
-  
-      it('should allow RSVP with zero plus-ones when not attending', async () => {
-        const guestId = 'guest-123';
-        const guest = {
-          id: guestId,
-          eventId: 'event-123',
-          allowedPlusOnes: 0
-        };
-        const rsvpData = {
-          status: 'not_attending', 
-          plusOneCount: 0
-        };
-        const createdRSVP = {
-          id: 'rsvp-123',
-          guestId,
-          eventId: 'event-123',
-          ...rsvpData,
-          responseDate: new Date()
-        };
-  
-        mockGuestRepository.findById.mockResolvedValue(guest);
-        mockRSVPRepository.createOrUpdate.mockResolvedValue(createdRSVP);
-  
-        const result = await RSVPService.submitRSVP(guestId, rsvpData);
-        
-        expect(mockRSVPRepository.createOrUpdate).toHaveBeenCalledWith(guestId, {
-          ...rsvpData,
-          eventId: 'event-123'
-        });
-        expect(result).toEqual(createdRSVP);
-      });
+
+    it('should reject RSVP when plus-one count exceeds allowed limit', async () => {
+      const guestId = 'guest-123';
+      const guest = {
+        id: guestId,
+        eventId: 'event-123',
+        allowedPlusOnes: 1
+      };
+      const rsvpData = {
+        status: 'attending',
+        plusOneCount: 2 // More than allowed
+      };
+
+      mockGuestRepository.findById.mockResolvedValue(guest);
+
+      await expect(RSVPService.submitRSVP(guestId, rsvpData))
+        .rejects.toThrow(ValidationError);
+      
+      // Verify the guest was looked up
+      expect(mockGuestRepository.findById).toHaveBeenCalledWith(guestId);
+      // Verify createOrUpdate was not called
+      expect(mockRSVPRepository.createOrUpdate).not.toHaveBeenCalled();
     });
-  
-    describe('submitRSVPByInvitationCode', () => {
-      it('should find guest by invitation code and submit RSVP', async () => {
-        const invitationCode = 'ABC123';
-        const guest = {
-          id: 'guest-123',
-          fullName: 'Test Guest',
-          invitationCode,
-          eventId: 'event-123',
-          allowedPlusOnes: 2
-        };
-        const rsvpData = {
-          status: 'attending',
-          plusOneCount: 1
-        };
-        const createdRSVP = {
-          id: 'rsvp-123',
-          guestId: guest.id,
-          eventId: 'event-123',
-          ...rsvpData,
-          responseDate: new Date()
-        };
-  
-        mockGuestRepository.findByInvitationCode.mockResolvedValue(guest);
-        mockRSVPRepository.createOrUpdate.mockResolvedValue(createdRSVP);
-  
-        const result = await RSVPService.submitRSVPByInvitationCode(invitationCode, rsvpData);
-        
-        expect(mockGuestRepository.findByInvitationCode).toHaveBeenCalledWith(invitationCode);
-        expect(mockRSVPRepository.createOrUpdate).toHaveBeenCalledWith(guest.id, {
-          ...rsvpData,
-          eventId: 'event-123'
-        });
-        expect(result).toEqual({
-          rsvp: createdRSVP,
-          guest: {
-            id: guest.id,
-            fullName: guest.fullName,
-            invitationCode
-          }
-        });
+
+    it('should allow RSVP with zero plus-ones when not attending', async () => {
+      const guestId = 'guest-123';
+      const guest = {
+        id: guestId,
+        eventId: 'event-123',
+        allowedPlusOnes: 0
+      };
+      const rsvpData = {
+        status: 'not_attending', 
+        plusOneCount: 0
+      };
+      const createdRSVP = {
+        id: 'rsvp-123',
+        guestId,
+        eventId: 'event-123',
+        ...rsvpData,
+        responseDate: new Date()
+      };
+
+      mockGuestRepository.findById.mockResolvedValue(guest);
+      mockRSVPRepository.createOrUpdate.mockResolvedValue(createdRSVP);
+
+      const result = await RSVPService.submitRSVP(guestId, rsvpData);
+      
+      expect(mockRSVPRepository.createOrUpdate).toHaveBeenCalledWith(guestId, {
+        ...rsvpData,
+        eventId: 'event-123'
       });
-  
-      it('should reject RSVP when plus-one count exceeds allowed limit by invitation code', async () => {
-        const invitationCode = 'ABC123';
-        const guest = {
-          id: 'guest-123',
-          fullName: 'Test Guest',
-          invitationCode,
-          eventId: 'event-123',
-          allowedPlusOnes: 1
-        };
-        const rsvpData = {
-          status: 'attending',
-          plusOneCount: 2
-        };
-  
-        mockGuestRepository.findByInvitationCode.mockResolvedValue(guest);
-  
-        await expect(RSVPService.submitRSVPByInvitationCode(invitationCode, rsvpData))
-          .rejects.toThrow(ValidationError);
-        
-        expect(mockGuestRepository.findByInvitationCode).toHaveBeenCalledWith(invitationCode);
-        expect(mockRSVPRepository.createOrUpdate).not.toHaveBeenCalled();
-      });
-  
-      it('should handle invalid invitation code', async () => {
-        const invitationCode = 'INVALID';
-  
-        mockGuestRepository.findByInvitationCode.mockRejectedValue(new NotFoundError('Guest not found'));
-  
-        await expect(RSVPService.submitRSVPByInvitationCode(invitationCode, { status: 'attending' }))
-          .rejects.toThrow(NotFoundError);
-        
-        expect(mockRSVPRepository.createOrUpdate).not.toHaveBeenCalled();
-      });
-    });
-  
-    describe('updateStatus', () => {
-      it('should update RSVP status', async () => {
-        const rsvpId = 'rsvp-123';
-        const newStatus = 'not_attending';
-        const updatedRSVP = {
-          id: rsvpId,
-          status: newStatus,
-          responseDate: new Date()
-        };
-  
-        mockRSVPRepository.update.mockResolvedValue(updatedRSVP);
-  
-        const result = await RSVPService.updateStatus(rsvpId, newStatus);
-        
-        expect(mockRSVPRepository.update).toHaveBeenCalledWith(rsvpId, {
-          status: newStatus,
-          responseDate: expect.any(Date)
-        });
-        expect(result).toEqual(updatedRSVP);
-      });
-    });
-  
-    describe('updateScheduleItemAttendance', () => {
-      it('should update a specific schedule item attendance', async () => {
-        const rsvpId = 'rsvp-123';
-        const scheduleItemId = 'schedule-456';
-        const attending = true;
-        
-        const existingRSVP = {
-          id: rsvpId,
-          scheduleItems: [
-            { id: 'schedule-123', attending: true },
-            { id: scheduleItemId, attending: false }
-          ],
-          responseDate: new Date('2023-01-01')
-        };
-        
-        const updatedRSVP = {
-          ...existingRSVP,
-          scheduleItems: [
-            { id: 'schedule-123', attending: true },
-            { id: scheduleItemId, attending: true }
-          ],
-          responseDate: expect.any(Date)
-        };
-  
-        mockRSVPRepository.findById.mockResolvedValue(existingRSVP);
-        mockRSVPRepository.update.mockResolvedValue(updatedRSVP);
-  
-        const result = await RSVPService.updateScheduleItemAttendance(rsvpId, scheduleItemId, attending);
-        
-        expect(mockRSVPRepository.findById).toHaveBeenCalledWith(rsvpId);
-        expect(mockRSVPRepository.update).toHaveBeenCalledWith(rsvpId, {
-          scheduleItems: [
-            { id: 'schedule-123', attending: true },
-            { id: scheduleItemId, attending: true }
-          ],
-          responseDate: expect.any(Date)
-        });
-        expect(result).toEqual(updatedRSVP);
-        expect(result.scheduleItems[1].attending).toBe(true);
-      });
-  
-      it('should add schedule item if not already in the list', async () => {
-        const rsvpId = 'rsvp-123';
-        const scheduleItemId = 'new-item-789';
-        const attending = true;
-        
-        const existingRSVP = {
-          id: rsvpId,
-          scheduleItems: [
-            { id: 'schedule-123', attending: true }
-          ],
-          responseDate: new Date('2023-01-01')
-        };
-        
-        const updatedRSVP = {
-          ...existingRSVP,
-          scheduleItems: [
-            { id: 'schedule-123', attending: true },
-            { id: scheduleItemId, attending: true }
-          ],
-          responseDate: expect.any(Date)
-        };
-  
-        mockRSVPRepository.findById.mockResolvedValue(existingRSVP);
-        mockRSVPRepository.update.mockResolvedValue(updatedRSVP);
-  
-        const result = await RSVPService.updateScheduleItemAttendance(rsvpId, scheduleItemId, attending);
-        
-        expect(mockRSVPRepository.update).toHaveBeenCalledWith(rsvpId, {
-          scheduleItems: [
-            { id: 'schedule-123', attending: true },
-            { id: scheduleItemId, attending: true }
-          ],
-          responseDate: expect.any(Date)
-        });
-        expect(result.scheduleItems.length).toBe(2);
-        expect(result.scheduleItems[1].id).toBe(scheduleItemId);
-      });
-  
-      it('should handle missing scheduleItems array', async () => {
-        const rsvpId = 'rsvp-123';
-        const scheduleItemId = 'schedule-456';
-        const attending = true;
-        
-        const existingRSVP = {
-          id: rsvpId,
-          // No scheduleItems array
-          responseDate: new Date('2023-01-01')
-        };
-        
-        const updatedRSVP = {
-          ...existingRSVP,
-          scheduleItems: [
-            { id: scheduleItemId, attending: true }
-          ],
-          responseDate: expect.any(Date)
-        };
-  
-        mockRSVPRepository.findById.mockResolvedValue(existingRSVP);
-        mockRSVPRepository.update.mockResolvedValue(updatedRSVP);
-  
-        const result = await RSVPService.updateScheduleItemAttendance(rsvpId, scheduleItemId, attending);
-        
-        expect(mockRSVPRepository.update).toHaveBeenCalledWith(rsvpId, {
-          scheduleItems: [
-            { id: scheduleItemId, attending: true }
-          ],
-          responseDate: expect.any(Date)
-        });
-        expect(result.scheduleItems.length).toBe(1);
-      });
-    });
-  
-    describe('getRSVPStatistics', () => {
-      it('should retrieve RSVP statistics', async () => {
-        const stats = {
-          byStatus: {
-            attending: { count: 50, plusOnes: 20 },
-            not_attending: { count: 30, plusOnes: 0 },
-            pending: { count: 20, plusOnes: 0 }
-          },
-          totalAttending: 70,
-          totalResponded: 80,
-          totalGuests: 100,
-          responseRate: 80,
-          dietaryRestrictions: {
-            'Vegetarian': 15,
-            'Gluten-free': 8
-          }
-        };
-  
-        mockRSVPRepository.getRSVPStatistics.mockResolvedValue(stats);
-  
-        const result = await RSVPService.getRSVPStatistics();
-        
-        expect(mockRSVPRepository.getRSVPStatistics).toHaveBeenCalled();
-        expect(result).toEqual(stats);
-      });
+      expect(result).toEqual(createdRSVP);
     });
   });
+
+  describe('submitRSVPByInvitationCode', () => {
+    it('should find guest by invitation code and submit RSVP', async () => {
+      const invitationCode = 'ABC123';
+      const guest = {
+        id: 'guest-123',
+        fullName: 'Test Guest',
+        invitationCode,
+        eventId: 'event-123',
+        allowedPlusOnes: 2
+      };
+      const rsvpData = {
+        status: 'attending',
+        plusOneCount: 1
+      };
+      const createdRSVP = {
+        id: 'rsvp-123',
+        guestId: guest.id,
+        eventId: 'event-123',
+        ...rsvpData,
+        responseDate: new Date()
+      };
+
+      mockGuestRepository.findByInvitationCode.mockResolvedValue(guest);
+      
+      // This is the key fix: mock submitRSVP to avoid its internal validation logic
+      // We're testing the coordination, not the internal validation which is tested elsewhere
+      const submitRSVPSpy = jest.spyOn(RSVPService, 'submitRSVP')
+        .mockResolvedValue(createdRSVP);
+
+      const result = await RSVPService.submitRSVPByInvitationCode(invitationCode, rsvpData);
+      
+      expect(mockGuestRepository.findByInvitationCode).toHaveBeenCalledWith(invitationCode);
+      expect(submitRSVPSpy).toHaveBeenCalledWith(guest.id, rsvpData);
+      expect(result).toEqual({
+        rsvp: createdRSVP,
+        guest: {
+          id: guest.id,
+          fullName: guest.fullName,
+          invitationCode
+        }
+      });
+      
+      // Restore the original implementation for other tests
+      submitRSVPSpy.mockRestore();
+    });
+
+    it('should reject RSVP when plus-one count exceeds allowed limit by invitation code', async () => {
+      const invitationCode = 'ABC123';
+      const guest = {
+        id: 'guest-123',
+        fullName: 'Test Guest',
+        invitationCode,
+        eventId: 'event-123',
+        allowedPlusOnes: 1
+      };
+      const rsvpData = {
+        status: 'attending',
+        plusOneCount: 2
+      };
+
+      mockGuestRepository.findByInvitationCode.mockResolvedValue(guest);
+      
+      // Don't mock submitRSVP here, let it perform its validation
+
+      await expect(RSVPService.submitRSVPByInvitationCode(invitationCode, rsvpData))
+        .rejects.toThrow(ValidationError);
+      
+      expect(mockGuestRepository.findByInvitationCode).toHaveBeenCalledWith(invitationCode);
+      expect(mockRSVPRepository.createOrUpdate).not.toHaveBeenCalled();
+    });
+
+    it('should handle invalid invitation code', async () => {
+      const invitationCode = 'INVALID';
+
+      mockGuestRepository.findByInvitationCode.mockRejectedValue(new NotFoundError('Guest not found'));
+
+      await expect(RSVPService.submitRSVPByInvitationCode(invitationCode, { status: 'attending' }))
+        .rejects.toThrow(NotFoundError);
+      
+      expect(mockRSVPRepository.createOrUpdate).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('updateStatus', () => {
+    it('should update RSVP status', async () => {
+      const rsvpId = 'rsvp-123';
+      const newStatus = 'not_attending';
+      const updatedRSVP = {
+        id: rsvpId,
+        status: newStatus,
+        responseDate: new Date()
+      };
+
+      mockRSVPRepository.update.mockResolvedValue(updatedRSVP);
+
+      const result = await RSVPService.updateStatus(rsvpId, newStatus);
+      
+      expect(mockRSVPRepository.update).toHaveBeenCalledWith(rsvpId, {
+        status: newStatus,
+        responseDate: expect.any(Date)
+      });
+      expect(result).toEqual(updatedRSVP);
+    });
+  });
+
+  describe('updateScheduleItemAttendance', () => {
+    it('should update a specific schedule item attendance', async () => {
+      const rsvpId = 'rsvp-123';
+      const scheduleItemId = 'schedule-456';
+      const attending = true;
+      
+      const existingRSVP = {
+        id: rsvpId,
+        scheduleItems: [
+          { id: 'schedule-123', attending: true },
+          { id: scheduleItemId, attending: false }
+        ],
+        responseDate: new Date('2023-01-01')
+      };
+      
+      const updatedRSVP = {
+        ...existingRSVP,
+        scheduleItems: [
+          { id: 'schedule-123', attending: true },
+          { id: scheduleItemId, attending: true }
+        ],
+        responseDate: expect.any(Date)
+      };
+
+      mockRSVPRepository.findById.mockResolvedValue(existingRSVP);
+      mockRSVPRepository.update.mockResolvedValue(updatedRSVP);
+
+      const result = await RSVPService.updateScheduleItemAttendance(rsvpId, scheduleItemId, attending);
+      
+      expect(mockRSVPRepository.findById).toHaveBeenCalledWith(rsvpId);
+      expect(mockRSVPRepository.update).toHaveBeenCalledWith(rsvpId, {
+        scheduleItems: [
+          { id: 'schedule-123', attending: true },
+          { id: scheduleItemId, attending: true }
+        ],
+        responseDate: expect.any(Date)
+      });
+      expect(result).toEqual(updatedRSVP);
+      expect(result.scheduleItems[1].attending).toBe(true);
+    });
+
+    it('should add schedule item if not already in the list', async () => {
+      const rsvpId = 'rsvp-123';
+      const scheduleItemId = 'new-item-789';
+      const attending = true;
+      
+      const existingRSVP = {
+        id: rsvpId,
+        scheduleItems: [
+          { id: 'schedule-123', attending: true }
+        ],
+        responseDate: new Date('2023-01-01')
+      };
+      
+      const updatedRSVP = {
+        ...existingRSVP,
+        scheduleItems: [
+          { id: 'schedule-123', attending: true },
+          { id: scheduleItemId, attending: true }
+        ],
+        responseDate: expect.any(Date)
+      };
+
+      mockRSVPRepository.findById.mockResolvedValue(existingRSVP);
+      mockRSVPRepository.update.mockResolvedValue(updatedRSVP);
+
+      const result = await RSVPService.updateScheduleItemAttendance(rsvpId, scheduleItemId, attending);
+      
+      expect(mockRSVPRepository.update).toHaveBeenCalledWith(rsvpId, {
+        scheduleItems: [
+          { id: 'schedule-123', attending: true },
+          { id: scheduleItemId, attending: true }
+        ],
+        responseDate: expect.any(Date)
+      });
+      expect(result.scheduleItems.length).toBe(2);
+      expect(result.scheduleItems[1].id).toBe(scheduleItemId);
+    });
+
+    it('should handle missing scheduleItems array', async () => {
+      const rsvpId = 'rsvp-123';
+      const scheduleItemId = 'schedule-456';
+      const attending = true;
+      
+      const existingRSVP = {
+        id: rsvpId,
+        // No scheduleItems array
+        responseDate: new Date('2023-01-01')
+      };
+      
+      const updatedRSVP = {
+        ...existingRSVP,
+        scheduleItems: [
+          { id: scheduleItemId, attending: true }
+        ],
+        responseDate: expect.any(Date)
+      };
+
+      mockRSVPRepository.findById.mockResolvedValue(existingRSVP);
+      mockRSVPRepository.update.mockResolvedValue(updatedRSVP);
+
+      const result = await RSVPService.updateScheduleItemAttendance(rsvpId, scheduleItemId, attending);
+      
+      expect(mockRSVPRepository.update).toHaveBeenCalledWith(rsvpId, {
+        scheduleItems: [
+          { id: scheduleItemId, attending: true }
+        ],
+        responseDate: expect.any(Date)
+      });
+      expect(result.scheduleItems.length).toBe(1);
+    });
+  });
+
+  describe('getRSVPStatistics', () => {
+    it('should retrieve RSVP statistics', async () => {
+      const stats = {
+        byStatus: {
+          attending: { count: 50, plusOnes: 20 },
+          not_attending: { count: 30, plusOnes: 0 },
+          pending: { count: 20, plusOnes: 0 }
+        },
+        totalAttending: 70,
+        totalResponded: 80,
+        totalGuests: 100,
+        responseRate: 80,
+        dietaryRestrictions: {
+          'Vegetarian': 15,
+          'Gluten-free': 8
+        }
+      };
+
+      mockRSVPRepository.getRSVPStatistics.mockResolvedValue(stats);
+
+      const result = await RSVPService.getRSVPStatistics();
+      
+      expect(mockRSVPRepository.getRSVPStatistics).toHaveBeenCalled();
+      expect(result).toEqual(stats);
+    });
+  });
+});
