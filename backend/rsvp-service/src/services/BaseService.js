@@ -11,7 +11,7 @@ class BaseService {
    */
   constructor(repository) {
     this.repository = repository;
-    console.log("[ BASESERVICE CALLED ] : ", this)
+    // console.log("[ BASESERVICE CALLED ] : ", this)
   }
 
   /**

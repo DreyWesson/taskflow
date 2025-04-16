@@ -13,13 +13,10 @@ const { NotFoundError, ValidationError } = require('../errors');
  * Service for RSVP functionality
  */
 class RSVPService extends BaseService {
-  // constructor() {
-  //   super(rsvpRepository);
-  //   this.guestRepository = guestRepository;
-  // }
+
   constructor(rsvpRepo, guestRepo) {
-    console.log('Repositories received:', { rsvpRepo, guestRepo });
-    console.log('Repositories type:', typeof rsvpRepo, typeof guestRepo);
+    // console.log('Repositories received:', { rsvpRepo, guestRepo });
+    // console.log('Repositories type:', typeof rsvpRepo, typeof guestRepo);
     super(rsvpRepo);
     if (!guestRepo) throw new Error('GuestRepository is required');
     this.guestRepository = guestRepo;
