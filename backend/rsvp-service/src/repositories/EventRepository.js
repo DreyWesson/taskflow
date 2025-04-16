@@ -257,7 +257,4 @@ class EventRepository extends BaseRepository {
   }
 }
 
-// module.exports = new EventRepository();
-// const eventRepository = new EventRepository();
-// module.exports = eventRepository;
 module.exports = EventRepository;
