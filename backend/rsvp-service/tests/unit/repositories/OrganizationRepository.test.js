@@ -321,7 +321,7 @@ jest.mock('../../../src/repositories/BaseRepository', () => {
 });
 
 // Require OrganizationRepository after mocks are set up
-const { OrganizationRepository } = require('../../../src/repositories/OrganizationRepository');
+const OrganizationRepository = require('../../../src/repositories/OrganizationRepository');
 const models = require('../../../src/models');
 
 describe('OrganizationRepository', () => {

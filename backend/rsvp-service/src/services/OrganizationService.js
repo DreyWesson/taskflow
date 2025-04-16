@@ -12,7 +12,7 @@ const {
  * Service for Organization functionality
  */
 class OrganizationService extends BaseService {
-  constructor() {
+  constructor(organizationRepository) {
     super(organizationRepository);
   }
 
@@ -85,5 +85,5 @@ class OrganizationService extends BaseService {
     return this.repository.findAndCountAllWithFilters(filters, options);
   }
 }
-
-module.exports = new OrganizationService();
+// module.exports = new OrganizationService(organizationRepository);
+module.exports = OrganizationService;

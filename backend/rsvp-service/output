@@ -1,0 +1,1072 @@
+
+==================================================
+FILE: BaseService.test.js
+==================================================
+const BaseService = require('../../../src/services/BaseService');
+describe('BaseService', () => {
+let service;
+let mockRepository;
+beforeEach(() => {
+mockRepository = {
+findAll: jest.fn().mockResolvedValue(['item1', 'item2']),
+findAndCountAll: jest.fn().mockResolvedValue({ count: 2, rows: ['item1', 'item2'] }),
+findById: jest.fn().mockResolvedValue({ id: '123' }),
+findOne: jest.fn().mockResolvedValue({ id: '123' }),
+create: jest.fn().mockResolvedValue({ id: '123', name: 'New Item' }),
+update: jest.fn().mockResolvedValue({ id: '123', name: 'Updated Item' }),
+delete: jest.fn().mockResolvedValue(true),
+count: jest.fn().mockResolvedValue(5)
+};
+service = new BaseService(mockRepository);
+});
+describe('findAll', () => {
+it('should call repository findAll with provided options', async () => {
+const options = { where: { status: 'active' } };
+await service.findAll(options);
+expect(mockRepository.findAll).toHaveBeenCalledWith(options);
+});
+it('should return data from repository', async () => {
+const result = await service.findAll();
+expect(result).toEqual(['item1', 'item2']);
+});
+});
+describe('findById', () => {
+it('should call repository findById with provided id and options', async () => {
+const options = { include: ['related'] };
+await service.findById('123', options);
+expect(mockRepository.findById).toHaveBeenCalledWith('123', options);
+});
+it('should return data from repository', async () => {
+const result = await service.findById('123');
+expect(result).toEqual({ id: '123' });
+});
+});
+describe('create', () => {
+it('should call repository create with provided data and options', async () => {
+const data = { name: 'New Item' };
+const options = { transaction: {} };
+await service.create(data, options);
+expect(mockRepository.create).toHaveBeenCalledWith(data, options);
+});
+it('should return data from repository', async () => {
+const data = { name: 'New Item' };
+const result = await service.create(data);
+expect(result).toEqual({ id: '123', name: 'New Item' });
+});
+});
+describe('update', () => {
+it('should call repository update with provided id, data and options', async () => {
+const data = { name: 'Updated Item' };
+const options = { transaction: {} };
+await service.update('123', data, options);
+expect(mockRepository.update).toHaveBeenCalledWith('123', data, options);
+});
+it('should return data from repository', async () => {
+const data = { name: 'Updated Item' };
+const result = await service.update('123', data);
+expect(result).toEqual({ id: '123', name: 'Updated Item' });
+});
+});
+describe('delete', () => {
+it('should call repository delete with provided id and options', async () => {
+const options = { force: true };
+await service.delete('123', options);
+expect(mockRepository.delete).toHaveBeenCalledWith('123', options);
+});
+it('should return result from repository', async () => {
+const result = await service.delete('123');
+expect(result).toBe(true);
+});
+});
+});
+
+==================================================
+FILE: EventService.test.js
+==================================================
+const mockRepository = {
+findAll: jest.fn(),
+findAndCountAll: jest.fn(),
+findById: jest.fn(),
+findOne: jest.fn(),
+create: jest.fn(),
+update: jest.fn(),
+delete: jest.fn(),
+count: jest.fn(),
+findBySlug: jest.fn(),
+findBySlugWithDetails: jest.fn(),
+findAllWithFilters: jest.fn(),
+updateSettings: jest.fn(),
+getEventStatistics: jest.fn(),
+};
+const mockOp = {
+ne: Symbol('ne')
+};
+jest.mock('../../../src/models', () => ({
+Sequelize: {
+Op: mockOp
+}
+}));
+jest.mock('../../../src/repositories', () => ({
+eventRepository: mockRepository
+}));
+jest.mock('../../../src/services/BaseService', () => {
+return function() {
+this.repository = mockRepository;
+this.validate = jest.fn(data => data);
+};
+});
+jest.mock('../../../src/services/EventService', () => {
+const originalModule = jest.requireActual('../../../src/services/EventService');
+originalModule.update = async function(id, data) {
+const validatedData = this.validate(data, this.updateSchema);
+if (validatedData.slug) {
+const existingEvent = await this.repository.findOne({
+where: {
+slug: validatedData.slug,
+id: { [mockOp.ne]: id },
+},
+});
+if (existingEvent) {
+const { ConflictError } = require('../../../src/errors');
+throw new ConflictError(
+`Event with slug "${validatedData.slug}" already exists`
+);
+}
+}
+return this.repository.update(id, validatedData);
+};
+return originalModule;
+});
+const EventService = require('../../../src/services/EventService');
+const { ConflictError } = require('../../../src/errors');
+describe('EventService', () => {
+beforeEach(() => {
+jest.clearAllMocks();
+});
+describe('create', () => {
+it('should generate slug from title if not provided', async () => {
+const eventData = {
+title: 'Test Event 2023',
+eventType: 'conference',
+startDate: '2023-12-31T00:00:00.000Z'
+};
+mockRepository.findOne.mockResolvedValue(null);
+mockRepository.create.mockResolvedValue({
+id: '123',
+...eventData,
+slug: 'test-event-2023'
+});
+const result = await EventService.create(eventData);
+expect(mockRepository.findOne).toHaveBeenCalledWith({
+where: { slug: 'test-event-2023' }
+});
+expect(mockRepository.create).toHaveBeenCalledWith({
+...eventData,
+slug: 'test-event-2023'
+});
+expect(result.slug).toBe('test-event-2023');
+});
+it('should throw ConflictError if event with same slug exists', async () => {
+const eventData = {
+title: 'Test Event',
+slug: 'test-event',
+eventType: 'conference',
+startDate: '2023-12-31T00:00:00.000Z'
+};
+mockRepository.findOne.mockResolvedValue({ id: '456', slug: 'test-event' });
+await expect(EventService.create(eventData))
+.rejects.toThrow(ConflictError);
+expect(mockRepository.findOne).toHaveBeenCalledWith({
+where: { slug: 'test-event' }
+});
+expect(mockRepository.create).not.toHaveBeenCalled();
+});
+});
+describe('update', () => {
+it('should check for slug conflicts when slug is provided', async () => {
+const eventId = '123';
+const eventData = {
+title: 'Updated Event',
+slug: 'updated-event'
+};
+mockRepository.findOne.mockResolvedValue(null);
+mockRepository.update.mockResolvedValue({
+id: eventId,
+...eventData
+});
+await EventService.update(eventId, eventData);
+expect(mockRepository.findOne).toHaveBeenCalledWith({
+where: {
+slug: 'updated-event',
+id: { [mockOp.ne]: eventId }
+}
+});
+expect(mockRepository.update).toHaveBeenCalledWith(eventId, eventData);
+});
+});
+describe('findBySlugWithDetails', () => {
+it('should call repository method with slug', async () => {
+const eventSlug = 'test-event';
+const expectedEvent = {
+id: '123',
+slug: eventSlug,
+title: 'Test Event'
+};
+mockRepository.findBySlugWithDetails.mockResolvedValue(expectedEvent);
+const result = await EventService.findBySlugWithDetails(eventSlug);
+expect(mockRepository.findBySlugWithDetails).toHaveBeenCalledWith(eventSlug);
+expect(result).toEqual(expectedEvent);
+});
+});
+describe('updateSettings', () => {
+it('should validate settings and call repository method', async () => {
+const eventId = '123';
+const settings = {
+allowPlusOnes: true,
+maxPlusOnesPerGuest: 2
+};
+mockRepository.updateSettings.mockResolvedValue({
+id: eventId,
+settings
+});
+const result = await EventService.updateSettings(eventId, settings);
+expect(mockRepository.updateSettings).toHaveBeenCalledWith(eventId, settings);
+expect(result.settings).toEqual(settings);
+});
+});
+describe('publishEvent', () => {
+it('should update event status to published', async () => {
+const eventId = '123';
+const updatedEvent = {
+id: eventId,
+status: 'published'
+};
+mockRepository.update.mockResolvedValue(updatedEvent);
+const result = await EventService.publishEvent(eventId);
+expect(mockRepository.update).toHaveBeenCalledWith(eventId, { status: 'published' });
+expect(result).toEqual(updatedEvent);
+});
+});
+});
+
+==================================================
+FILE: GuestService.test.js
+==================================================
+const mockRepository = {
+findAll: jest.fn(),
+findAndCountAll: jest.fn(),
+findById: jest.fn(),
+findOne: jest.fn(),
+create: jest.fn(),
+update: jest.fn(),
+delete: jest.fn(),
+count: jest.fn(),
+findByInvitationCode: jest.fn(),
+findByEmail: jest.fn(),
+findAllWithFilters: jest.fn(),
+findAndCountAllWithFilters: jest.fn(),
+findPrimaryGuests: jest.fn(),
+findPlusOnes: jest.fn(),
+generateUniqueInvitationCode: jest.fn(),
+withTransaction: jest.fn(callback => callback({ commit: jest.fn() })),
+getGuestStatistics: jest.fn()
+};
+jest.mock('../../../src/repositories', () => ({
+guestRepository: mockRepository
+}));
+const { NotFoundError, ConflictError } = require('../../../src/errors');
+jest.mock('../../../src/services/BaseService', () => {
+return function() {
+this.repository = mockRepository;
+this.validate = jest.fn(data => data);
+};
+});
+const GuestService = require('../../../src/services/GuestService');
+describe('GuestService', () => {
+beforeEach(() => {
+jest.clearAllMocks();
+});
+describe('create', () => {
+it('should create a guest with given data', async () => {
+const guestData = {
+firstName: 'John',
+lastName: 'Doe',
+email: 'john.doe@example.com',
+eventId: '123',
+relationshipCategory: 'Friend'
+};
+mockRepository.create.mockResolvedValue({
+id: 'guest-123',
+...guestData,
+fullName: 'John Doe',
+invitationCode: 'ABC123'
+});
+const result = await GuestService.create(guestData);
+expect(mockRepository.create).toHaveBeenCalledWith({
+...guestData,
+fullName: 'John Doe'
+});
+expect(result.invitationCode).toBe('ABC123');
+});
+it('should throw conflict error if email already exists', async () => {
+const guestData = {
+firstName: 'John',
+lastName: 'Doe',
+email: 'existing@example.com',
+eventId: '123'
+};
+mockRepository.create.mockRejectedValue(new ConflictError('Guest with email already exists'));
+await expect(GuestService.create(guestData))
+.rejects.toThrow(ConflictError);
+});
+it('should use provided fullName if available', async () => {
+const guestData = {
+fullName: 'Full Name Test',
+email: 'fullname@example.com',
+eventId: '123'
+};
+mockRepository.create.mockResolvedValue({
+id: 'guest-123',
+...guestData,
+invitationCode: 'ABC123'
+});
+const result = await GuestService.create(guestData);
+expect(mockRepository.create).toHaveBeenCalledWith(guestData);
+expect(result.fullName).toBe('Full Name Test');
+});
+});
+describe('update', () => {
+it('should update a guest with given data', async () => {
+const guestId = 'guest-123';
+const guestData = {
+firstName: 'John',
+lastName: 'Updated'
+};
+mockRepository.findById.mockResolvedValue({
+id: guestId,
+firstName: 'John',
+lastName: 'Doe',
+fullName: 'John Doe'
+});
+mockRepository.update.mockResolvedValue({
+id: guestId,
+firstName: 'John',
+lastName: 'Updated',
+fullName: 'John Updated'
+});
+const result = await GuestService.update(guestId, guestData);
+expect(mockRepository.findById).toHaveBeenCalledWith(guestId);
+expect(mockRepository.update).toHaveBeenCalledWith(guestId, {
+...guestData,
+fullName: 'John Updated'
+});
+expect(result.lastName).toBe('Updated');
+expect(result.fullName).toBe('John Updated');
+});
+it('should keep existing fullName if not updating first/last name', async () => {
+const guestId = 'guest-123';
+const guestData = {
+group: 'VIP'
+};
+mockRepository.findById.mockResolvedValue({
+id: guestId,
+firstName: 'John',
+lastName: 'Doe',
+fullName: 'John Doe'
+});
+mockRepository.update.mockResolvedValue({
+id: guestId,
+firstName: 'John',
+lastName: 'Doe',
+fullName: 'John Doe',
+group: 'VIP'
+});
+const result = await GuestService.update(guestId, guestData);
+expect(mockRepository.update).toHaveBeenCalledWith(guestId, {
+group: 'VIP'
+});
+expect(result.group).toBe('VIP');
+});
+});
+describe('findByInvitationCode', () => {
+it('should retrieve guest by invitation code', async () => {
+const invitationCode = 'ABC123';
+const expected = {
+id: 'guest-123',
+firstName: 'John',
+lastName: 'Doe',
+invitationCode
+};
+mockRepository.findByInvitationCode.mockResolvedValue(expected);
+const result = await GuestService.findByInvitationCode(invitationCode);
+expect(mockRepository.findByInvitationCode).toHaveBeenCalledWith(invitationCode);
+expect(result).toEqual(expected);
+});
+it('should throw NotFoundError if guest not found', async () => {
+const invitationCode = 'INVALID';
+mockRepository.findByInvitationCode.mockRejectedValue(new NotFoundError('Guest not found'));
+await expect(GuestService.findByInvitationCode(invitationCode))
+.rejects.toThrow(NotFoundError);
+});
+});
+describe('createPlusOne', () => {
+it('should create a plus-one guest for a primary guest', async () => {
+const primaryGuestId = 'primary-123';
+const primaryGuest = {
+id: primaryGuestId,
+firstName: 'Primary',
+lastName: 'Guest',
+eventId: 'event-123',
+allowedPlusOnes: 2,
+type: 'primary'
+};
+const plusOneData = {
+firstName: 'Plus',
+lastName: 'One'
+};
+mockRepository.findById.mockResolvedValue(primaryGuest);
+mockRepository.findPlusOnes.mockResolvedValue([]);
+mockRepository.create.mockResolvedValue({
+id: 'plus-one-123',
+...plusOneData,
+fullName: 'Plus One',
+primaryGuestId,
+eventId: 'event-123',
+type: 'plus_one'
+});
+const result = await GuestService.createPlusOne(primaryGuestId, plusOneData);
+expect(mockRepository.findById).toHaveBeenCalledWith(primaryGuestId);
+expect(mockRepository.findPlusOnes).toHaveBeenCalledWith(primaryGuestId);
+expect(mockRepository.create).toHaveBeenCalledWith({
+...plusOneData,
+primaryGuestId,
+type: 'plus_one',
+eventId: 'event-123',
+fullName: 'Plus One'
+});
+expect(result.type).toBe('plus_one');
+expect(result.primaryGuestId).toBe(primaryGuestId);
+});
+it('should throw error if exceeding allowed plus-ones', async () => {
+const primaryGuestId = 'primary-123';
+const primaryGuest = {
+id: primaryGuestId,
+firstName: 'Primary',
+lastName: 'Guest',
+allowedPlusOnes: 1
+};
+const existingPlusOnes = [{ id: 'existing-plus-one' }];
+const plusOneData = {
+firstName: 'Another',
+lastName: 'PlusOne'
+};
+mockRepository.findById.mockResolvedValue(primaryGuest);
+mockRepository.findPlusOnes.mockResolvedValue(existingPlusOnes);
+await expect(GuestService.createPlusOne(primaryGuestId, plusOneData))
+.rejects.toThrow('Guest has reached the maximum number of allowed plus-ones');
+expect(mockRepository.create).not.toHaveBeenCalled();
+});
+});
+describe('bulkImport', () => {
+it('should import multiple guests in a transaction', async () => {
+const guestsData = [
+{
+firstName: 'Guest1',
+lastName: 'One',
+email: 'guest1@example.com',
+eventId: 'event-123'
+},
+{
+firstName: 'Guest2',
+lastName: 'Two',
+email: 'guest2@example.com',
+eventId: 'event-123'
+}
+];
+mockRepository.create
+.mockResolvedValueOnce({
+id: 'guest1-id',
+...guestsData[0],
+fullName: 'Guest1 One'
+})
+.mockResolvedValueOnce({
+id: 'guest2-id',
+...guestsData[1],
+fullName: 'Guest2 Two'
+});
+const result = await GuestService.bulkImport(guestsData);
+expect(mockRepository.withTransaction).toHaveBeenCalled();
+expect(mockRepository.create).toHaveBeenCalledTimes(2);
+expect(result.successful.length).toBe(2);
+expect(result.failed.length).toBe(0);
+});
+it('should track failed imports', async () => {
+const guestsData = [
+{
+firstName: 'Valid',
+lastName: 'Guest',
+email: 'valid@example.com',
+eventId: 'event-123'
+},
+{
+email: 'invalid@example.com',
+eventId: 'event-123'
+}
+];
+mockRepository.create
+.mockResolvedValueOnce({
+id: 'valid-id',
+...guestsData[0],
+fullName: 'Valid Guest'
+})
+.mockRejectedValueOnce(new Error('Validation error'));
+const result = await GuestService.bulkImport(guestsData);
+expect(result.successful.length).toBe(1);
+expect(result.failed.length).toBe(1);
+expect(result.failed[0].data).toEqual(guestsData[1]);
+expect(result.failed[0].error).toBe('Validation error');
+});
+});
+describe('markInvitationSent', () => {
+it('should update invitation status and timestamp', async () => {
+const guestId = 'guest-123';
+const method = 'email';
+const updatedGuest = {
+id: guestId,
+invitationStatus: 'sent',
+invitationSentAt: expect.any(Date),
+invitationMethod: method
+};
+mockRepository.update.mockResolvedValue(updatedGuest);
+const result = await GuestService.markInvitationSent(guestId, method);
+expect(mockRepository.update).toHaveBeenCalledWith(guestId, {
+invitationStatus: 'sent',
+invitationSentAt: expect.any(Date),
+invitationMethod: method
+});
+expect(result).toEqual(updatedGuest);
+});
+});
+describe('getGuestStatistics', () => {
+it('should retrieve guest statistics', async () => {
+const stats = {
+total: 100,
+byRelationship: {
+'Family': 50,
+'Friend': 30,
+'Colleague': 20
+},
+byInvitationStatus: {
+'sent': 80,
+'not_sent': 20
+}
+};
+mockRepository.getGuestStatistics.mockResolvedValue(stats);
+const result = await GuestService.getGuestStatistics();
+expect(mockRepository.getGuestStatistics).toHaveBeenCalled();
+expect(result).toEqual(stats);
+});
+});
+});
+
+==================================================
+FILE: OrganizationService.test.js
+==================================================
+const mockRepository = {
+findAll: jest.fn(),
+findAndCountAll: jest.fn(),
+findById: jest.fn(),
+findOne: jest.fn(),
+create: jest.fn(),
+update: jest.fn(),
+delete: jest.fn(),
+count: jest.fn(),
+findBySlug: jest.fn(),
+findActiveBySlug: jest.fn(),
+findAndCountAllWithFilters: jest.fn(),
+updateSettings: jest.fn(),
+updateThemeSettings: jest.fn()
+};
+jest.mock('../../../src/repositories', () => ({
+organizationRepository: mockRepository
+}));
+const { NotFoundError } = require('../../../src/errors');
+jest.mock('../../../src/services/BaseService', () => {
+return function() {
+this.repository = mockRepository;
+this.validate = jest.fn(data => data);
+};
+});
+const OrganizationService = require('../../../src/services/OrganizationService');
+describe('OrganizationService', () => {
+beforeEach(() => {
+jest.clearAllMocks();
+});
+describe('create', () => {
+it('should create an organization with validated data', async () => {
+const orgData = {
+name: 'Test Organization',
+slug: 'test-organization',
+email: 'info@test-org.com'
+};
+const createdOrg = {
+id: 'org-123',
+...orgData,
+isActive: true,
+createdAt: new Date()
+};
+mockRepository.create.mockResolvedValue(createdOrg);
+const result = await OrganizationService.create(orgData);
+expect(mockRepository.create).toHaveBeenCalledWith(orgData);
+expect(result).toEqual(createdOrg);
+});
+it('should validate organization data', async () => {
+const invalidData = {
+email: 'invalid@test.com'
+};
+mockRepository.create.mockRejectedValueOnce(new Error('Name is required'));
+await expect(OrganizationService.create(invalidData))
+.rejects.toThrow('Name is required');
+expect(mockRepository.create).toHaveBeenCalledWith(invalidData);
+});
+});
+describe('update', () => {
+it('should update an organization with validated data', async () => {
+const orgId = 'org-123';
+const updateData = {
+name: 'Updated Organization',
+email: 'updated@test-org.com'
+};
+const updatedOrg = {
+id: orgId,
+name: 'Updated Organization',
+slug: 'test-organization',
+email: 'updated@test-org.com'
+};
+mockRepository.update.mockResolvedValue(updatedOrg);
+const result = await OrganizationService.update(orgId, updateData);
+expect(mockRepository.update).toHaveBeenCalledWith(orgId, updateData);
+expect(result).toEqual(updatedOrg);
+});
+});
+describe('updateSettings', () => {
+it('should update organization settings', async () => {
+const orgId = 'org-123';
+const settings = {
+emailNotifications: true,
+language: 'en-US'
+};
+const updatedOrg = {
+id: orgId,
+name: 'Test Organization',
+settings: {
+existingSetting: 'value',
+emailNotifications: true,
+language: 'en-US'
+}
+};
+mockRepository.updateSettings.mockResolvedValue(updatedOrg);
+const result = await OrganizationService.updateSettings(orgId, settings);
+expect(mockRepository.updateSettings).toHaveBeenCalledWith(orgId, settings);
+expect(result).toEqual(updatedOrg);
+});
+});
+describe('updateThemeSettings', () => {
+it('should update organization theme settings', async () => {
+const orgId = 'org-123';
+const themeSettings = {
+primaryColor: '#1a73e8',
+fontFamily: 'Roboto'
+};
+const updatedOrg = {
+id: orgId,
+name: 'Test Organization',
+defaultThemeSettings: {
+existingTheme: 'dark',
+primaryColor: '#1a73e8',
+fontFamily: 'Roboto'
+}
+};
+mockRepository.updateThemeSettings.mockResolvedValue(updatedOrg);
+const result = await OrganizationService.updateThemeSettings(orgId, themeSettings);
+expect(mockRepository.updateThemeSettings).toHaveBeenCalledWith(orgId, themeSettings);
+expect(result).toEqual(updatedOrg);
+});
+});
+describe('findBySlug', () => {
+it('should find organization by slug', async () => {
+const slug = 'test-organization';
+const org = {
+id: 'org-123',
+name: 'Test Organization',
+slug
+};
+mockRepository.findBySlug.mockResolvedValue(org);
+const result = await OrganizationService.findBySlug(slug);
+expect(mockRepository.findBySlug).toHaveBeenCalledWith(slug);
+expect(result).toEqual(org);
+});
+it('should throw NotFoundError if organization not found', async () => {
+const slug = 'non-existent';
+mockRepository.findBySlug.mockRejectedValue(new NotFoundError('Organization not found'));
+await expect(OrganizationService.findBySlug(slug))
+.rejects.toThrow(NotFoundError);
+});
+});
+describe('findAndCountAllWithFilters', () => {
+it('should filter and paginate organizations', async () => {
+const filters = {
+name: 'Test',
+isActive: true,
+sort: 'createdAt',
+order: 'desc'
+};
+const options = {
+limit: 10,
+offset: 0
+};
+const result = {
+count: 2,
+rows: [
+{ id: 'org-1', name: 'Test Organization 1' },
+{ id: 'org-2', name: 'Test Organization 2' }
+]
+};
+mockRepository.findAndCountAllWithFilters.mockResolvedValue(result);
+const response = await OrganizationService.findAndCountAllWithFilters(filters, options);
+expect(mockRepository.findAndCountAllWithFilters).toHaveBeenCalledWith(
+{ name: 'Test', isActive: true, sort: 'createdAt', order: 'desc' },
+{ limit: 10, offset: 0 }
+);
+expect(response).toEqual(result);
+});
+it('should clean undefined or empty filter values', async () => {
+const filters = {
+name: 'Test',
+isActive: undefined,
+plan: ''
+};
+const options = { limit: 10, offset: 0 };
+mockRepository.findAndCountAllWithFilters.mockResolvedValue({ count: 0, rows: [] });
+await OrganizationService.findAndCountAllWithFilters(filters, options);
+expect(mockRepository.findAndCountAllWithFilters).toHaveBeenCalledWith(
+{ name: 'Test' },
+options
+);
+});
+});
+});
+
+==================================================
+FILE: RSVPService.test.js
+==================================================
+const mockRSVPRepository = {
+findAll: jest.fn(),
+findAndCountAll: jest.fn(),
+findById: jest.fn(),
+findOne: jest.fn(),
+create: jest.fn(),
+update: jest.fn(),
+delete: jest.fn(),
+count: jest.fn(),
+findByGuestId: jest.fn(),
+createOrUpdate: jest.fn(),
+findAllWithGuestInfo: jest.fn(),
+findAndCountAllWithGuestInfo: jest.fn(),
+getRSVPStatistics: jest.fn()
+};
+const mockGuestRepository = {
+findById: jest.fn(),
+findByInvitationCode: jest.fn()
+};
+const { ValidationError, NotFoundError } = require('../../../src/errors');
+jest.mock('../../../src/repositories', () => ({
+rsvpRepository: mockRSVPRepository,
+guestRepository: mockGuestRepository
+}));
+jest.mock('../../../src/services/BaseService', () => {
+return function() {
+this.repository = mockRSVPRepository;
+this.validate = jest.fn(data => data);
+};
+});
+const RSVPService = require('../../../src/services/RSVPService');
+describe('RSVPService', () => {
+beforeEach(() => {
+jest.clearAllMocks();
+});
+describe('submitRSVP', () => {
+it('should submit RSVP for a guest', async () => {
+const guestId = 'guest-123';
+const guest = {
+id: guestId,
+eventId: 'event-123',
+allowedPlusOnes: 2
+};
+const rsvpData = {
+status: 'attending',
+plusOneCount: 1,
+comments: 'Looking forward to it!'
+};
+const createdRSVP = {
+id: 'rsvp-123',
+guestId,
+eventId: 'event-123',
+...rsvpData,
+responseDate: new Date()
+};
+mockGuestRepository.findById.mockResolvedValue(guest);
+mockRSVPRepository.createOrUpdate.mockResolvedValue(createdRSVP);
+const result = await RSVPService.submitRSVP(guestId, rsvpData);
+expect(mockGuestRepository.findById).toHaveBeenCalledWith(guestId);
+expect(mockRSVPRepository.createOrUpdate).toHaveBeenCalledWith(guestId, {
+...rsvpData,
+eventId: 'event-123'
+});
+expect(result).toEqual(createdRSVP);
+});
+it('should reject RSVP when plus-one count exceeds allowed limit', async () => {
+const guestId = 'guest-123';
+const guest = {
+id: guestId,
+eventId: 'event-123',
+allowedPlusOnes: 1
+};
+const rsvpData = {
+status: 'attending',
+plusOneCount: 2
+};
+mockGuestRepository.findById.mockResolvedValue(guest);
+await expect(RSVPService.submitRSVP(guestId, rsvpData))
+.rejects.toThrow(ValidationError);
+expect(mockGuestRepository.findById).toHaveBeenCalledWith(guestId);
+expect(mockRSVPRepository.createOrUpdate).not.toHaveBeenCalled();
+});
+it('should allow RSVP with zero plus-ones when not attending', async () => {
+const guestId = 'guest-123';
+const guest = {
+id: guestId,
+eventId: 'event-123',
+allowedPlusOnes: 0
+};
+const rsvpData = {
+status: 'not_attending',
+plusOneCount: 0
+};
+const createdRSVP = {
+id: 'rsvp-123',
+guestId,
+eventId: 'event-123',
+...rsvpData,
+responseDate: new Date()
+};
+mockGuestRepository.findById.mockResolvedValue(guest);
+mockRSVPRepository.createOrUpdate.mockResolvedValue(createdRSVP);
+const result = await RSVPService.submitRSVP(guestId, rsvpData);
+expect(mockRSVPRepository.createOrUpdate).toHaveBeenCalledWith(guestId, {
+...rsvpData,
+eventId: 'event-123'
+});
+expect(result).toEqual(createdRSVP);
+});
+});
+describe('submitRSVPByInvitationCode', () => {
+it('should find guest by invitation code and submit RSVP', async () => {
+const invitationCode = 'ABC123';
+const guest = {
+id: 'guest-123',
+fullName: 'Test Guest',
+invitationCode,
+eventId: 'event-123',
+allowedPlusOnes: 2
+};
+const rsvpData = {
+status: 'attending',
+plusOneCount: 1
+};
+const createdRSVP = {
+id: 'rsvp-123',
+guestId: guest.id,
+eventId: 'event-123',
+...rsvpData,
+responseDate: new Date()
+};
+mockGuestRepository.findByInvitationCode.mockResolvedValue(guest);
+const submitRSVPSpy = jest.spyOn(RSVPService, 'submitRSVP')
+.mockResolvedValue(createdRSVP);
+const result = await RSVPService.submitRSVPByInvitationCode(invitationCode, rsvpData);
+expect(mockGuestRepository.findByInvitationCode).toHaveBeenCalledWith(invitationCode);
+expect(submitRSVPSpy).toHaveBeenCalledWith(guest.id, rsvpData);
+expect(result).toEqual({
+rsvp: createdRSVP,
+guest: {
+id: guest.id,
+fullName: guest.fullName,
+invitationCode
+}
+});
+submitRSVPSpy.mockRestore();
+});
+it('should reject RSVP when plus-one count exceeds allowed limit by invitation code', async () => {
+const invitationCode = 'ABC123';
+const guest = {
+id: 'guest-123',
+fullName: 'Test Guest',
+invitationCode,
+eventId: 'event-123',
+allowedPlusOnes: 1
+};
+const rsvpData = {
+status: 'attending',
+plusOneCount: 2
+};
+mockGuestRepository.findByInvitationCode.mockResolvedValue(guest);
+await expect(RSVPService.submitRSVPByInvitationCode(invitationCode, rsvpData))
+.rejects.toThrow(ValidationError);
+expect(mockGuestRepository.findByInvitationCode).toHaveBeenCalledWith(invitationCode);
+expect(mockRSVPRepository.createOrUpdate).not.toHaveBeenCalled();
+});
+it('should handle invalid invitation code', async () => {
+const invitationCode = 'INVALID';
+mockGuestRepository.findByInvitationCode.mockRejectedValue(new NotFoundError('Guest not found'));
+await expect(RSVPService.submitRSVPByInvitationCode(invitationCode, { status: 'attending' }))
+.rejects.toThrow(NotFoundError);
+expect(mockRSVPRepository.createOrUpdate).not.toHaveBeenCalled();
+});
+});
+describe('updateStatus', () => {
+it('should update RSVP status', async () => {
+const rsvpId = 'rsvp-123';
+const newStatus = 'not_attending';
+const updatedRSVP = {
+id: rsvpId,
+status: newStatus,
+responseDate: new Date()
+};
+mockRSVPRepository.update.mockResolvedValue(updatedRSVP);
+const result = await RSVPService.updateStatus(rsvpId, newStatus);
+expect(mockRSVPRepository.update).toHaveBeenCalledWith(rsvpId, {
+status: newStatus,
+responseDate: expect.any(Date)
+});
+expect(result).toEqual(updatedRSVP);
+});
+});
+describe('updateScheduleItemAttendance', () => {
+it('should update a specific schedule item attendance', async () => {
+const rsvpId = 'rsvp-123';
+const scheduleItemId = 'schedule-456';
+const attending = true;
+const existingRSVP = {
+id: rsvpId,
+scheduleItems: [
+{ id: 'schedule-123', attending: true },
+{ id: scheduleItemId, attending: false }
+],
+responseDate: new Date('2023-01-01')
+};
+const updatedRSVP = {
+...existingRSVP,
+scheduleItems: [
+{ id: 'schedule-123', attending: true },
+{ id: scheduleItemId, attending: true }
+],
+responseDate: expect.any(Date)
+};
+mockRSVPRepository.findById.mockResolvedValue(existingRSVP);
+mockRSVPRepository.update.mockResolvedValue(updatedRSVP);
+const result = await RSVPService.updateScheduleItemAttendance(rsvpId, scheduleItemId, attending);
+expect(mockRSVPRepository.findById).toHaveBeenCalledWith(rsvpId);
+expect(mockRSVPRepository.update).toHaveBeenCalledWith(rsvpId, {
+scheduleItems: [
+{ id: 'schedule-123', attending: true },
+{ id: scheduleItemId, attending: true }
+],
+responseDate: expect.any(Date)
+});
+expect(result).toEqual(updatedRSVP);
+expect(result.scheduleItems[1].attending).toBe(true);
+});
+it('should add schedule item if not already in the list', async () => {
+const rsvpId = 'rsvp-123';
+const scheduleItemId = 'new-item-789';
+const attending = true;
+const existingRSVP = {
+id: rsvpId,
+scheduleItems: [
+{ id: 'schedule-123', attending: true }
+],
+responseDate: new Date('2023-01-01')
+};
+const updatedRSVP = {
+...existingRSVP,
+scheduleItems: [
+{ id: 'schedule-123', attending: true },
+{ id: scheduleItemId, attending: true }
+],
+responseDate: expect.any(Date)
+};
+mockRSVPRepository.findById.mockResolvedValue(existingRSVP);
+mockRSVPRepository.update.mockResolvedValue(updatedRSVP);
+const result = await RSVPService.updateScheduleItemAttendance(rsvpId, scheduleItemId, attending);
+expect(mockRSVPRepository.update).toHaveBeenCalledWith(rsvpId, {
+scheduleItems: [
+{ id: 'schedule-123', attending: true },
+{ id: scheduleItemId, attending: true }
+],
+responseDate: expect.any(Date)
+});
+expect(result.scheduleItems.length).toBe(2);
+expect(result.scheduleItems[1].id).toBe(scheduleItemId);
+});
+it('should handle missing scheduleItems array', async () => {
+const rsvpId = 'rsvp-123';
+const scheduleItemId = 'schedule-456';
+const attending = true;
+const existingRSVP = {
+id: rsvpId,
+responseDate: new Date('2023-01-01')
+};
+const updatedRSVP = {
+...existingRSVP,
+scheduleItems: [
+{ id: scheduleItemId, attending: true }
+],
+responseDate: expect.any(Date)
+};
+mockRSVPRepository.findById.mockResolvedValue(existingRSVP);
+mockRSVPRepository.update.mockResolvedValue(updatedRSVP);
+const result = await RSVPService.updateScheduleItemAttendance(rsvpId, scheduleItemId, attending);
+expect(mockRSVPRepository.update).toHaveBeenCalledWith(rsvpId, {
+scheduleItems: [
+{ id: scheduleItemId, attending: true }
+],
+responseDate: expect.any(Date)
+});
+expect(result.scheduleItems.length).toBe(1);
+});
+});
+describe('getRSVPStatistics', () => {
+it('should retrieve RSVP statistics', async () => {
+const stats = {
+byStatus: {
+attending: { count: 50, plusOnes: 20 },
+not_attending: { count: 30, plusOnes: 0 },
+pending: { count: 20, plusOnes: 0 }
+},
+totalAttending: 70,
+totalResponded: 80,
+totalGuests: 100,
+responseRate: 80,
+dietaryRestrictions: {
+'Vegetarian': 15,
+'Gluten-free': 8
+}
+};
+mockRSVPRepository.getRSVPStatistics.mockResolvedValue(stats);
+const result = await RSVPService.getRSVPStatistics();
+expect(mockRSVPRepository.getRSVPStatistics).toHaveBeenCalled();
+expect(result).toEqual(stats);
+});
+});
+});

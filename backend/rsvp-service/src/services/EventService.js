@@ -9,7 +9,7 @@ const requestContext = require("../utils/RequestContext");
  * Service for Event functionality
  */
 class EventService extends BaseService {
-  constructor() {
+  constructor(eventRepository) {
     super(eventRepository);
   }
 
@@ -272,4 +272,5 @@ class EventService extends BaseService {
   }
 }
 
-module.exports = new EventService();
+// module.exports = new EventService(eventRepository);
+module.exports = EventService;

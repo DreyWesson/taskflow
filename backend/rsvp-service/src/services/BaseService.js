@@ -1,5 +1,5 @@
 // src/services/BaseService.js
-const { NotFoundError } = require('../errors');
+const { NotFoundError, ValidationError } = require('../errors');
 
 /**
  * Base service class providing common CRUD operations
@@ -11,6 +11,7 @@ class BaseService {
    */
   constructor(repository) {
     this.repository = repository;
+    console.log("[ BASESERVICE CALLED ] : ", this)
   }
 
   /**
@@ -92,6 +93,34 @@ class BaseService {
   async count(options = {}) {
     return this.repository.count(options);
   }
+
+    /**
+   * Validates data against a schema
+   * @param {Object} data - The data to validate
+   * @param {Object} schema - The Joi schema to validate against
+   * @returns {Object} The validated data
+   * @throws {ValidationError} If validation fails
+   */
+    validate(data, schema) {
+      if (!schema) {
+        return data;
+      }
+  
+      const { error, value } = schema.validate(data, {
+        abortEarly: false,
+        stripUnknown: true
+      });
+  
+      if (error) {
+        const details = error.details.map(detail => ({
+          field: detail.path.join('.'),
+          message: detail.message
+        }));
+        throw new ValidationError('Validation error', details);
+      }
+  
+      return value;
+    }
 }
 
 module.exports = BaseService;

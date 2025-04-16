@@ -12,7 +12,7 @@ const { NotFoundError } = require('../errors');
  * Service for Guest functionality
  */
 class GuestService extends BaseService {
-  constructor() {
+  constructor(guestRepository) {
     super(guestRepository);
   }
 
@@ -202,5 +202,5 @@ class GuestService extends BaseService {
     return results;
   }
 }
-
-module.exports = new GuestService();
+// module.exports = new GuestService(guestRepository);
+module.exports = GuestService;

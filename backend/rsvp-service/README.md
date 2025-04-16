@@ -500,3 +500,121 @@ Key strengths include the layered architecture, the repository pattern with tena
 The integration tests cover all endpoints and verify both happy paths and error cases, with particular attention to multi-tenant isolation. Recommended improvements include parameterized tests, enhanced test data factories, and additional test types such as contract tests and performance tests.
 
 Overall, the RSVP Service is well-architected and thoroughly tested, providing a solid foundation for an event management platform.
+
+
+
+
+
+
+
+
+
+
+
+
+
+Let me explain the common architecture pattern you're using in your application, which is a variation of the Repository Pattern combined with a Service Layer. I'll break down each component and how they work together:
+
+## Repository Pattern
+
+**Purpose**: Repositories abstract the data access logic. They handle all database operations, so your business logic doesn't need to know how data is stored or retrieved.
+
+**Key Responsibilities**:
+- CRUD operations (Create, Read, Update, Delete)
+- Query building and execution
+- Transaction management
+- Data mapping between database and domain objects
+
+In your code, repositories like `EventRepository` and `RSVPRepository` encapsulate all Sequelize-specific code.
+
+## Service Layer
+
+**Purpose**: Services contain business logic and orchestrate operations that might involve multiple repositories or external services.
+
+**Key Responsibilities**:
+- Implementing business rules and validation
+- Coordinating across multiple repositories
+- Transaction boundary management
+- Domain logic that doesn't belong in models or repositories
+
+## Why Repositories are Passed to Services
+
+Services depend on repositories to access data. There are several reasons for passing repositories to services:
+
+1. **Dependency Injection**: It makes dependencies explicit and testable
+2. **Flexibility**: Services can work with different repository implementations
+3. **Separation of Concerns**: Services focus on business logic, repositories on data access
+4. **Testability**: You can mock repositories when testing services
+
+## Example Flow in Your Application
+
+When an API request comes in:
+
+1. **Controller**: Receives the request, validates basic inputs
+   ```javascript
+   // In eventController.js
+   async createEvent(req, res, next) {
+     try {
+       const event = await eventService.create(req.body);
+       res.status(201).json({ status: 'success', data: event });
+     } catch (error) {
+       next(error);
+     }
+   }
+   ```
+
+2. **Service**: Applies business logic, uses repositories for data access
+   ```javascript
+   // In EventService.js
+   async create(data) {
+     // Validate data
+     const validatedData = this.validate(data, this.createSchema);
+     
+     // Maybe check business rules
+     if (needsSomeBusinessCheck) {
+       await this.someBusinessCheck(validatedData);
+     }
+     
+     // Use repository to store data
+     return this.repository.create(validatedData);
+   }
+   ```
+
+3. **Repository**: Handles database operations
+   ```javascript
+   // In EventRepository.js
+   async create(data, options = {}) {
+     const tenantId = this.getTenantId();
+     if (tenantId) {
+       data[this.options.tenantField] = tenantId;
+     }
+     return this.model.create(data, options);
+   }
+   ```
+
+## The RSVPService Case
+
+The `RSVPService` needs two repositories because its operations often span both RSVP and Guest data:
+
+```javascript
+async submitRSVPByInvitationCode(invitationCode, data) {
+  // First, use guestRepository to find the guest
+  const guest = await this.guestRepository.findByInvitationCode(invitationCode);
+  
+  // Then, use the main repository (rsvpRepository) to create an RSVP
+  const rsvp = await this.submitRSVP(guest.id, data);
+  
+  return { rsvp, guest: {...} };
+}
+```
+
+## BaseService's Role
+
+The `BaseService` class:
+1. Receives a repository in its constructor
+2. Provides generic CRUD methods that delegate to that repository
+3. Should provide a `validate` method that services can use for input validation
+
+This allows every service to inherit common functionality while focusing on their specific business logic.
+
+To summarize: this architecture creates clear boundaries between different concerns in your application, making it more maintainable, testable, and scalable.

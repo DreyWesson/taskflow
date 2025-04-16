@@ -20,11 +20,11 @@ const options = {
     servers: [
       {
         url: '/api/v1',
-        description: 'Main API server',
+        description: 'Versioned Main API server',
       },
       {
         url: '/',
-        description: 'Root server (for health endpoint)',
+        description: 'Root server',
       },
     ],
     components: {

@@ -744,7 +744,7 @@ jest.mock('../../../src/repositories/BaseRepository', () => {
 });
 
 // Only require GuestRepository after all mocks are set up
-const { GuestRepository } = require('../../../src/repositories/GuestRepository');
+const GuestRepository = require('../../../src/repositories/GuestRepository');
 const models = require('../../../src/models');
 
 describe('GuestRepository', () => {

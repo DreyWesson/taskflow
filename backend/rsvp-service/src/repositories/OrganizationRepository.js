@@ -143,7 +143,7 @@ class OrganizationRepository extends BaseRepository {
   }
 }
 
-const organizationRepository = new OrganizationRepository();
+// const organizationRepository = new OrganizationRepository();
 
-module.exports = organizationRepository;
-module.exports.OrganizationRepository = OrganizationRepository;
+// module.exports = organizationRepository;
+module.exports = OrganizationRepository;
