@@ -18,12 +18,6 @@ const OverviewTab = ({
 }) => {
   return (
     <div>
-      <BudgetSummary 
-        totalBudget={totalBudget}
-        totalPaid={totalPaid}
-        totalRemaining={totalRemaining}
-        percentPaid={percentPaid}
-      />
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-8 mb-8">
         <div>
@@ -92,6 +86,13 @@ const OverviewTab = ({
           )}
         </div>
       </div>
+
+      <BudgetSummary 
+        totalBudget={totalBudget}
+        totalPaid={totalPaid}
+        totalRemaining={totalRemaining}
+        percentPaid={percentPaid}
+      />
       
       <div>
         <h2 className="text-lg font-light mb-4 text-gray-700">Payment Progress</h2>

@@ -980,5 +980,6 @@ const initialFilledTables = {
     utilizationRate: 90,
   },
 };
+const sampleTables = {...initialFilledTables}
 
-export { sampleGuests, initialFilledTables, presets };
+export { sampleGuests, sampleTables, initialFilledTables, presets };

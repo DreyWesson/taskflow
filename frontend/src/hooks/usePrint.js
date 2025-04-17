@@ -1,68 +1,6 @@
 import { useEffect, useState } from "react";
 import { createSeatingPlan } from "../../../seating-algorithm";
 
-// const usePrint = (guestsData, attireCategories, tableTypes, config) => {
-//   const [seatingPlan, setSeatingPlan] = useState(null);
-
-//   useEffect(() => {
-//     if (!guestsData || !attireCategories || !tableTypes || !config) return;
-    
-//     const plan = createSeatingPlan(guestsData, attireCategories, tableTypes, config);
-//     setSeatingPlan(plan);
-    
-//     // Log the results
-//     console.log("=== Wedding Seating Plan ===");
-//     console.log(`Total tables: ${plan.stats.totalTables}`);
-//     console.log(`Total guests: ${plan.stats.totalGuests}`);
-//     console.log(`Average table size: ${plan.stats.averageTableSize.toFixed(1)} guests`);
-    
-//     console.log("\nTables by type:");
-//     Object.entries(plan.stats.tablesByType).forEach(([type, count]) => {
-//       console.log(`- ${type}: ${count} tables`);
-//     });
-    
-//     console.log("\n=== Table Assignments ===");
-//     plan.seatingPlan.tables.forEach((table) => {
-//       console.log(`\nTable: ${table.id} (${table.type})`);
-//       console.log(`Capacity: ${table.guests.length}/${table.capacity}`);
-      
-//       if (table.guests.length > 0) {
-//         console.log("Guests:");
-//         table.guests.forEach((guestId) => {
-//           const guest =
-//             plan.guests.find((g) => g.id === guestId) ||
-//             plan.guests.flatMap((g) => g.additionalGuests).find((g) => g.id === guestId);
-          
-//           if (guest) {
-//             console.log(`- ${guest.name} (${guest.relationshipToCouple || "Guest"})`);
-//           } else {
-//             console.log(`- Unknown guest: ${guestId}`);
-//           }
-//         });
-//       } else {
-//         console.log("No guests assigned");
-//       }
-//     });
-    
-//     if (plan.seatingPlan.unassignedGroups && plan.seatingPlan.unassignedGroups.length > 0) {
-//       console.log("\n=== Unassigned Groups ===");
-//       plan.seatingPlan.unassignedGroups.forEach((groupId) => {
-//         console.log(`- Group ${groupId} could not be assigned`);
-//       });
-//     }
-    
-//     console.log("\n=== Visual Seating Chart ===");
-//     console.log("(ASCII representation of tables with guest names would go here)");
-//   }, [guestsData, attireCategories, tableTypes, config]);
-
-//   return seatingPlan;
-// };
-
-// export default usePrint;
-
-
-
-
 const usePrint = (guestsData, attireCategories, tableTypes, config) => {
   const [seatingPlan, setSeatingPlan] = useState(null);
 

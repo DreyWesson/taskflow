@@ -5,10 +5,6 @@ import {
   Route,
   Navigate,
 } from "react-router-dom";
-import { TaskProvider } from "./contexts/TaskContext";
-import ProtectedRoute from "./components/Auth/ProtectedRoute";
-import Login from "./components/Auth/Login";
-import Register from "./components/Auth/Register";
 import Dashboard from "./components/Dashboard";
 import Profile from "./components/Profile";
 import AccessibilityFeatures from "./components/AccessibilityFeatures";
@@ -33,22 +29,20 @@ import QRCodeScanner2 from "./components/Dashboard/Scanner/QRCodeScanner";
 import ManualCheckin from "./components/Dashboard/Render/ManualCheckIn";
 import OporifyLandingPage from "./components/Landing-Page/Index";
 // import SeatingManager from "./components/Dashboard/EventSeating/SeatingManager";
-import SeatingManager2 from "./components/Dashboard/EventSeating/Utils";
-import WeddingFloorPlan from "./components/Dashboard/EventSeating/FloorPlan";
+// import SeatingManager2 from "./components/Dashboard/EventSeating/Utils";
+// import WeddingFloorPlan from "./components/Dashboard/EventSeating/FloorPlan";
 import EnhancedWeddingFloorPlan from "./components/Dashboard/FloorPlan/EnhancedWeddingFloorPlan";
-// import SM from "./components/Dashboard/EventSeating/St";
 import Seating from "./components/Dashboard/ImprovedSeating/SeatingManager";
-import ExpenseTracker from "./components/cacheUI/ExpenseTracker";
-import ExpenseTrackers from "./components/Dashboard/ExpenseTracker/ExpenseTracker";
+import ExpenseTracker from "./components/Dashboard/ExpenseTracker/ExpenseTracker";
 import AuthContainer from "./components/Authentication";
 import ResetPasswordPage from "./components/Authentication/ResetPasswordPage";
 import { ThemeProvider } from "./contexts/ThemeContext";
-import WeddingAttireCard from "./components/invitation/WeddingAttireCard";
+// import WeddingAttireCard from "./components/invitation/WeddingAttireCard";
 import CheckinSuccess from "./components/Dashboard/Render/CheckinSuccess";
-import EventChecklist from "./components/Dashboard/Render/CheckList";
-import EventAttire from "./components/Dashboard/Render/EventAttire";
+// import EventAttire from "./components/Dashboard/Render/EventAttire";
 import { ManualCheckInProvider } from "./hooks/useManualCheckIn";
 import WeddingEditorContainer from "./components/Dashboard/Render/Editor/WeddingEditorContainer";
+import ProtectedRoute from "./components/Authentication/ProtectedRoute";
 
 const AppRouter = () => {
   return (
@@ -56,8 +50,6 @@ const AppRouter = () => {
       <Router>
         <Routes>
           {/* Public routes */}
-          {/* <Route path="/login" element={<Login />} />
-        <Route path="/register" element={<Register />} /> */}
           <Route
             path="/login"
             element={<AuthContainer initialView="login" />}
@@ -79,21 +71,7 @@ const AppRouter = () => {
           <Route path="/scanner" element={<QRCodeScanner />} />
 
           <Route path="/oporify" element={<OporifyLandingPage />} />
-          <Route path="/mgr" element={<SeatingManager2 />} />
-          <Route path="/floor" element={<WeddingFloorPlan />} />
-          {/* <Route path="/sm" element={<SM />} /> */}
-          <Route path="/test" element={<ExpenseTracker />} />
-          <Route path="/test2" element={<ExpenseTrackers />} />
-          {/* <Route path="/test3" element={<AuthContainer />} /> */}
-          {/* CACHE */}
-          <Route path="/test4" element={<EventChecklist />} />
-          <Route path="/test5" element={<EventAttire />} />
 
-          <Route path="/dump" element={<WeddingAttireCard />} />
-
-          {/* <Route path="/owambe" element={<EventManagementLayout />}>
-
-        </Route> */}
           <Route
             path="/owambe"
             element={
@@ -113,6 +91,7 @@ const AppRouter = () => {
             <Route path="analytics" element={<EventAnalytics />} />
             <Route path="settings" element={<EventSettings />} />
             <Route path="qrcode" element={<QRCodeScanner2 />} />
+            <Route path="expense-tracker" element={<ExpenseTracker />} />
             <Route path="manual-check" element={<ManualCheckin />} />
             <Route path="success" element={<CheckinSuccess />} />
             <Route path="floor-plan" element={<EnhancedWeddingFloorPlan />} />
@@ -122,26 +101,14 @@ const AppRouter = () => {
           <Route path="/attire" element={<EventAsoEbi />}>
             <Route path="preview" element={<WeddingAttirePreview />} />
             <Route path="shopping" element={<WeddingAttirePreview />} />
-
-            {/* <Route path="editor" element={<EventEditor />} />
-          <Route path="guests" element={<EventGuests />} />
-          <Route path="seating" element={<EventSeating />} />
-          <Route path="attire" element={<EventAsoEbi />} />
-          <Route path="vips" element={<EventVIPs />} />
-          <Route path="analytics" element={<EventAnalytics />} />
-          <Route path="settings" element={<EventSettings />} /> */}
           </Route>
-
-          {/* Protected routes */}
           <Route element={<ProtectedRoute />}>
             <Route
               path="/dashboard"
               element={
-                <TaskProvider>
-                  <AccessibilityFeatures>
-                    <Dashboard />
-                  </AccessibilityFeatures>
-                </TaskProvider>
+                <AccessibilityFeatures>
+                  <Dashboard />
+                </AccessibilityFeatures>
               }
             />
 

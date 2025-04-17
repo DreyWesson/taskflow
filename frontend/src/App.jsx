@@ -2,16 +2,12 @@ import React, { Suspense } from 'react';
 import Header from './components/Header';
 import ErrorBoundary from './components/ErrorBoundary';
 import AccessibilityFeatures from './components/AccessibilityFeatures';
-import { TaskProvider } from './contexts/TaskContext';
 import LoadingSpinner from './components/common/LoadingSpinner';
 
-
-const TaskBoard = React.lazy(() => import('./components/TaskBoard'));
 
 function App() {
   return (
     <div className="app">
-      <TaskProvider>
         <AccessibilityFeatures>
           <Header />
           <main className="main-content">
@@ -25,7 +21,6 @@ function App() {
             <p>&copy; 2025 TaskFlow - A Modern Task Management Solution</p>
           </footer>
         </AccessibilityFeatures>
-      </TaskProvider>
     </div>
   );
 }

@@ -24,7 +24,7 @@ const ExpenseTrackers = () => {
   } = useExpenseData();
 
   return (
-    <div className="max-w-6xl mx-auto p-6 bg-white min-h-screen">
+    <div className=" mx-auto p-6 bg-white min-h-screen">
       <header className="mb-8">
         <h1 className="text-2xl font-light mb-2 text-gray-800">Wedding Expense Tracker</h1>
         <div className="flex border-b">
