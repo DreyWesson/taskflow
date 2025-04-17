@@ -11,9 +11,9 @@ const cors = require('cors');
 const cookieParser = require('cookie-parser');
 const compression = require('compression');
 const path = require('path');
-const config = require('./config/index.js');
-const redis = require('./db/redis.js');
-const postgres = require('./db/postgres.js');
+const config = require('./config');
+const redis = require('./db/redis');
+const postgres = require('./db/postgres');
 const roleService = require('./services/role');
 const logger = require('./utils/logger');
 const apiRoutes = require('./routes');
@@ -23,11 +23,10 @@ const csrfMiddleware = require('./middlewares/security/csrfMiddleware');
 const rateLimitMiddleware = require('./middlewares/security/rateLimitMiddleware');
 const inputSanitizationMiddleware = require('./middlewares/security/inputSanitizationMiddleware');
 const authMiddleware = require('./middlewares/auth/authMiddleware');
+const setupSwagger = require('./middlewares/swagger');
 const app = express();
 app.use(morgan(config.server.isProduction ? 'combined' : 'dev', {
-stream: {
-write: message => logger.info(message.trim())
-}
+stream: { write: message => logger.info(message.trim()) }
 }));
 app.use(helmet());
 app.use(securityHeadersMiddleware());
@@ -41,14 +40,14 @@ app.use(inputSanitizationMiddleware.sanitizeParams());
 app.use(cors({
 origin: config.server.corsOrigins,
 methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH'],
-allowedHeaders: ['Content-Type', 'Authorization'],
+allowedHeaders: ['Content-Type', 'Authorization', config.security.csrf.headerName],
 credentials: true,
 maxAge: 86400
 }));
-const redisClient = await redis.initialize();
-app.use(async (req, res, next) => {
+const initializeSession = async () => {
 try {
-const sessionMiddleware = session({
+const redisClient = await redis.initialize();
+return session({
 store: new RedisStore({
 client: redisClient,
 prefix: 'session:',
@@ -66,32 +65,32 @@ sameSite: config.cookies.sameSite,
 domain: config.cookies.domain || undefined
 }
 });
-sessionMiddleware(req, res, next);
 } catch (error) {
-logger.error('Failed to initialize Redis session:', error);
-if (config.server.isDevelopment) {
-session({
+logger.error('Redis session store failed. Using memory store:', error);
+return session({
 secret: config.cookies.secret,
 name: 'sid',
 resave: false,
 saveUninitialized: false,
-cookie: {
-maxAge: config.cookies.maxAge,
-secure: false
-}
-})(req, res, next);
-} else {
-next(error);
-}
-}
+cookie: { maxAge: config.cookies.maxAge }
 });
-if (config.security.rateLimit.enabled) {
-app.use(rateLimitMiddleware.api());
 }
-if (config.security.csrf.enabled) {
-app.use(csrfMiddleware.csrfProtectionForMutatingRequests());
-}
+};
+app.initialize = async () => {
+try {
+const sessionMiddleware = await initializeSession();
+app.use(sessionMiddleware);
+await postgres.initialize();
+await roleService.initialize();
+if (config.security.rateLimit.enabled) app.use(rateLimitMiddleware.api());
+if (config.security.csrf.enabled) app.use(csrfMiddleware.csrfProtectionForMutatingRequests());
 app.use(authMiddleware.tokenRefresher());
+if (config.server.isDevelopment) {
+setupSwagger(app, {
+route: `${config.server.apiBaseUrl}/api-docs`,
+enableInProduction: false
+});
+}
 app.use(config.server.apiBaseUrl, apiRoutes);
 app.use((req, res, next) => {
 const error = new Error(`Not Found - ${req.originalUrl}`);
@@ -99,14 +98,6 @@ error.status = 404;
 next(error);
 });
 app.use(errorHandler(true));
-const initializeApp = async () => {
-try {
-await postgres.initialize();
-logger.info('PostgreSQL database connected successfully');
-await redis.initialize();
-logger.info('Redis connected successfully');
-await roleService.initialize();
-logger.info('Role service initialized successfully');
 logger.info('Application initialized successfully');
 return true;
 } catch (error) {
@@ -114,7 +105,6 @@ logger.error('Failed to initialize application:', error);
 return false;
 }
 };
-app.initialize = initializeApp;
 module.exports = app;
 
 ==================================================
@@ -320,61 +310,139 @@ FILE: config/swagger.js
 ==================================================
 const swaggerJsDoc = require('swagger-jsdoc');
 const config = require('./index.js');
-const basicInfo = require('../../docs/basicInfo.js');
-const servers = require('../../docs/servers.js');
-const components = require('../../docs/components.js');
-const tags = require('../../docs/tags.js');
-const paths = require('../../docs/paths.js');
+const path = require('path');
+const glob = require('glob');
 const swaggerDefinition = {
 openapi: '3.0.0',
-info: basicInfo,
-servers: servers(config),
-components: components,
-paths: paths,
-tags: tags
+info: {
+title: 'Authentication Service API',
+version: '1.0.0',
+description: 'API documentation for Authentication Microservice',
+contact: {
+name: 'API Support',
+email: 'support@yourcompany.com'
+}
+},
+servers: [
+{
+url: config.server.apiBaseUrl,
+description: 'Primary API Server'
+}
+],
+components: {
+securitySchemes: {
+bearerAuth: {
+type: 'http',
+scheme: 'bearer',
+bearerFormat: 'JWT'
+},
+csrf: {
+type: 'apiKey',
+in: 'header',
+name: config.security.csrf.headerName
+}
+},
+schemas: {
+User: {
+type: 'object',
+properties: {
+id: {
+type: 'string',
+description: 'Unique identifier for the user'
+},
+email: {
+type: 'string',
+description: 'User email address'
+},
+firstName: {
+type: 'string',
+description: 'User first name'
+},
+lastName: {
+type: 'string',
+description: 'User last name'
+},
+isActive: {
+type: 'boolean',
+description: 'User account status'
+},
+isEmailVerified: {
+type: 'boolean',
+description: 'Email verification status'
+}
+}
+},
+Error: {
+type: 'object',
+properties: {
+error: {
+type: 'object',
+properties: {
+code: {
+type: 'string',
+description: 'Error code'
+},
+message: {
+type: 'string',
+description: 'Error message'
+},
+details: {
+type: 'object',
+description: 'Additional error details'
+}
+}
+}
+}
+}
+},
+responses: {
+Unauthorized: {
+description: 'Authentication is required or has failed',
+content: {
+'application/json': {
+schema: {
+$ref: '#/components/schemas/Error'
+}
+}
+}
+},
+Forbidden: {
+description: 'User does not have permission to access this resource',
+content: {
+'application/json': {
+schema: {
+$ref: '#/components/schemas/Error'
+}
+}
+}
+},
+NotFound: {
+description: 'The requested resource was not found',
+content: {
+'application/json': {
+schema: {
+$ref: '#/components/schemas/Error'
+}
+}
+}
+}
+}
+},
+tags: [
+{ name: 'Authentication', description: 'User authentication operations' },
+{ name: 'Users', description: 'User management operations' },
+{ name: 'Roles', description: 'Role management operations' }
+]
 };
+const routes = glob.sync(path.join(__dirname, '..', 'routes', '*.js'));
+console.log('[ GLOB FIXED ]:', routes);
 const options = {
 definition: swaggerDefinition,
-apis: ['./routes
-const validateSwaggerSpec = () => {
-try {
-if (!swaggerSpec || !swaggerSpec.paths || Object.keys(swaggerSpec.paths).length === 0) {
-console.warn('Swagger specification appears empty or has no paths');
-return false;
-}
-if (!swaggerSpec.components || !swaggerSpec.components.schemas) {
-console.warn('Swagger specification is missing schemas definition');
-return false;
-}
-const paths = Object.keys(swaggerSpec.paths);
-for (const path of paths) {
-if (!path.startsWith('/')) {
-console.warn(`Path "${path}" does not start with a forward slash`);
-}
-const methods = Object.keys(swaggerSpec.paths[path]);
-for (const method of methods) {
-const operation = swaggerSpec.paths[path][method];
-if (!operation.operationId) {
-console.warn(`Operation ID missing for ${method.toUpperCase()} ${path}`);
-}
-if (!operation.tags || operation.tags.length === 0) {
-console.warn(`Tags missing for ${method.toUpperCase()} ${path}`);
-}
-if (!operation.responses || Object.keys(operation.responses).length === 0) {
-console.warn(`Responses missing for ${method.toUpperCase()} ${path}`);
-}
-}
-}
-console.log('Swagger specification validation completed');
-return true;
-} catch (error) {
-console.error('Swagger validation error:', error);
-return false;
-}
+apis: routes
 };
+const swaggerSpec = swaggerJsDoc(options);
 module.exports = {
-swaggerSpec,
-validateSwaggerSpec
+swaggerSpec
 };
 
 ==================================================
@@ -2326,6 +2394,7 @@ FILE: middlewares/swagger.js
 ==================================================
 const swaggerUi = require('swagger-ui-express');
 const { swaggerSpec } = require('../config/swagger');
+const config = require('../config');
 const setupSwagger = (app, options = {}) => {
 const {
 route = '/api-docs',
@@ -2337,6 +2406,47 @@ if (isProduction && !enableInProduction) {
 console.log('Swagger UI is disabled in production environment');
 return;
 }
+swaggerSpec.components = swaggerSpec.components || {};
+swaggerSpec.components.securitySchemes = swaggerSpec.components.securitySchemes || {};
+swaggerSpec.components.securitySchemes.csrf = {
+type: 'apiKey',
+in: 'header',
+name: config.security.csrf.headerName,
+description: 'CSRF token for request authentication. Get your token from the /csrf-token endpoint.'
+};
+if (swaggerSpec.paths) {
+Object.keys(swaggerSpec.paths).forEach(path => {
+const pathItem = swaggerSpec.paths[path];
+['post', 'put', 'delete', 'patch'].forEach(method => {
+if (pathItem[method]) {
+pathItem[method].security = pathItem[method].security || [];
+if (!pathItem[method].security.some(sec => sec.csrf !== undefined)) {
+pathItem[method].security.push({ csrf: [] });
+}
+}
+});
+});
+}
+app.get(`${route}/csrf-token`, async (req, res) => {
+try {
+const response = await fetch(`http:
+headers: {
+cookie: req.headers.cookie || ''
+}
+});
+if (!response.ok) {
+throw new Error(`Failed to fetch CSRF token: ${response.status}`);
+}
+const data = await response.json();
+if (response.headers.get('set-cookie')) {
+res.setHeader('set-cookie', response.headers.get('set-cookie'));
+}
+res.json(data);
+} catch (err) {
+console.error('Error getting CSRF token:', err);
+res.status(500).json({ error: 'Failed to get CSRF token' });
+}
+});
 const swaggerUiOptions = {
 customCss: '.swagger-ui .topbar { display: none }',
 customSiteTitle: 'Authentication Service API Documentation',
@@ -2345,7 +2455,7 @@ persistAuthorization: true,
 displayRequestDuration: true,
 filter: true,
 tagsSorter: 'alpha',
-operationsSorter: 'alpha',
+operationsSorter: 'alpha'
 }
 };
 app.use(route, swaggerUi.serve, swaggerUi.setup(swaggerSpec, swaggerUiOptions));
@@ -5852,6 +5962,7 @@ const authRoutes = require('./authRoutes');
 const userRoutes = require('./userRoutes');
 const roleRoutes = require('./roleRoutes');
 const config = require('../config');
+const { getCsrfToken } = require('../middlewares/security/csrfMiddleware');
 const router = express.Router();
 router.get('/health', (req, res) => {
 res.status(200).json({
@@ -5864,6 +5975,10 @@ timestamp: new Date().toISOString()
 router.use('/auth', authRoutes);
 router.use('/users', userRoutes);
 router.use('/roles', roleRoutes);
+router.get('/csrf-token', async (req, res) => {
+const token = await getCsrfToken(req, res);
+res.json({ csrfToken: token });
+});
 router.use('*', (req, res) => {
 res.status(404).json({
 success: false,

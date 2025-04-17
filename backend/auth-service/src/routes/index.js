@@ -8,6 +8,7 @@ const authRoutes = require('./authRoutes');
 const userRoutes = require('./userRoutes');
 const roleRoutes = require('./roleRoutes');
 const config = require('../config');
+const { getCsrfToken } = require('../middlewares/security/csrfMiddleware');
 
 const router = express.Router();
 
@@ -25,6 +26,33 @@ router.get('/health', (req, res) => {
 router.use('/auth', authRoutes);
 router.use('/users', userRoutes);
 router.use('/roles', roleRoutes);
+
+/**
+ * @swagger
+ * /csrf-token:
+ *   get:
+ *     tags:
+ *       - Authentication
+ *     summary: Get CSRF token
+ *     description: Retrieve a CSRF token for form submissions
+ *     responses:
+ *       200:
+ *         description: CSRF token retrieved successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 csrfToken:
+ *                   type: string
+ *                   description: CSRF token to be used in subsequent requests
+ *     security: []
+ */
+router.get('/csrf-token', async (req, res) => {
+  const token = await getCsrfToken(req, res);
+  res.json({ csrfToken: token });
+});
+
 
 // Not found handler for API routes
 router.use('*', (req, res) => {

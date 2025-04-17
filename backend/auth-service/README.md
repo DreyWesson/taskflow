@@ -595,3 +595,153 @@ router.post('/sensitive-action',
   verifyPermission(['users:write', 'admin:actions'], { requireAll: true }),
   adminController.performSensitiveAction
 );
+
+
+
+
+
+
+
+In your frontend, you **should automate CSRF token handling**, but the implementation differs slightly from Swagger UI. Here's how to do it properly:
+
+---
+
+### **Frontend Implementation (Automatic CSRF Handling)**
+#### 1. **Fetch CSRF Token on Initial Load**
+```javascript
+// src/utils/auth.js (or similar)
+let csrfToken = null;
+
+export const fetchCsrfToken = async () => {
+  const response = await fetch('/api/v1/csrf-token', {
+    credentials: 'include', // Required for cookies
+  });
+  const data = await response.json();
+  csrfToken = data.csrfToken; // Store token in memory
+  return csrfToken;
+};
+
+// Fetch token when app loads (e.g., in React's useEffect)
+fetchCsrfToken();
+```
+
+#### 2. **Axios Interceptor (Recommended)**
+If using Axios:
+```javascript
+// src/api/client.js
+import axios from 'axios';
+
+const api = axios.create({
+  baseURL: '/api/v1',
+  withCredentials: true, // Send cookies
+});
+
+// Automatically add CSRF token to mutating requests
+api.interceptors.request.use((config) => {
+  if (['post', 'put', 'patch', 'delete'].includes(config.method?.toLowerCase())) {
+    config.headers['X-CSRF-Token'] = csrfToken; // From fetchCsrfToken()
+  }
+  return config;
+});
+
+export default api;
+```
+
+#### 3. **Handle Token Refresh on 403 Errors**
+```javascript
+// Add response interceptor to handle expired tokens
+api.interceptors.response.use(
+  (response) => response,
+  async (error) => {
+    if (error.response?.status === 403 && error.config?.url !== '/csrf-token') {
+      // Token expired? Refresh it and retry
+      await fetchCsrfToken();
+      const newConfig = { ...error.config };
+      newConfig.headers['X-CSRF-Token'] = csrfToken;
+      return api.request(newConfig);
+    }
+    return Promise.reject(error);
+  }
+);
+```
+
+---
+
+### **Alternative: Fetch API Wrapper**
+If not using Axios:
+```javascript
+// src/api/fetchWrapper.js
+let csrfToken = null;
+
+export const secureFetch = async (url, options = {}) => {
+  const isMutating = ['POST', 'PUT', 'PATCH', 'DELETE'].includes(options.method?.toUpperCase());
+
+  // Add CSRF token for mutating requests
+  if (isMutating) {
+    if (!csrfToken) await fetchCsrfToken();
+    options.headers = {
+      ...options.headers,
+      'X-CSRF-Token': csrfToken,
+    };
+  }
+
+  const response = await fetch(`/api/v1${url}`, {
+    ...options,
+    credentials: 'include', // Always send cookies
+  });
+
+  if (response.status === 403) {
+    // Token expired? Refresh and retry once
+    csrfToken = await fetchCsrfToken();
+    return secureFetch(url, options);
+  }
+
+  return response;
+};
+```
+
+---
+
+### **Key Differences from Swagger UI**
+| Feature               | Swagger UI Implementation | Frontend Implementation |
+|-----------------------|--------------------------|-------------------------|
+| **Token Fetch**       | Automatic per-request    | Fetch once on app load  |
+| **Cookie Handling**   | `credentials: 'include'` | `withCredentials: true` |
+| **Error Recovery**    | None (fails visibly)     | Auto-retry on 403       |
+| **Storage**           | Temporary in-memory      | In-memory or context    |
+
+---
+
+### **Best Practices for Frontend**
+1. **Store Token in Memory**  
+   - Avoid `localStorage` (XSS risk). Use React context/state or a global variable.
+
+2. **Retry Logic**  
+   - Automatically refresh the token if a 403 occurs (like the interceptor example).
+
+3. **Framework-Specific Examples**
+   - **React**: Fetch token in `useEffect` and store in context.
+   - **Vue**: Use a Pinia/Vuex store for the token.
+   - **Svelte**: Store in a writable store.
+
+4. **SSR Considerations**  
+   For Next.js/Nuxt:
+   ```javascript
+   // Next.js example (getServerSideProps)
+   export async function getServerSideProps({ req }) {
+     const response = await fetch('http://backend/api/csrf-token', {
+       headers: { cookie: req.headers.cookie || '' },
+     });
+     const { csrfToken } = await response.json();
+     return { props: { csrfToken } };
+   }
+   ```
+
+---
+
+### **Why Automate in Frontend?**
+- **Security**: Ensures no mutating request is ever sent without a token.
+- **DX**: Developers don’t need to manually handle tokens.
+- **Consistency**: Matches Swagger UI behavior but with better error recovery.
+
+This approach mirrors how frameworks like Laravel, Rails, and Django handle CSRF in their frontend integrations.

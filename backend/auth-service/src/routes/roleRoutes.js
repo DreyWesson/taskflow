@@ -16,9 +16,111 @@ const config = require('../config');
 const router = express.Router();
 
 /**
- * @route GET /roles
- * @desc Get all roles with pagination and filtering
- * @access Private (admin or role manager)
+ * @swagger
+ * components:
+ *   schemas:
+ *     Role:
+ *       type: object
+ *       properties:
+ *         id:
+ *           type: string
+ *           description: Unique identifier for the role
+ *         name:
+ *           type: string
+ *           description: Name of the role
+ *         description:
+ *           type: string
+ *           description: Description of the role
+ *         permissions:
+ *           type: array
+ *           items:
+ *             type: string
+ *           description: List of permissions associated with the role
+ *         isDefault:
+ *           type: boolean
+ *           description: Indicates if this is the default role
+ *         isSystem:
+ *           type: boolean
+ *           description: Indicates if this is a system-defined role
+ *         parentRoleId:
+ *           type: string
+ *           nullable: true
+ *           description: ID of the parent role
+ */
+
+/**
+ * @swagger
+ * /roles:
+ *   get:
+ *     summary: List roles
+ *     description: Retrieve a list of roles with optional filtering and pagination
+ *     tags: [Roles]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: query
+ *         name: name
+ *         schema:
+ *           type: string
+ *         description: Filter roles by name
+ *       - in: query
+ *         name: isDefault
+ *         schema:
+ *           type: boolean
+ *         description: Filter by default role status
+ *       - in: query
+ *         name: isSystem
+ *         schema:
+ *           type: boolean
+ *         description: Filter by system role status
+ *       - in: query
+ *         name: page
+ *         schema:
+ *           type: integer
+ *           minimum: 1
+ *           default: 1
+ *         description: Page number for pagination
+ *       - in: query
+ *         name: limit
+ *         schema:
+ *           type: integer
+ *           minimum: 1
+ *           maximum: 100
+ *           default: 20
+ *         description: Number of items per page
+ *     responses:
+ *       200:
+ *         description: Successful role retrieval
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                 roles:
+ *                   type: array
+ *                   items:
+ *                     $ref: '#/components/schemas/Role'
+ *                 pagination:
+ *                   type: object
+ *                   properties:
+ *                     page:
+ *                       type: integer
+ *                     limit:
+ *                       type: integer
+ *                     total:
+ *                       type: integer
+ *                     totalPages:
+ *                       type: integer
+ *                     hasNextPage:
+ *                       type: boolean
+ *                     hasPreviousPage:
+ *                       type: boolean
+ *       401:
+ *         $ref: '#/components/responses/Unauthorized'
+ *       403:
+ *         $ref: '#/components/responses/Forbidden'
  */
 router.get(
   '/',
@@ -60,9 +162,39 @@ router.get(
 );
 
 /**
- * @route GET /roles/:id
- * @desc Get role by ID
- * @access Private (admin or role manager)
+ * @swagger
+ * /roles/{id}:
+ *   get:
+ *     summary: Get role by ID
+ *     description: Retrieve details of a specific role
+ *     tags: [Roles]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: Unique identifier of the role
+ *     responses:
+ *       200:
+ *         description: Successful role retrieval
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                 role:
+ *                   $ref: '#/components/schemas/Role'
+ *       401:
+ *         $ref: '#/components/responses/Unauthorized'
+ *       403:
+ *         $ref: '#/components/responses/Forbidden'
+ *       404:
+ *         $ref: '#/components/responses/NotFound'
  */
 router.get(
   '/:id',
@@ -86,9 +218,55 @@ router.get(
 );
 
 /**
- * @route POST /roles
- * @desc Create a new role
- * @access Private (admin)
+ * @swagger
+ * /roles:
+ *   post:
+ *     summary: Create a new role
+ *     description: Create a new role with specified details
+ *     tags: [Roles]
+ *     security:
+ *       - bearerAuth: []
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - name
+ *             properties:
+ *               name:
+ *                 type: string
+ *               description:
+ *                 type: string
+ *               permissions:
+ *                 type: array
+ *                 items:
+ *                   type: string
+ *               isDefault:
+ *                 type: boolean
+ *               isSystem:
+ *                 type: boolean
+ *     responses:
+ *       201:
+ *         description: Role created successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                 message:
+ *                   type: string
+ *                 role:
+ *                   $ref: '#/components/schemas/Role'
+ *       400:
+ *         $ref: '#/components/responses/NotFound'
+ *       401:
+ *         $ref: '#/components/responses/Unauthorized'
+ *       403:
+ *         $ref: '#/components/responses/Forbidden'
  */
 router.post(
   '/',
@@ -114,9 +292,60 @@ router.post(
 );
 
 /**
- * @route PUT /roles/:id
- * @desc Update role by ID
- * @access Private (admin)
+ * @swagger
+ * /roles/{id}:
+ *   put:
+ *     summary: Update an existing role
+ *     description: Update details of a specific role
+ *     tags: [Roles]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: Unique identifier of the role to update
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               name:
+ *                 type: string
+ *               description:
+ *                 type: string
+ *               permissions:
+ *                 type: array
+ *                 items:
+ *                   type: string
+ *               isDefault:
+ *                 type: boolean
+ *               isSystem:
+ *                 type: boolean
+ *     responses:
+ *       200:
+ *         description: Role updated successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                 message:
+ *                   type: string
+ *                 role:
+ *                   $ref: '#/components/schemas/Role'
+ *       400:
+ *         $ref: '#/components/responses/NotFound'
+ *       401:
+ *         $ref: '#/components/responses/Unauthorized'
+ *       403:
+ *         $ref: '#/components/responses/Forbidden'
  */
 router.put(
   '/:id',
@@ -143,9 +372,39 @@ router.put(
 );
 
 /**
- * @route DELETE /roles/:id
- * @desc Delete role by ID
- * @access Private (admin)
+ * @swagger
+ * /roles/{id}:
+ *   delete:
+ *     summary: Delete a role
+ *     description: Delete a specific role by its ID
+ *     tags: [Roles]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: Unique identifier of the role to delete
+ *     responses:
+ *       200:
+ *         description: Role deleted successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                 message:
+ *                   type: string
+ *       401:
+ *         $ref: '#/components/responses/Unauthorized'
+ *       403:
+ *         $ref: '#/components/responses/Forbidden'
+ *       404:
+ *         $ref: '#/components/responses/NotFound'
  */
 router.delete(
   '/:id',
@@ -168,14 +427,43 @@ router.delete(
   })
 );
 
-/**
- * Role Permissions Management
- */
 
 /**
- * @route GET /roles/:id/permissions
- * @desc Get role permissions
- * @access Private (admin or role manager)
+ * @swagger
+ * /roles/{id}/permissions:
+ *   get:
+ *     summary: Get role permissions
+ *     description: Retrieve permissions associated with a specific role
+ *     tags: [Roles]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: Unique identifier of the role
+ *     responses:
+ *       200:
+ *         description: Permissions retrieved successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                 permissions:
+ *                   type: array
+ *                   items:
+ *                     type: string
+ *       401:
+ *         $ref: '#/components/responses/Unauthorized'
+ *       403:
+ *         $ref: '#/components/responses/Forbidden'
+ *       404:
+ *         $ref: '#/components/responses/NotFound'
  */
 router.get(
   '/:id/permissions',
@@ -192,9 +480,55 @@ router.get(
 );
 
 /**
- * @route POST /roles/:id/permissions
- * @desc Add permissions to role
- * @access Private (admin)
+ * @swagger
+ * /roles/{id}/permissions:
+ *   post:
+ *     summary: Add permissions to a role
+ *     description: Add new permissions to an existing role
+ *     tags: [Roles]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: Unique identifier of the role
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - permissions
+ *             properties:
+ *               permissions:
+ *                 type: array
+ *                 items:
+ *                   type: string
+ *                 description: List of permissions to add
+ *     responses:
+ *       200:
+ *         description: Permissions added successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                 message:
+ *                   type: string
+ *                 role:
+ *                   $ref: '#/components/schemas/Role'
+ *       401:
+ *         $ref: '#/components/responses/Unauthorized'
+ *       403:
+ *         $ref: '#/components/responses/Forbidden'
+ *       404:
+ *         $ref: '#/components/responses/NotFound'
  */
 router.post(
   '/:id/permissions',
@@ -225,9 +559,55 @@ router.post(
 );
 
 /**
- * @route DELETE /roles/:id/permissions
- * @desc Remove permissions from role
- * @access Private (admin)
+ * @swagger
+ * /roles/{id}/permissions:
+ *   delete:
+ *     summary: Remove permissions from a role
+ *     description: Remove specific permissions from an existing role
+ *     tags: [Roles]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: Unique identifier of the role
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - permissions
+ *             properties:
+ *               permissions:
+ *                 type: array
+ *                 items:
+ *                   type: string
+ *                 description: List of permissions to remove
+ *     responses:
+ *       200:
+ *         description: Permissions removed successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                 message:
+ *                   type: string
+ *                 role:
+ *                   $ref: '#/components/schemas/Role'
+ *       401:
+ *         $ref: '#/components/responses/Unauthorized'
+ *       403:
+ *         $ref: '#/components/responses/Forbidden'
+ *       404:
+ *         $ref: '#/components/responses/NotFound'
  */
 router.delete(
   '/:id/permissions',
@@ -258,9 +638,71 @@ router.delete(
 );
 
 /**
- * @route GET /roles/:id/users
- * @desc Get users with this role
- * @access Private (admin)
+ * @swagger
+ * /roles/{id}/users:
+ *   get:
+ *     summary: Get users with a specific role
+ *     description: Retrieve a list of users assigned to a specific role
+ *     tags: [Roles]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: Unique identifier of the role
+ *       - in: query
+ *         name: page
+ *         schema:
+ *           type: integer
+ *           minimum: 1
+ *           default: 1
+ *         description: Page number for pagination
+ *       - in: query
+ *         name: limit
+ *         schema:
+ *           type: integer
+ *           minimum: 1
+ *           maximum: 100
+ *           default: 20
+ *         description: Number of items per page
+ *     responses:
+ *       200:
+ *         description: Successfully retrieved users with the role
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                 users:
+ *                   type: array
+ *                   items:
+ *                     $ref: '#/components/schemas/User'
+ *                 pagination:
+ *                   type: object
+ *                   properties:
+ *                     page:
+ *                       type: integer
+ *                     limit:
+ *                       type: integer
+ *                     total:
+ *                       type: integer
+ *                     totalPages:
+ *                       type: integer
+ *                     hasNextPage:
+ *                       type: boolean
+ *                     hasPreviousPage:
+ *                       type: boolean
+ *       401:
+ *         $ref: '#/components/responses/Unauthorized'
+ *       403:
+ *         $ref: '#/components/responses/Forbidden'
+ *       404:
+ *         $ref: '#/components/responses/NotFound'
  */
 router.get(
   '/:id/users',
@@ -289,9 +731,31 @@ router.get(
 );
 
 /**
- * @route GET /roles/permissions/all
- * @desc Get all available permissions
- * @access Private (admin)
+ * @swagger
+ * /roles/permissions/all:
+ *   get:
+ *     summary: Get all available permissions
+ *     description: Retrieve a comprehensive list of all system permissions
+ *     tags: [Roles]
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       200:
+ *         description: Successfully retrieved all permissions
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                 permissions:
+ *                   type: object
+ *                   description: Categorized system permissions
+ *       401:
+ *         $ref: '#/components/responses/Unauthorized'
+ *       403:
+ *         $ref: '#/components/responses/Forbidden'
  */
 router.get(
   '/permissions/all',
@@ -308,13 +772,56 @@ router.get(
 );
 
 /**
- * Role Hierarchy Management
- */
-
-/**
- * @route PUT /roles/:id/parent
- * @desc Set parent role
- * @access Private (admin)
+ * @swagger
+ * /roles/{id}/parent:
+ *   put:
+ *     summary: Set parent role
+ *     description: Update the parent role for a specific role
+ *     tags: [Roles]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: Unique identifier of the role
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               parentRoleId:
+ *                 type: string
+ *                 nullable: true
+ *                 description: Unique identifier of the parent role (null to remove parent)
+ *     responses:
+ *       200:
+ *         description: Parent role updated successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                 message:
+ *                   type: string
+ *                 role:
+ *                   $ref: '#/components/schemas/Role'
+ *       400:
+ *         description: Invalid role relationship
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ *       401:
+ *         $ref: '#/components/responses/Unauthorized'
+ *       403:
+ *         $ref: '#/components/responses/Forbidden'
  */
 router.put(
   '/:id/parent',
@@ -340,9 +847,39 @@ router.put(
 );
 
 /**
- * @route GET /roles/:id/children
- * @desc Get child roles
- * @access Private (admin or role manager)
+ * @swagger
+ * /roles/{id}/children:
+ *   get:
+ *     summary: Get child roles
+ *     description: Retrieve all child roles for a specific role
+ *     tags: [Roles]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: Unique identifier of the parent role
+ *     responses:
+ *       200:
+ *         description: Successfully retrieved child roles
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                 roles:
+ *                   type: array
+ *                   items:
+ *                     $ref: '#/components/schemas/Role'
+ *       401:
+ *         $ref: '#/components/responses/Unauthorized'
+ *       403:
+ *         $ref: '#/components/responses/Forbidden'
  */
 router.get(
   '/:id/children',
@@ -359,9 +896,44 @@ router.get(
 );
 
 /**
- * @route GET /roles/:id/hierarchy
- * @desc Get role hierarchy
- * @access Private (admin or role manager)
+ * @swagger
+ * /roles/{id}/hierarchy:
+ *   get:
+ *     summary: Get role hierarchy
+ *     description: Retrieve the complete hierarchy for a specific role
+ *     tags: [Roles]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: Unique identifier of the role
+ *     responses:
+ *       200:
+ *         description: Successfully retrieved role hierarchy
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                 hierarchy:
+ *                   type: array
+ *                   items:
+ *                     type: object
+ *                     properties:
+ *                       id:
+ *                         type: string
+ *                       name:
+ *                         type: string
+ *       401:
+ *         $ref: '#/components/responses/Unauthorized'
+ *       403:
+ *         $ref: '#/components/responses/Forbidden'
  */
 router.get(
   '/:id/hierarchy',
@@ -378,9 +950,102 @@ router.get(
 );
 
 /**
- * @route GET /roles/audit
- * @desc Get role audit logs
- * @access Private (admin)
+ * @swagger
+ * /roles/audit/logs:
+ *   get:
+ *     summary: Get role audit logs
+ *     description: Retrieve audit logs for role-related activities
+ *     tags: [Roles]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: query
+ *         name: roleId
+ *         schema:
+ *           type: string
+ *         description: Filter by specific role ID
+ *       - in: query
+ *         name: userId
+ *         schema:
+ *           type: string
+ *         description: Filter by user who performed the action
+ *       - in: query
+ *         name: action
+ *         schema:
+ *           type: string
+ *         description: Filter by specific action type
+ *       - in: query
+ *         name: startDate
+ *         schema:
+ *           type: string
+ *           format: date-time
+ *         description: Start date for filtering logs
+ *       - in: query
+ *         name: endDate
+ *         schema:
+ *           type: string
+ *           format: date-time
+ *         description: End date for filtering logs
+ *       - in: query
+ *         name: page
+ *         schema:
+ *           type: integer
+ *           minimum: 1
+ *           default: 1
+ *         description: Page number for pagination
+ *       - in: query
+ *         name: limit
+ *         schema:
+ *           type: integer
+ *           minimum: 1
+ *           maximum: 100
+ *           default: 20
+ *         description: Number of items per page
+ *     responses:
+ *       200:
+ *         description: Successfully retrieved role audit logs
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                 logs:
+ *                   type: array
+ *                   items:
+ *                     type: object
+ *                     properties:
+ *                       id:
+ *                         type: string
+ *                       action:
+ *                         type: string
+ *                       actorId:
+ *                         type: string
+ *                       details:
+ *                         type: object
+ *                       createdAt:
+ *                         type: string
+ *                         format: date-time
+ *                 pagination:
+ *                   type: object
+ *                   properties:
+ *                     page:
+ *                       type: integer
+ *                     limit:
+ *                       type: integer
+ *                     total:
+ *                       type: integer
+ *                     totalPages:
+ *                       type: integer
+ *                     hasNextPage:
+ *                       type: boolean
+ *                     hasPreviousPage:
+ *                       type: boolean
+ *       401:
+ *         $ref: '#/components/responses/Unauthorized'
+ *       403:
+ *         $ref: '#/components/responses/Forbidden'
  */
 router.get(
   '/audit/logs',

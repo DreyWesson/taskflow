@@ -2,7 +2,6 @@
  * Authentication API Routes
  * Handles authentication, registration, password management, and MFA
  */
-
 const express = require('express');
 const Joi = require('joi');
 const { asyncHandler } = require('../utils/apiError');
@@ -30,9 +29,108 @@ const getRequestContext = (req) => {
 };
 
 /**
- * @route POST /auth/register
- * @desc Register a new user
- * @access Public
+ * @swagger
+ * tags:
+ *   name: Authentication
+ *   description: User authentication and authorization operations
+ */
+/**
+ * @swagger
+ * /auth/register:
+ *   post:
+ *     summary: Register a new user
+ *     description: Create a new user account with email and password
+ *     tags: [Authentication]
+ *     security:
+ *       - csrf: []
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - email
+ *               - password
+ *               - confirmPassword
+ *               - firstName
+ *               - lastName
+ *             properties:
+ *               email:
+ *                 type: string
+ *                 format: email
+ *                 example: user@example.com
+ *               password:
+ *                 type: string
+ *                 format: password
+ *                 minLength: 8
+ *                 example: "securePassword123!"
+ *               confirmPassword:
+ *                 type: string
+ *                 format: password
+ *                 example: "securePassword123!"
+ *               firstName:
+ *                 type: string
+ *                 example: "John"
+ *               lastName:
+ *                 type: string
+ *                 example: "Doe"
+ *     responses:
+ *       201:
+ *         description: User registered successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: true
+ *                 message:
+ *                   type: string
+ *                   example: "User registered successfully"
+ *                 requireEmailVerification:
+ *                   type: boolean
+ *                   example: true
+ *                 user:
+ *                   $ref: '#/components/schemas/User'
+ *       400:
+ *         description: Bad request (validation errors)
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ *             examples:
+ *               passwordMismatch:
+ *                 value:
+ *                   error:
+ *                     code: "VALIDATION_ERROR"
+ *                     message: "Password and confirmPassword do not match"
+ *               invalidEmail:
+ *                 value:
+ *                   error:
+ *                     code: "VALIDATION_ERROR"
+ *                     message: "Email must be a valid email address"
+ *       409:
+ *         description: Email already in use
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ *             example:
+ *               error:
+ *                 code: "CONFLICT_ERROR"
+ *                 message: "Email is already registered"
+ *       403:
+ *         description: CSRF token validation failed
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ *             example:
+ *               error:
+ *                 code: "AUTHORIZATION_ERROR"
+ *                 message: "CSRF token validation failed"
  */
 router.post(
   '/register',
@@ -58,9 +156,105 @@ router.post(
 );
 
 /**
- * @route POST /auth/login
- * @desc Authenticate a user
- * @access Public
+ * @swagger
+ * /auth/login:
+ *   post:
+ *     summary: User login
+ *     description: Authenticate user credentials and generate tokens
+ *     tags: [Authentication]
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - email
+ *               - password
+ *             properties:
+ *               email:
+ *                 type: string
+ *                 format: email
+ *                 description: User's email address
+ *               password:
+ *                 type: string
+ *                 description: User's password
+ *                 format: password
+ *               rememberMe:
+ *                 type: boolean
+ *                 default: false
+ *                 description: Extend token validity if true
+ *     responses:
+ *       200:
+ *         description: Login successful
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: true
+ *                 message:
+ *                   type: string
+ *                   example: "Login successful"
+ *                 user:
+ *                   $ref: '#/components/schemas/User'
+ *                 tokens:
+ *                   type: object
+ *                   properties:
+ *                     accessToken:
+ *                       type: string
+ *                       description: JWT access token
+ *                     refreshToken:
+ *                       type: string
+ *                       description: JWT refresh token
+ *       400:
+ *         description: Bad request (e.g., missing credentials)
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ *       401:
+ *         description: Authentication failed
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: false
+ *                 message:
+ *                   type: string
+ *                   example: "Invalid email or password"
+ *       403:
+ *         description: Account is inactive or email not verified
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: false
+ *                 message:
+ *                   type: string
+ *                   examples:
+ *                     emailNotVerified:
+ *                       value: "Email not verified"
+ *                     accountInactive:
+ *                       value: "Account is inactive"
+ *                 requiresMfa:
+ *                   type: boolean
+ *                   description: Indicates if MFA is required
+ *                   example: false
+ *       429:
+ *         description: Too many login attempts
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
  */
 router.post(
   '/login',
@@ -116,9 +310,49 @@ router.post(
 );
 
 /**
- * @route POST /auth/mfa/verify
- * @desc Verify MFA token
- * @access Public
+ * @swagger
+ * /auth/mfa/verify:
+ *   post:
+ *     summary: Verify MFA token
+ *     description: Verify multi-factor authentication token for user login
+ *     tags: [Authentication]
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - userId
+ *               - token
+ *             properties:
+ *               userId:
+ *                 type: string
+ *               token:
+ *                 type: string
+ *     responses:
+ *       200:
+ *         description: MFA verification successful
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                 message:
+ *                   type: string
+ *                 user:
+ *                   $ref: '#/components/schemas/User'
+ *                 tokens:
+ *                   type: object
+ *                   properties:
+ *                     accessToken:
+ *                       type: string
+ *                     refreshToken:
+ *                       type: string
+ *       401:
+ *         $ref: '#/components/responses/Unauthorized'
  */
 router.post(
   '/mfa/verify',
@@ -165,9 +399,49 @@ router.post(
 );
 
 /**
- * @route POST /auth/mfa/verify-backup
- * @desc Verify MFA backup code
- * @access Public
+ * @swagger
+ * /auth/mfa/verify-backup:
+ *   post:
+ *     summary: Verify MFA backup code
+ *     description: Verify multi-factor authentication backup code for user login
+ *     tags: [Authentication]
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - userId
+ *               - backupCode
+ *             properties:
+ *               userId:
+ *                 type: string
+ *               backupCode:
+ *                 type: string
+ *     responses:
+ *       200:
+ *         description: Backup code verification successful
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                 message:
+ *                   type: string
+ *                 user:
+ *                   $ref: '#/components/schemas/User'
+ *                 tokens:
+ *                   type: object
+ *                   properties:
+ *                     accessToken:
+ *                       type: string
+ *                     refreshToken:
+ *                       type: string
+ *       401:
+ *         $ref: '#/components/responses/Unauthorized'
  */
 router.post(
   '/mfa/verify-backup',
@@ -214,9 +488,43 @@ router.post(
 );
 
 /**
- * @route POST /auth/refresh-token
- * @desc Refresh access token
- * @access Public
+ * @swagger
+ * /auth/refresh-token:
+ *   post:
+ *     summary: Refresh authentication tokens
+ *     description: Generate new access and refresh tokens using a valid refresh token
+ *     tags: [Authentication]
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               refreshToken:
+ *                 type: string
+ *                 description: Valid refresh token (not required if using HTTP-only cookies)
+ *     responses:
+ *       200:
+ *         description: Tokens refreshed successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                 message:
+ *                   type: string
+ *                 tokens:
+ *                   type: object
+ *                   properties:
+ *                     accessToken:
+ *                       type: string
+ *                     refreshToken:
+ *                       type: string
+ *       401:
+ *         $ref: '#/components/responses/Unauthorized'
  */
 router.post(
   '/refresh-token',
@@ -269,9 +577,41 @@ router.post(
 );
 
 /**
- * @route POST /auth/logout
- * @desc Logout user
- * @access Private
+ * @swagger
+ * /auth/logout:
+ *   post:
+ *     summary: User logout
+ *     description: Logout user and invalidate tokens
+ *     tags: [Authentication]
+ *     security:
+ *       - bearerAuth: []
+ *     requestBody:
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               refreshToken:
+ *                 type: string
+ *                 description: Refresh token (not required if using HTTP-only cookies)
+ *               allDevices:
+ *                 type: boolean
+ *                 default: false
+ *                 description: Logout from all devices
+ *     responses:
+ *       200:
+ *         description: Logout successful
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                 message:
+ *                   type: string
+ *       401:
+ *         $ref: '#/components/responses/Unauthorized'
  */
 router.post(
   '/logout',
@@ -315,9 +655,37 @@ router.post(
 );
 
 /**
- * @route POST /auth/verify-email
- * @desc Verify email with token
- * @access Public
+ * @swagger
+ * /auth/verify-email:
+ *   post:
+ *     summary: Verify email address
+ *     description: Verify user email using a token sent during registration
+ *     tags: [Authentication]
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - token
+ *             properties:
+ *               token:
+ *                 type: string
+ *     responses:
+ *       200:
+ *         description: Email verified successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                 message:
+ *                   type: string
+ *       400:
+ *         $ref: '#/components/responses/NotFound'
  */
 router.post(
   '/verify-email',
@@ -336,9 +704,42 @@ router.post(
 );
 
 /**
- * @route POST /auth/resend-verification
- * @desc Resend verification email
- * @access Public
+ * @swagger
+ * /auth/resend-verification:
+ *   post:
+ *     summary: Resend email verification
+ *     description: Request a new verification email to be sent
+ *     tags: [Authentication]
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - email
+ *             properties:
+ *               email:
+ *                 type: string
+ *                 format: email
+ *     responses:
+ *       200:
+ *         description: Verification email sent if account exists
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                 message:
+ *                   type: string
+ *       429:
+ *         description: Too many requests
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
  */
 router.post(
   '/resend-verification',
@@ -359,9 +760,42 @@ router.post(
 );
 
 /**
- * @route POST /auth/forgot-password
- * @desc Request password reset
- * @access Public
+ * @swagger
+ * /auth/forgot-password:
+ *   post:
+ *     summary: Request password reset
+ *     description: Initiate password reset process by sending reset instructions to email
+ *     tags: [Authentication]
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - email
+ *             properties:
+ *               email:
+ *                 type: string
+ *                 format: email
+ *     responses:
+ *       200:
+ *         description: Password reset instructions sent if account exists
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                 message:
+ *                   type: string
+ *       429:
+ *         description: Too many password reset attempts
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
  */
 router.post(
   '/forgot-password',
@@ -382,9 +816,50 @@ router.post(
 );
 
 /**
- * @route POST /auth/reset-password
- * @desc Reset password with token
- * @access Public
+ * @swagger
+ * /auth/reset-password:
+ *   post:
+ *     summary: Reset password
+ *     description: Complete password reset process using a valid reset token
+ *     tags: [Authentication]
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - token
+ *               - password
+ *               - confirmPassword
+ *             properties:
+ *               token:
+ *                 type: string
+ *               password:
+ *                 type: string
+ *                 minLength: 8
+ *               confirmPassword:
+ *                 type: string
+ *     responses:
+ *       200:
+ *         description: Password reset successful
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                 message:
+ *                   type: string
+ *       400:
+ *         $ref: '#/components/responses/NotFound'
+ *       429:
+ *         description: Too many password reset attempts
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
  */
 router.post(
   '/reset-password',
@@ -403,9 +878,46 @@ router.post(
 );
 
 /**
- * @route POST /auth/change-password
- * @desc Change user password
- * @access Private
+ * @swagger
+ * /auth/change-password:
+ *   post:
+ *     summary: Change password
+ *     description: Change user's password after authentication
+ *     tags: [Authentication]
+ *     security:
+ *       - bearerAuth: []
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - currentPassword
+ *               - newPassword
+ *               - confirmPassword
+ *             properties:
+ *               currentPassword:
+ *                 type: string
+ *               newPassword:
+ *                 type: string
+ *                 minLength: 8
+ *               confirmPassword:
+ *                 type: string
+ *     responses:
+ *       200:
+ *         description: Password changed successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                 message:
+ *                   type: string
+ *       401:
+ *         $ref: '#/components/responses/Unauthorized'
  */
 router.post(
   '/change-password',
@@ -428,9 +940,43 @@ router.post(
 );
 
 /**
- * @route GET /auth/sessions
- * @desc Get active sessions
- * @access Private
+ * @swagger
+ * /auth/sessions:
+ *   get:
+ *     summary: Get active user sessions
+ *     description: Retrieve list of active sessions for the authenticated user
+ *     tags: [Authentication]
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       200:
+ *         description: List of active sessions retrieved successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                 sessions:
+ *                   type: array
+ *                   items:
+ *                     type: object
+ *                     properties:
+ *                       id:
+ *                         type: string
+ *                       ipAddress:
+ *                         type: string
+ *                       userAgent:
+ *                         type: string
+ *                       createdAt:
+ *                         type: string
+ *                         format: date-time
+ *                       lastActivity:
+ *                         type: string
+ *                         format: date-time
+ *       401:
+ *         $ref: '#/components/responses/Unauthorized'
  */
 router.get(
   '/sessions',
@@ -446,9 +992,36 @@ router.get(
 );
 
 /**
- * @route DELETE /auth/sessions/:sessionId
- * @desc Terminate a session
- * @access Private
+ * @swagger
+ * /auth/sessions/{sessionId}:
+ *   delete:
+ *     summary: Terminate a specific session
+ *     description: Terminate a specific active session for the authenticated user
+ *     tags: [Authentication]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: sessionId
+ *         required: true
+ *         schema:
+ *           type: string
+ *     responses:
+ *       200:
+ *         description: Session terminated successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                 message:
+ *                   type: string
+ *       401:
+ *         $ref: '#/components/responses/Unauthorized'
+ *       404:
+ *         $ref: '#/components/responses/NotFound'
  */
 router.delete(
   '/sessions/:sessionId',
@@ -464,9 +1037,56 @@ router.delete(
 );
 
 /**
- * @route GET /auth/security-events
- * @desc Get security events for the current user
- * @access Private
+ * @swagger
+ * /auth/security-events:
+ *   get:
+ *     summary: Get user security events
+ *     description: Retrieve list of security-related events for the authenticated user
+ *     tags: [Authentication]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: query
+ *         name: limit
+ *         schema:
+ *           type: integer
+ *           default: 50
+ *           minimum: 1
+ *           maximum: 100
+ *       - in: query
+ *         name: offset
+ *         schema:
+ *           type: integer
+ *           default: 0
+ *           minimum: 0
+ *     responses:
+ *       200:
+ *         description: Security events retrieved successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                 events:
+ *                   type: array
+ *                   items:
+ *                     type: object
+ *                     properties:
+ *                       id:
+ *                         type: string
+ *                       activityType:
+ *                         type: string
+ *                       ipAddress:
+ *                         type: string
+ *                       success:
+ *                         type: boolean
+ *                       createdAt:
+ *                         type: string
+ *                         format: date-time
+ *       401:
+ *         $ref: '#/components/responses/Unauthorized'
  */
 router.get(
   '/security-events',
@@ -484,14 +1104,38 @@ router.get(
   })
 );
 
-/**
- * MFA Setup and Management Routes
- */
 
 /**
- * @route POST /auth/mfa/setup
- * @desc Initialize MFA setup
- * @access Private
+ * @swagger
+ * /auth/mfa/setup:
+ *   post:
+ *     summary: Initiate MFA setup
+ *     description: Start the multi-factor authentication setup process
+ *     tags: [Authentication]
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       200:
+ *         description: MFA setup initiated successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                 message:
+ *                   type: string
+ *                 secret:
+ *                   type: string
+ *                   description: MFA secret for TOTP configuration
+ *                 qrCode:
+ *                   type: string
+ *                   description: Base64 encoded QR code for MFA setup
+ *       401:
+ *         $ref: '#/components/responses/Unauthorized'
+ *       403:
+ *         $ref: '#/components/responses/Forbidden'
  */
 router.post(
   '/mfa/setup',
@@ -509,9 +1153,53 @@ router.post(
 );
 
 /**
- * @route POST /auth/mfa/confirm
- * @desc Complete MFA setup with verification
- * @access Private
+ * @swagger
+ * /auth/mfa/confirm:
+ *   post:
+ *     summary: Confirm MFA setup
+ *     description: Verify and complete the multi-factor authentication setup
+ *     tags: [Authentication]
+ *     security:
+ *       - bearerAuth: []
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - token
+ *             properties:
+ *               token:
+ *                 type: string
+ *                 description: TOTP token for verification
+ *     responses:
+ *       200:
+ *         description: MFA setup completed successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                 message:
+ *                   type: string
+ *                 backupCodes:
+ *                   type: array
+ *                   items:
+ *                     type: string
+ *                   description: One-time backup codes for MFA
+ *       400:
+ *         description: Invalid token or setup failed
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ *       401:
+ *         $ref: '#/components/responses/Unauthorized'
+ *       403:
+ *         $ref: '#/components/responses/Forbidden'
  */
 router.post(
   '/mfa/confirm',
@@ -533,9 +1221,48 @@ router.post(
 );
 
 /**
- * @route DELETE /auth/mfa
- * @desc Disable MFA
- * @access Private
+ * @swagger
+ * /auth/mfa:
+ *   delete:
+ *     summary: Disable Multi-Factor Authentication
+ *     description: Disable MFA for the authenticated user
+ *     tags: [Authentication]
+ *     security:
+ *       - bearerAuth: []
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - password
+ *             properties:
+ *               password:
+ *                 type: string
+ *                 description: User's current password for confirmation
+ *     responses:
+ *       200:
+ *         description: MFA disabled successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                 message:
+ *                   type: string
+ *       400:
+ *         description: Invalid password or MFA not enabled
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ *       401:
+ *         $ref: '#/components/responses/Unauthorized'
+ *       403:
+ *         $ref: '#/components/responses/Forbidden'
  */
 router.delete(
   '/mfa',
@@ -556,9 +1283,28 @@ router.delete(
 );
 
 /**
- * @route GET /auth/me
- * @desc Get current user profile
- * @access Private
+ * @swagger
+ * /auth/me:
+ *   get:
+ *     summary: Get current user profile
+ *     description: Retrieve details of the authenticated user
+ *     tags: [Authentication]
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       200:
+ *         description: Successfully retrieved user profile
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                 user:
+ *                   $ref: '#/components/schemas/User'
+ *       401:
+ *         $ref: '#/components/responses/Unauthorized'
  */
 router.get(
   '/me',
