@@ -1,0 +1,229 @@
+auth_service=# \dt
+                List of relations
+ Schema |        Name         | Type  |  Owner   
+--------+---------------------+-------+----------
+ public | auth_activities     | table | postgres
+ public | mfa_settings        | table | postgres
+ public | permissions         | table | postgres
+ public | refresh_tokens      | table | postgres
+ public | role_permissions    | table | postgres
+ public | roles               | table | postgres
+ public | security_events     | table | postgres
+ public | user_roles          | table | postgres
+ public | users               | table | postgres
+ public | verification_tokens | table | postgres
+(10 rows)
+
+auth_service=# \d user_roles
+                         Table "public.user_roles"
+   Column   |            Type             | Collation | Nullable | Default 
+------------+-----------------------------+-----------+----------+---------
+ user_id    | uuid                        |           | not null | 
+ role_id    | uuid                        |           | not null | 
+ created_at | timestamp without time zone |           | not null | now()
+Indexes:
+    "user_roles_pkey" PRIMARY KEY, btree (user_id, role_id)
+Foreign-key constraints:
+    "user_roles_role_id_fkey" FOREIGN KEY (role_id) REFERENCES roles(id) ON DELETE CASCADE
+    "user_roles_user_id_fkey" FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+
+auth_service=# \d auth_activities
+                        Table "public.auth_activities"
+    Column     |            Type             | Collation | Nullable | Default 
+---------------+-----------------------------+-----------+----------+---------
+ id            | uuid                        |           | not null | 
+ activity_type | character varying(50)       |           | not null | 
+ user_id       | uuid                        |           |          | 
+ email         | character varying(255)      |           |          | 
+ success       | boolean                     |           | not null | false
+ ip_address    | character varying(45)       |           |          | 
+ user_agent    | text                        |           |          | 
+ details       | jsonb                       |           |          | 
+ created_at    | timestamp without time zone |           | not null | now()
+Indexes:
+    "auth_activities_pkey" PRIMARY KEY, btree (id)
+Foreign-key constraints:
+    "auth_activities_user_id_fkey" FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL
+
+auth_service=# \d 
+auth_activities                  role_permissions                
+auth_activities_pkey             role_permissions_pkey           
+idx_refresh_tokens_user_id       roles                           
+idx_security_events_created_at   roles_name_key                  
+idx_security_events_user_id      roles_pkey                      
+idx_users_email                  security_events                 
+idx_verification_tokens_user_id  security_events_pkey            
+information_schema.              user_roles                      
+mfa_settings                     user_roles_pkey                 
+mfa_settings_pkey                users                           
+permissions                      users_email_key                 
+permissions_name_key             users_pkey                      
+permissions_pkey                 verification_tokens             
+public.                          verification_tokens_pkey        
+refresh_tokens                   verification_tokens_token_key   
+refresh_tokens_pkey             
+auth_service=# \d mfa_settings
+                         Table "public.mfa_settings"
+    Column    |            Type             | Collation | Nullable | Default 
+--------------+-----------------------------+-----------+----------+---------
+ user_id      | uuid                        |           | not null | 
+ is_enabled   | boolean                     |           |          | false
+ secret       | character varying(100)      |           |          | 
+ backup_codes | jsonb                       |           |          | 
+ created_at   | timestamp without time zone |           | not null | now()
+ updated_at   | timestamp without time zone |           | not null | now()
+Indexes:
+    "mfa_settings_pkey" PRIMARY KEY, btree (user_id)
+Foreign-key constraints:
+    "mfa_settings_user_id_fkey" FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+
+auth_service=# \d permissions
+                              Table "public.permissions"
+   Column    |            Type             | Collation | Nullable |      Default       
+-------------+-----------------------------+-----------+----------+--------------------
+ id          | uuid                        |           | not null | uuid_generate_v4()
+ name        | character varying(100)      |           | not null | 
+ description | text                        |           |          | 
+ created_at  | timestamp without time zone |           | not null | now()
+ updated_at  | timestamp without time zone |           | not null | now()
+Indexes:
+    "permissions_pkey" PRIMARY KEY, btree (id)
+    "permissions_name_key" UNIQUE CONSTRAINT, btree (name)
+Referenced by:
+    TABLE "role_permissions" CONSTRAINT "role_permissions_permission_id_fkey" FOREIGN KEY (permission_id) REFERENCES permissions(id) ON DELETE CASCADE
+                                                        
+auth_service=# \d refresh_tokens
+                             Table "public.refresh_tokens"
+   Column    |            Type             | Collation | Nullable |      Default       
+-------------+-----------------------------+-----------+----------+--------------------
+ id          | uuid                        |           | not null | uuid_generate_v4()
+ user_id     | uuid                        |           | not null | 
+ token       | text                        |           | not null | 
+ expires_at  | timestamp without time zone |           | not null | 
+ created_at  | timestamp without time zone |           | not null | now()
+ updated_at  | timestamp without time zone |           | not null | now()
+ device_info | jsonb                       |           |          | 
+Indexes:
+    "refresh_tokens_pkey" PRIMARY KEY, btree (id)
+    "idx_refresh_tokens_user_id" btree (user_id)
+Foreign-key constraints:
+    "refresh_tokens_user_id_fkey" FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+         
+auth_service=# \d role
+role_permissions       roles                  roles_pkey            
+role_permissions_pkey  roles_name_key        
+auth_service=# \d role_permissions
+                       Table "public.role_permissions"
+    Column     |            Type             | Collation | Nullable | Default 
+---------------+-----------------------------+-----------+----------+---------
+ role_id       | uuid                        |           | not null | 
+ permission_id | uuid                        |           | not null | 
+ created_at    | timestamp without time zone |           | not null | now()
+Indexes:
+    "role_permissions_pkey" PRIMARY KEY, btree (role_id, permission_id)
+Foreign-key constraints:
+    "role_permissions_permission_id_fkey" FOREIGN KEY (permission_id) REFERENCES permissions(id) ON DELETE CASCADE
+    "role_permissions_role_id_fkey" FOREIGN KEY (role_id) REFERENCES roles(id) ON DELETE CASCADE
+
+auth_service=# \d roles
+                                   Table "public.roles"
+     Column     |            Type             | Collation | Nullable |      Default       
+----------------+-----------------------------+-----------+----------+--------------------
+ id             | uuid                        |           | not null | uuid_generate_v4()
+ name           | character varying(50)       |           | not null | 
+ description    | text                        |           |          | 
+ permissions    | jsonb                       |           |          | 
+ is_system      | boolean                     |           |          | false
+ is_default     | boolean                     |           |          | false
+ parent_role_id | uuid                        |           |          | 
+ metadata       | jsonb                       |           |          | 
+ created_at     | timestamp without time zone |           | not null | now()
+ updated_at     | timestamp without time zone |           | not null | now()
+Indexes:
+    "roles_pkey" PRIMARY KEY, btree (id)
+    "roles_name_key" UNIQUE CONSTRAINT, btree (name)
+Foreign-key constraints:
+    "roles_parent_role_id_fkey" FOREIGN KEY (parent_role_id) REFERENCES roles(id)
+Referenced by:
+    TABLE "role_permissions" CONSTRAINT "role_permissions_role_id_fkey" FOREIGN KEY (role_id) REFERENCES roles(id) ON DELETE CASCADE
+    TABLE "roles" CONSTRAINT "roles_parent_role_id_fkey" FOREIGN KEY (parent_role_id) REFERENCES roles(id)
+    TABLE "user_roles" CONSTRAINT "user_roles_role_id_fkey" FOREIGN KEY (role_id) REFERENCES roles(id) ON DELETE CASCADE
+
+auth_service=# \d security_events
+                            Table "public.security_events"
+   Column   |            Type             | Collation | Nullable |      Default       
+------------+-----------------------------+-----------+----------+--------------------
+ id         | uuid                        |           | not null | uuid_generate_v4()
+ user_id    | uuid                        |           |          | 
+ event_type | character varying(50)       |           | not null | 
+ ip_address | character varying(50)       |           |          | 
+ user_agent | text                        |           |          | 
+ details    | jsonb                       |           |          | 
+ created_at | timestamp without time zone |           | not null | now()
+Indexes:
+    "security_events_pkey" PRIMARY KEY, btree (id)
+    "idx_security_events_created_at" btree (created_at)
+    "idx_security_events_user_id" btree (user_id)
+Foreign-key constraints:
+    "security_events_user_id_fkey" FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL
+
+auth_service=# \d user
+user_roles       users            users_pkey      
+user_roles_pkey  users_email_key 
+auth_service=# \d user_roles
+                         Table "public.user_roles"
+   Column   |            Type             | Collation | Nullable | Default 
+------------+-----------------------------+-----------+----------+---------
+ user_id    | uuid                        |           | not null | 
+ role_id    | uuid                        |           | not null | 
+ created_at | timestamp without time zone |           | not null | now()
+Indexes:
+    "user_roles_pkey" PRIMARY KEY, btree (user_id, role_id)
+Foreign-key constraints:
+    "user_roles_role_id_fkey" FOREIGN KEY (role_id) REFERENCES roles(id) ON DELETE CASCADE
+    "user_roles_user_id_fkey" FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+
+auth_service=# \d users
+                                     Table "public.users"
+       Column       |            Type             | Collation | Nullable |      Default       
+--------------------+-----------------------------+-----------+----------+--------------------
+ id                 | uuid                        |           | not null | uuid_generate_v4()
+ email              | character varying(255)      |           | not null | 
+ password           | character varying(255)      |           | not null | 
+ first_name         | character varying(100)      |           | not null | 
+ last_name          | character varying(100)      |           | not null | 
+ is_active          | boolean                     |           |          | true
+ is_email_verified  | boolean                     |           |          | false
+ last_login         | timestamp without time zone |           |          | 
+ created_at         | timestamp without time zone |           | not null | now()
+ updated_at         | timestamp without time zone |           | not null | now()
+ verification_token | character varying(255)      |           |          | 
+ metadata           | jsonb                       |           |          | '{}'::jsonb
+Indexes:
+    "users_pkey" PRIMARY KEY, btree (id)
+    "idx_users_email" btree (email)
+    "users_email_key" UNIQUE CONSTRAINT, btree (email)
+Referenced by:
+    TABLE "auth_activities" CONSTRAINT "auth_activities_user_id_fkey" FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL
+    TABLE "mfa_settings" CONSTRAINT "mfa_settings_user_id_fkey" FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+    TABLE "refresh_tokens" CONSTRAINT "refresh_tokens_user_id_fkey" FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+    TABLE "security_events" CONSTRAINT "security_events_user_id_fkey" FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL
+    TABLE "user_roles" CONSTRAINT "user_roles_user_id_fkey" FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+    TABLE "verification_tokens" CONSTRAINT "verification_tokens_user_id_fkey" FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+
+auth_service=# \d verification_tokens
+                          Table "public.verification_tokens"
+   Column   |            Type             | Collation | Nullable |      Default       
+------------+-----------------------------+-----------+----------+--------------------
+ id         | uuid                        |           | not null | uuid_generate_v4()
+ user_id    | uuid                        |           | not null | 
+ token      | character varying(255)      |           | not null | 
+ type       | character varying(50)       |           | not null | 
+ expires_at | timestamp without time zone |           | not null | 
+ created_at | timestamp without time zone |           | not null | now()
+Indexes:
+    "verification_tokens_pkey" PRIMARY KEY, btree (id)
+    "idx_verification_tokens_user_id" btree (user_id)
+    "verification_tokens_token_key" UNIQUE CONSTRAINT, btree (token)
+Foreign-key constraints:
+    "verification_tokens_user_id_fkey" FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
