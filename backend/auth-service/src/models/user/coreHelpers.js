@@ -175,6 +175,27 @@ const getUserById = async (id, client = null) => {
     const dbClient = client || postgres;
 
     // Get user with roles
+    // const result = await dbClient.queryOne(
+    //   `SELECT u.id, u.email, u.first_name, u.last_name, u.is_active, 
+    //           u.is_email_verified, u.mfa_enabled, u.last_login_at,
+    //           u.created_at, u.updated_at, u.metadata,
+    //           COALESCE(
+    //             json_agg(
+    //               json_build_object(
+    //                 'id', r.id,
+    //                 'name', r.name,
+    //                 'description', r.description
+    //               )
+    //             ) FILTER (WHERE r.id IS NOT NULL), 
+    //             '[]'
+    //           ) as roles
+    //    FROM users u
+    //    LEFT JOIN user_roles ur ON u.id = ur.user_id
+    //    LEFT JOIN roles r ON ur.role_id = r.id
+    //    WHERE u.id = $1
+    //    GROUP BY u.id`,
+    //   [id]
+    // );
     const result = await dbClient.queryOne(
       `SELECT u.id, u.email, u.first_name, u.last_name, u.is_active, 
               u.is_email_verified, u.mfa_enabled, u.last_login_at,

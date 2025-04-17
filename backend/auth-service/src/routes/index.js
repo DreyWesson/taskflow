@@ -11,6 +11,7 @@ const config = require("../config");
 const { getCsrfToken } = require("../middlewares/security/csrfMiddleware");
 const crypto = require("crypto");
 const postgres = require("../db/postgres");
+const runMigrations = require("../../migrations/db-migration");
 
 const router = express.Router();
 
@@ -119,8 +120,65 @@ if (config.server.isDevelopment) {
    *                   example: "Error message describing what went wrong"
    *     security: []
    */
+  //   router.get("/db-migrate", async (req, res) => {
+  //     // Check secret key for basic security
+  //     if (req.query.key !== MIGRATION_SECRET) {
+  //       return res
+  //         .status(403)
+  //         .json({ success: false, message: "Invalid migration key" });
+  //     }
+
+  //     try {
+  //       // 1. Existing user table modifications
+  //       await postgres.query(`
+  //   DO $$
+  //   BEGIN
+  //     IF NOT EXISTS (
+  //       SELECT FROM information_schema.columns
+  //       WHERE table_name = 'users' AND column_name = 'verification_token'
+  //     ) THEN
+  //       ALTER TABLE users ADD COLUMN verification_token VARCHAR(255);
+  //     END IF;
+
+  //     IF NOT EXISTS (
+  //       SELECT FROM information_schema.columns
+  //       WHERE table_name = 'users' AND column_name = 'metadata'
+  //     ) THEN
+  //       ALTER TABLE users ADD COLUMN metadata JSONB DEFAULT '{}';
+  //     END IF;
+  //   END $$;
+  // `);
+
+  //       // 2. Create activities table
+  //       await postgres.query(`
+  //   CREATE TABLE IF NOT EXISTS auth_activities (
+  //     id UUID PRIMARY KEY,
+  //     activity_type VARCHAR(50) NOT NULL,
+  //     user_id UUID,
+  //     email VARCHAR(255),
+  //     success BOOLEAN NOT NULL DEFAULT false,
+  //     ip_address VARCHAR(45),
+  //     user_agent TEXT,
+  //     details JSONB,
+  //     created_at TIMESTAMP NOT NULL DEFAULT NOW(),
+  //     FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL
+  //   );
+  // `);
+
+  //       // 3. Add MFA support (your new addition)
+  //       await postgres.query(`
+  //   ALTER TABLE users
+  //   ADD COLUMN IF NOT EXISTS mfa_enabled BOOLEAN DEFAULT false,
+  //   ADD COLUMN IF NOT EXISTS mfa_secret VARCHAR(100);
+  // `);
+
+  //       res.json({ success: true, message: "Migrations completed successfully" });
+  //     } catch (error) {
+  //       console.error("Migration error:", error);
+  //       res.status(500).json({ success: false, error: error.message });
+  //     }
+  //   });
   router.get("/db-migrate", async (req, res) => {
-    // Check secret key for basic security
     if (req.query.key !== MIGRATION_SECRET) {
       return res
         .status(403)
@@ -128,50 +186,8 @@ if (config.server.isDevelopment) {
     }
 
     try {
-      // 1. Existing user table modifications
-      await postgres.query(`
-  DO $$
-  BEGIN
-    IF NOT EXISTS (
-      SELECT FROM information_schema.columns 
-      WHERE table_name = 'users' AND column_name = 'verification_token'
-    ) THEN
-      ALTER TABLE users ADD COLUMN verification_token VARCHAR(255);
-    END IF;
-    
-    IF NOT EXISTS (
-      SELECT FROM information_schema.columns 
-      WHERE table_name = 'users' AND column_name = 'metadata'
-    ) THEN
-      ALTER TABLE users ADD COLUMN metadata JSONB DEFAULT '{}';
-    END IF;
-  END $$;
-`);
-
-      // 2. Create activities table
-      await postgres.query(`
-  CREATE TABLE IF NOT EXISTS auth_activities (
-    id UUID PRIMARY KEY,
-    activity_type VARCHAR(50) NOT NULL,
-    user_id UUID,
-    email VARCHAR(255),
-    success BOOLEAN NOT NULL DEFAULT false,
-    ip_address VARCHAR(45),
-    user_agent TEXT,
-    details JSONB,
-    created_at TIMESTAMP NOT NULL DEFAULT NOW(),
-    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL
-  );
-`);
-
-      // 3. Add MFA support (your new addition)
-      await postgres.query(`
-  ALTER TABLE users 
-  ADD COLUMN IF NOT EXISTS mfa_enabled BOOLEAN DEFAULT false,
-  ADD COLUMN IF NOT EXISTS mfa_secret VARCHAR(100);
-`);
-
-      res.json({ success: true, message: "Migrations completed successfully" });
+      const result = await runMigrations();
+      res.json(result);
     } catch (error) {
       console.error("Migration error:", error);
       res.status(500).json({ success: false, error: error.message });
