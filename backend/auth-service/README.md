@@ -565,3 +565,33 @@ This project is licensed under the MIT License - see the LICENSE file for detail
 - [Redis](https://redis.io/)
 - [Swagger/OpenAPI](https://swagger.io/)
 - [JWT](https://jwt.io/)
+
+
+
+
+
+
+
+
+
+
+// Example usage in a route
+router.get('/resources',
+  verifyAuth(),
+  verifyPermission('resources:read'),
+  resourceController.listResources
+);
+
+// Example with multiple permissions (any one is sufficient)
+router.delete('/resources/:id',
+  verifyAuth(),
+  verifyPermission(['resources:delete', 'resources:admin']),
+  resourceController.deleteResource
+);
+
+// Example requiring all permissions
+router.post('/sensitive-action',
+  verifyAuth(),
+  verifyPermission(['users:write', 'admin:actions'], { requireAll: true }),
+  adminController.performSensitiveAction
+);

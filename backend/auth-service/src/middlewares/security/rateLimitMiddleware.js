@@ -1,372 +1,288 @@
-// src/middlewares/security/rateLimitMiddleware.js
-const rateLimit = require('express-rate-limit');
-const RedisStore = require('rate-limit-redis');
-const crypto = require('crypto');
-const config = require('../../config');
-const redisClient = require('../../db/redis');
-const { ApiError } = require('../../utils/apiError');
-
 /**
- * Create a hash of the user agent to reduce collisions in rate limiting keys
- * @param {string} userAgent - User agent string
- * @returns {string} Hash of the user agent
+ * Rate Limiting Middleware
+ * Protects against brute force attacks and abuse
  */
-const hashUserAgent = (userAgent) => {
-  if (!userAgent) return '';
-  return crypto.createHash('md5').update(userAgent).digest('hex').substring(0, 8);
-};
+
+const { ApiError } = require("../../utils/apiError");
+const config = require("../../config");
+const { getStore, getKeyGenerator } = require("./rateLimitHelpers");
+
+// Logger (replace with actual logger when implemented)
+const logger = console;
 
 /**
- * Create a rate limiter middleware with custom settings
+ * Create a rate limiter middleware
  * @param {Object} options - Rate limiter options
+ * @param {number} options.windowMs - Time window in milliseconds
+ * @param {number} options.max - Maximum number of requests allowed per window
+ * @param {string|Function} [options.keyGenerator='ip'] - Key generator type or function
+ * @param {boolean} [options.skipSuccessfulRequests=false] - Skip counting successful requests
+ * @param {Function} [options.handler] - Custom rate limit exceeded handler
+ * @param {string} [options.message='Too many requests'] - Rate limit exceeded message
  * @returns {Function} Express middleware
  */
-const createRateLimiter = (options = {}) => {
-  const defaultOptions = {
-    windowMs: config.RATE_LIMIT_WINDOW_MS, // Default window from config
-    max: config.RATE_LIMIT_MAX_REQUESTS, // Default max requests from config
-    standardHeaders: true, // Return rate limit info in the `RateLimit-*` headers
-    legacyHeaders: false, // Disable the `X-RateLimit-*` headers
-    message: 'Too many requests, please try again later',
-    skipSuccessfulRequests: false, // Count all requests, not just successful ones
-    keyGenerator: (req) => {
-      // Use IP + user ID if authenticated to prevent shared IP abuse
-      // This way a user with multiple IPs still gets rate limited
-      const userId = req.user ? req.user.id : 'anonymous';
-      // Add a portion of the user agent to help prevent distributed attacks
-      const userAgentHash = hashUserAgent(req.headers['user-agent']);
-      return `ratelimit:${req.ip}:${userId}:${userAgentHash}`;
-    },
-    handler: (req, res, next, options) => {
-      return res.status(429).json({
-        success: false,
-        error: {
-          statusCode: 429,
-          message: options.message,
-          errorCode: 'RATE_LIMIT_EXCEEDED',
-          retryAfter: Math.ceil(options.windowMs / 1000)
-        }
-      });
-    }
+const createRateLimiter = (options) => {
+  // Default options
+  const opts = {
+    windowMs: 60 * 1000, // 1 minute
+    max: 60, // 60 requests per minute
+    keyGenerator: "ip",
+    skipSuccessfulRequests: false,
+    message: "Too many requests",
+    ...options,
   };
 
-  // Override defaults with provided options
-  const limiterOptions = { ...defaultOptions, ...options };
+  // Get store and key generator
+  const store = getStore();
+  const generateKey = getKeyGenerator(opts.keyGenerator);
 
-  // Use Redis store if Redis is enabled
-  if (config.REDIS_ENABLED && redisClient.isReady) {
-    limiterOptions.store = new RedisStore({
-      // Use our Redis client instance
-      sendCommand: (...args) => redisClient.sendCommand(args),
-      prefix: 'rl:', // Prefix for Redis keys
-    });
-  }
-
-  return rateLimit(limiterOptions);
-};
-
-/**
- * Rate limiter for login attempts
- */
-const loginRateLimiter = createRateLimiter({
-  windowMs: config.RATE_LIMIT_LOGIN_WINDOW_MS, // 1 hour window by default
-  max: config.RATE_LIMIT_LOGIN_MAX_REQUESTS, // 10 attempts by default
-  message: 'Too many login attempts, please try again later',
-  keyGenerator: (req) => {
-    // Use email (if provided) to prevent username enumeration attacks
-    // This way an attacker can't determine valid emails by hitting rate limits
-    const email = req.body?.email?.toLowerCase() || 'anonymous';
-    // Hash the email to protect privacy
-    const emailHash = crypto.createHash('sha256').update(email).digest('hex').substring(0, 16);
-    // Still include IP to prevent distributed attacks
-    const userAgentHash = hashUserAgent(req.headers['user-agent']);
-    return `ratelimit:login:${req.ip}:${emailHash}:${userAgentHash}`;
-  }
-});
-
-/**
- * Rate limiter for sensitive endpoints
- */
-const sensitiveRateLimiter = createRateLimiter({
-  windowMs: 15 * 60 * 1000, // 15 minutes
-  max: 5, // 5 requests per window
-  message: 'Too many attempts, please try again later',
-  skipSuccessfulRequests: true, // Only count failed requests
-  keyGenerator: (req) => {
-    const userId = req.user ? req.user.id : 'anonymous';
-    const path = req.originalUrl.split('?')[0].replace(/\//g, ':');
-    const userAgentHash = hashUserAgent(req.headers['user-agent']);
-    return `ratelimit:sensitive:${req.ip}:${userId}:${path}:${userAgentHash}`;
-  }
-});
-
-/**
- * Rate limiter for API endpoints
- */
-const apiRateLimiter = createRateLimiter({
-  windowMs: 60 * 1000, // 1 minute
-  max: 60, // 60 requests per minute
-  message: 'Too many API requests, please try again later'
-});
-
-/**
- * Redis-backed progressive rate limiter for failed authentication attempts
- * This adds progressive delays to discourage brute-force attacks
- */
-const redisProgressiveRateLimiter = async (req, res, next) => {
-  if (!config.REDIS_ENABLED || !redisClient.isReady) {
-    // Fall back to in-memory implementation if Redis is not available
-    return progressiveRateLimiter()(req, res, next);
-  }
-
-  const userId = req.user ? req.user.id : 'anonymous';
-  const email = req.body?.email?.toLowerCase() || 'anonymous';
-  const emailHash = crypto.createHash('sha256').update(email).digest('hex').substring(0, 16);
-  const key = `ratelimit:prog:${req.ip}:${userId}:${emailHash}`;
-
-  try {
-    // Get current failure count from Redis
-    const failureData = await redisClient.getAndParse(key) || { count: 0, timestamp: Date.now() };
-    
-    // Check response status for failures (this is a bit tricky in Express as middleware runs before response)
-    // We'll hook into the response to detect failures
-    const originalSend = res.send;
-    res.send = function(body) {
-      // Check if this is an error response
-      if (res.statusCode >= 400) {
-        // Increment failure count and update Redis
-        failureData.count++;
-        failureData.timestamp = Date.now();
-        redisClient.setWithExpiry(key, failureData, 24 * 60 * 60); // 24 hour TTL
-      } else if (res.statusCode >= 200 && res.statusCode < 300) {
-        // Reset failures on successful requests
-        redisClient.del(key);
-      }
-      
-      // Call the original send method
-      originalSend.apply(this, arguments);
-    };
-    
-    // Calculate delay based on failure count
-    // 0s for first failure, then 1s, 4s, 9s, 16s...
-    const delay = failureData.count === 0 ? 0 : Math.pow(failureData.count, 2) * 1000;
-    
-    if (delay > 0) {
-      res.set('Retry-After', Math.ceil(delay / 1000));
-      
-      // For significant delays, send 429 Too Many Requests instead of waiting
-      if (delay > 10000) { // 10 seconds
-        return res.status(429).json({
-          success: false,
-          error: {
-            statusCode: 429,
-            message: 'Too many failed attempts, please try again later',
-            errorCode: 'PROGRESSIVE_RATE_LIMIT_EXCEEDED',
-            retryAfter: Math.ceil(delay / 1000)
-          }
-        });
-      }
-      
-      // For smaller delays, simply wait before proceeding
-      await new Promise(resolve => setTimeout(resolve, delay));
+  // Return middleware function
+  return async (req, res, next) => {
+    // Skip rate limiting if disabled in config
+    if (!config.security.rateLimit.enabled) {
+      return next();
     }
-    
-    next();
-  } catch (error) {
-    console.error('Progressive rate limiter error:', error);
-    // Don't block the request if there's an error with rate limiting
-    next();
-  }
-};
 
-/**
- * In-memory progressive rate limiter for failed authentication attempts
- * Fallback when Redis is not available
- */
-const progressiveRateLimiter = () => {
-  // Store failure counts
-  const failureCountStore = new Map();
-  
-  // Clean up old entries periodically
-  setInterval(() => {
-    const now = Date.now();
-    for (const [key, value] of failureCountStore.entries()) {
-      if (now - value.timestamp > 24 * 60 * 60 * 1000) { // 24 hours
-        failureCountStore.delete(key);
+    try {
+      // Generate key for this request
+      const key = generateKey(req);
+
+      // Check rate limit
+      const { current, resetTime } = await store.increment(key, opts.windowMs);
+
+      // Set rate limit headers
+      res.setHeader("X-RateLimit-Limit", opts.max);
+      res.setHeader("X-RateLimit-Remaining", Math.max(0, opts.max - current));
+      res.setHeader("X-RateLimit-Reset", Math.ceil(resetTime / 1000));
+
+      // If limit not exceeded, continue
+      if (current <= opts.max) {
+        // Decrement counter on successful responses if needed
+        if (opts.skipSuccessfulRequests) {
+          const originalEnd = res.end;
+          res.end = function (...args) {
+            // Only decrement for successful responses (2xx)
+            if (res.statusCode >= 200 && res.statusCode < 300) {
+              store
+                .decrement(key)
+                .catch((err) =>
+                  logger.error("Error decrementing rate limit counter:", err)
+                );
+            }
+            return originalEnd.apply(this, args);
+          };
+        }
+
+        return next();
       }
-    }
-  }, 60 * 60 * 1000); // Run cleanup every hour
-  
-  return (req, res, next) => {
-    const userId = req.user ? req.user.id : 'anonymous';
-    const email = req.body?.email?.toLowerCase() || 'anonymous';
-    const emailHash = crypto.createHash('sha256').update(email).digest('hex').substring(0, 16);
-    const key = `${req.ip}:${userId}:${emailHash}`;
-    
-    const failureData = failureCountStore.get(key) || { count: 0, timestamp: Date.now() };
-    
-    // Hook into response to detect failures
-    const originalSend = res.send;
-    res.send = function(body) {
-      // Check if this is an error response
-      if (res.statusCode >= 400) {
-        // Increment failure count
-        failureData.count++;
-        failureData.timestamp = Date.now();
-        failureCountStore.set(key, failureData);
-      } else if (res.statusCode >= 200 && res.statusCode < 300) {
-        // Reset failures on successful requests
-        failureCountStore.delete(key);
+
+      // Limit exceeded
+      logger.warn(`Rate limit exceeded for ${key}`);
+
+      // Use custom handler if provided
+      if (typeof opts.handler === "function") {
+        return opts.handler(req, res, next);
       }
-      
-      // Call the original send method
-      originalSend.apply(this, arguments);
-    };
-    
-    // Calculate delay based on failure count
-    // 0s for first failure, then 1s, 4s, 9s, 16s...
-    const delay = failureData.count === 0 ? 0 : Math.pow(failureData.count, 2) * 1000;
-    
-    if (delay > 0) {
-      res.set('Retry-After', Math.ceil(delay / 1000));
-      
-      // For significant delays, send 429 Too Many Requests instead of waiting
-      if (delay > 10000) { // 10 seconds
-        return res.status(429).json({
-          success: false,
-          error: {
-            statusCode: 429,
-            message: 'Too many failed attempts, please try again later',
-            errorCode: 'PROGRESSIVE_RATE_LIMIT_EXCEEDED',
-            retryAfter: Math.ceil(delay / 1000)
-          }
-        });
+
+      // Default handling
+      throw ApiError.rateLimit(opts.message, {
+        retryAfter: Math.ceil((resetTime - Date.now()) / 1000),
+      });
+    } catch (error) {
+      // Pass ApiErrors to the next middleware
+      if (error instanceof ApiError) {
+        return next(error);
       }
-      
-      setTimeout(next, delay);
-    } else {
+
+      // Log unexpected errors but don't block the request
+      logger.error("Rate limit middleware error:", error);
       next();
     }
   };
 };
 
 /**
- * IP blocking middleware with Redis support for known malicious IPs
+ * Factory function that creates different rate limiting strategies
+ * @type {Object} Rate limiter factory
  */
-const blockMaliciousIps = async (req, res, next) => {
-  const ip = req.ip;
-  
-  // Try Redis first for dynamic block lists
-  if (config.REDIS_ENABLED && redisClient.isReady) {
-    try {
-      const blocked = await redisClient.get(`blocked:ip:${ip}`);
-      if (blocked) {
-        const reason = await redisClient.get(`blocked:ip:${ip}:reason`) || 'IP is blocked';
-        return res.status(403).json({
-          success: false,
-          error: {
-            statusCode: 403,
-            message: 'Access denied',
-            reason: reason,
-            errorCode: 'IP_BLOCKED'
-          }
-        });
-      }
-    } catch (error) {
-      console.error('Error checking IP block list:', error);
-      // Continue to static check if Redis fails
-    }
-  }
-  
-  // Check static configuration
-  const blockedIps = config.BLOCKED_IPS || [];
-  
-  if (blockedIps.includes(ip)) {
-    return res.status(403).json({
-      success: false,
-      error: {
-        statusCode: 403,
-        message: 'Access denied',
-        errorCode: 'IP_BLOCKED'
-      }
+const rateLimiter = {
+  /**
+   * Standard API rate limiter
+   * @returns {Function} Express middleware
+   */
+  api() {
+    return createRateLimiter({
+      windowMs: config.security.rateLimit.standardWindow,
+      max: config.security.rateLimit.standardMax,
+      message: "Too many API requests, please try again later",
     });
-  }
-  
-  next();
+  },
+
+  /**
+   * Login endpoint rate limiter (stricter)
+   * @returns {Function} Express middleware
+   */
+  login() {
+    return createRateLimiter({
+      windowMs: config.security.rateLimit.loginWindow,
+      max: config.security.rateLimit.loginMax,
+      keyGenerator: "login",
+      message: "Too many login attempts, please try again later",
+      skipSuccessfulRequests: true, // Don't count successful logins
+    });
+  },
+
+  /**
+   * Signup endpoint rate limiter (prevents mass account creation)
+   * @returns {Function} Express middleware
+   */
+  signup() {
+    return createRateLimiter({
+      windowMs: config.security.rateLimit.signupWindow,
+      max: config.security.rateLimit.signupMax,
+      keyGenerator: "ip",
+      message: "Account creation rate limit reached, please try again later",
+    });
+  },
+
+  /**
+   * Password reset rate limiter
+   * @returns {Function} Express middleware
+   */
+  passwordReset() {
+    return createRateLimiter({
+      windowMs: 60 * 60 * 1000, // 1 hour
+      max: 3, // 3 reset attempts per hour
+      keyGenerator: (req) => {
+        const email = req.body?.email || "anonymous";
+        return `pwd-reset:${email}`;
+      },
+      message: "Too many password reset attempts, please try again later",
+    });
+  },
+
+  standard() {
+    return createRateLimiter({
+      windowMs: config.security.rateLimit.standardWindow || 15 * 60 * 1000, // 15 minutes by default
+      max: config.security.rateLimit.standardMax || 30, // 30 requests per 15 minutes
+      message: "Too many requests, please try again later",
+    });
+  },
+
+  /**
+   * Progressive rate limiter for failed authentication
+   * The more failures, the longer the user must wait
+   * @returns {Function} Express middleware
+   */
+  progressive() {
+    const attemptTracking = new Map();
+
+    // Clean up tracking map periodically
+    setInterval(() => {
+      const now = Date.now();
+      for (const [key, data] of attemptTracking.entries()) {
+        if (now - data.lastFailure > 24 * 60 * 60 * 1000) {
+          // 24 hours
+          attemptTracking.delete(key);
+        }
+      }
+    }, 60 * 60 * 1000); // Clean up every hour
+
+    return async (req, res, next) => {
+      try {
+        // Skip if rate limiting is disabled
+        if (!config.security.rateLimit.enabled) {
+          return next();
+        }
+
+        // Get key for this request
+        const key =
+          req.body?.email || req.body?.username || req.ip || "anonymous";
+
+        // Check if this user has failed attempts
+        let trackingData = attemptTracking.get(key);
+
+        if (!trackingData) {
+          // First attempt, set up tracking
+          trackingData = {
+            attempts: 0,
+            lastFailure: 0,
+            timeout: 0,
+          };
+          attemptTracking.set(key, trackingData);
+        }
+
+        const now = Date.now();
+
+        // If user is in timeout, check if it's expired
+        if (trackingData.timeout > now) {
+          const remainingSeconds = Math.ceil(
+            (trackingData.timeout - now) / 1000
+          );
+
+          // Still in timeout period
+          throw ApiError.rateLimit(
+            `Too many failed attempts. Please try again after ${remainingSeconds} seconds.`,
+            { retryAfter: remainingSeconds }
+          );
+        }
+
+        // Store original end method to track response
+        const originalEnd = res.end;
+        res.end = function (...args) {
+          // Check if this was a failed authentication response
+          if (res.statusCode === 401) {
+            // Increment attempts and update last failure time
+            trackingData.attempts += 1;
+            trackingData.lastFailure = Date.now();
+
+            // Calculate progressive timeout
+            // 0 for first few failures, then exponential backoff
+            if (trackingData.attempts >= 3) {
+              // 2^(n-3) seconds timeout (0 for first 3 attempts, then 1, 2, 4, 8, etc.)
+              const timeoutSeconds = Math.pow(2, trackingData.attempts - 3);
+              trackingData.timeout = Date.now() + timeoutSeconds * 1000;
+
+              // Cap timeout at 30 minutes
+              const maxTimeout = Date.now() + 30 * 60 * 1000;
+              if (trackingData.timeout > maxTimeout) {
+                trackingData.timeout = maxTimeout;
+              }
+
+              logger.warn(
+                `Progressive rate limit: User ${key} timed out for ${timeoutSeconds} seconds after ${trackingData.attempts} failed attempts`
+              );
+            }
+
+            attemptTracking.set(key, trackingData);
+          } else if (res.statusCode >= 200 && res.statusCode < 300) {
+            // Reset on successful authentication
+            attemptTracking.delete(key);
+          }
+
+          return originalEnd.apply(this, args);
+        };
+
+        next();
+      } catch (error) {
+        if (error instanceof ApiError) {
+          return next(error);
+        }
+
+        logger.error("Progressive rate limit error:", error);
+        next();
+      }
+    };
+  },
+
+  /**
+   * Custom rate limiter with specific options
+   * @param {Object} options - Rate limiter options
+   * @returns {Function} Express middleware
+   */
+  custom(options) {
+    return createRateLimiter(options);
+  },
 };
 
-/**
- * Helper to dynamically block an IP address
- * @param {string} ip - IP address to block
- * @param {string} reason - Reason for blocking
- * @param {number} durationSeconds - How long to block the IP for (in seconds)
- * @returns {Promise<boolean>} Success indicator
- */
-const blockIp = async (ip, reason = 'Suspicious activity', durationSeconds = 3600) => {
-  if (!config.REDIS_ENABLED || !redisClient.isReady) {
-    console.warn('Redis is not available for IP blocking');
-    return false;
-  }
-  
-  try {
-    // Add IP to blocked list with expiry
-    await redisClient.setWithExpiry(`blocked:ip:${ip}`, '1', durationSeconds);
-    
-    // Store reason if provided
-    if (reason) {
-      await redisClient.setWithExpiry(`blocked:ip:${ip}:reason`, reason, durationSeconds);
-    }
-    
-    return true;
-  } catch (error) {
-    console.error('Error blocking IP:', error);
-    return false;
-  }
-};
-
-/**
- * Helper to unblock an IP address
- * @param {string} ip - IP address to unblock
- * @returns {Promise<boolean>} Success indicator
- */
-const unblockIp = async (ip) => {
-  if (!config.REDIS_ENABLED || !redisClient.isReady) {
-    console.warn('Redis is not available for IP unblocking');
-    return false;
-  }
-  
-  try {
-    // Remove IP from blocked list
-    await redisClient.del(`blocked:ip:${ip}`);
-    await redisClient.del(`blocked:ip:${ip}:reason`);
-    
-    return true;
-  } catch (error) {
-    console.error('Error unblocking IP:', error);
-    return false;
-  }
-};
-
-/**
- * Factory function to create appropriate progressive rate limiter
- * @returns {Function} Middleware function
- */
-const getProgressiveRateLimiter = () => {
-  if (config.REDIS_ENABLED && redisClient.isReady) {
-    return redisProgressiveRateLimiter;
-  }
-  return progressiveRateLimiter();
-};
-
-module.exports = {
-  createRateLimiter,
-  loginRateLimiter,
-  sensitiveRateLimiter,
-  apiRateLimiter,
-  progressiveRateLimiter,
-  redisProgressiveRateLimiter,
-  getProgressiveRateLimiter,
-  blockMaliciousIps,
-  blockIp,
-  unblockIp
-};
+module.exports = rateLimiter;

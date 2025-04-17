@@ -1,346 +1,545 @@
-// src/middlewares/auth/authMiddleware.js
+/**
+ * Authentication Middleware
+ * Handles JWT token verification, user data attachment, and session management
+ */
+
 const jwt = require('jsonwebtoken');
 const { ApiError } = require('../../utils/apiError');
 const config = require('../../config');
-const Token = require('../../models/Token');
-const redisClient = require('../../db/redis');
-const db = require('../../db/postgres');
+const redis = require('../../db/redis');
+
+// Logger (replace with actual logger when implemented)
+const logger = console;
+
+// Will be initialized later with the actual user service
+let userService = null;
+
+/**
+ * Set the user service for user data retrieval
+ * @param {Object} service - User service implementation
+ */
+const setUserService = (service) => {
+  userService = service;
+};
 
 /**
  * Extract JWT token from request
- * Checks Authorization header, cookies, and query parameters
  * @param {Object} req - Express request object
  * @returns {string|null} Extracted token or null
  */
 const extractToken = (req) => {
-  // Check Authorization header (Bearer token)
+  // Check Authorization header first
   const authHeader = req.headers.authorization;
   if (authHeader && authHeader.startsWith('Bearer ')) {
     return authHeader.substring(7);
   }
   
-  // Check cookies
-  if (req.cookies && req.cookies.accessToken) {
-    return req.cookies.accessToken;
+  // Check cookies if available
+  if (req.cookies && req.cookies[config.cookies.accessTokenName]) {
+    return req.cookies[config.cookies.accessTokenName];
   }
   
-  // Check query parameters (least preferred)
+  // Check query parameter (less secure)
   if (req.query && req.query.token) {
     return req.query.token;
   }
   
+  // No token found
   return null;
 };
 
 /**
- * JWT Authentication middleware
- * Verifies JWT tokens and attaches user data to request
- * Supports token blacklisting with Redis
+ * Verify and decode JWT token
+ * @param {string} token - JWT token to verify
+ * @param {string} secret - Secret to use for verification
+ * @returns {Object} Decoded token payload
+ * @throws {Error} If token is invalid or expired
  */
-const authenticate = async (req, res, next) => {
+const verifyToken = (token, secret) => {
   try {
-    // Extract token
-    const token = extractToken(req);
-    
-    // Allow requests without token to proceed (will be handled by route protection)
-    if (!token) {
-      return next();
-    }
-    
-    // Check if token is blacklisted
-    if (config.REDIS_ENABLED && redisClient.isReady) {
-      const isBlacklisted = await Token.isTokenBlacklisted(token);
-      if (isBlacklisted) {
-        return next(new ApiError(401, 'Invalid token - token has been revoked'));
-      }
-    }
-    
-    // Verify token
-    const decoded = Token.verifyAccessToken(token);
-    if (!decoded) {
-      return next(new ApiError(401, 'Invalid or expired token'));
-    }
-    
-    // Check if user exists and is active
-    const result = await db.query(
-      `SELECT id, email, username, roles, is_active, is_verified
-       FROM users 
-       WHERE id = $1`,
-      [decoded.id]
-    );
-    
-    if (result.rows.length === 0) {
-      return next(new ApiError(401, 'User no longer exists'));
-    }
-    
-    const user = result.rows[0];
-    
-    // Check if user is active
-    if (!user.is_active) {
-      return next(new ApiError(401, 'User account is disabled'));
-    }
-    
-    // Check if account requires verification
-    if (config.EMAIL_VERIFICATION_REQUIRED && !user.is_verified) {
-      return next(new ApiError(401, 'Email verification required'));
-    }
-    
-    // Attach user info to request
-    req.user = {
-      id: user.id,
-      email: user.email,
-      username: user.username,
-      roles: user.roles
-    };
-    
-    // Attach token for possible revocation on logout
-    req.token = token;
-    
-    // Attach JWT expiry to check for refresh
-    req.tokenExpiry = decoded.exp;
-    
-    next();
-  } catch (error) {
-    console.error('Authentication error:', error);
-    next(new ApiError(401, 'Authentication failed'));
-  }
-};
-
-/**
- * Require authentication middleware
- * Ensures the user is authenticated before proceeding
- */
-const requireAuth = (req, res, next) => {
-  if (!req.user) {
-    return next(new ApiError(401, 'Authentication required'));
-  }
-  next();
-};
-
-/**
- * Optional authentication middleware
- * Attempts to authenticate but continues either way
- * Useful for routes that work differently for authenticated/unauthenticated users
- */
-const optionalAuth = async (req, res, next) => {
-  try {
-    // Extract token
-    const token = extractToken(req);
-    
-    // No token, proceed as unauthenticated
-    if (!token) {
-      return next();
-    }
-    
-    // Check for blacklisted token
-    if (config.REDIS_ENABLED && redisClient.isReady) {
-      const isBlacklisted = await Token.isTokenBlacklisted(token);
-      if (isBlacklisted) {
-        return next();
-      }
-    }
-    
-    // Try to verify token
-    const decoded = Token.verifyAccessToken(token);
-    if (!decoded) {
-      return next();
-    }
-    
-    // Check if user exists
-    const result = await db.query(
-      `SELECT id, email, username, roles, is_active
-       FROM users 
-       WHERE id = $1 AND is_active = true`,
-      [decoded.id]
-    );
-    
-    if (result.rows.length === 0) {
-      return next();
-    }
-    
-    const user = result.rows[0];
-    
-    // Attach user info to request
-    req.user = {
-      id: user.id,
-      email: user.email,
-      username: user.username,
-      roles: user.roles
-    };
-    
-    // Attach token for possible operations
-    req.token = token;
-    
-    next();
-  } catch (error) {
-    // In optional auth, we just proceed if authentication fails
-    console.warn('Optional authentication failed:', error.message);
-    next();
-  }
-};
-
-/**
- * Refresh token middleware
- * Handles automatic token refresh if the token is about to expire
- * Depends on authenticate middleware running first
- */
-const refreshToken = async (req, res, next) => {
-  // Skip if not authenticated
-  if (!req.user || !req.token || !req.tokenExpiry) {
-    return next();
-  }
-  
-  try {
-    // Check if token is close to expiry (within 5 minutes)
-    const now = Math.floor(Date.now() / 1000);
-    const timeToExpiry = req.tokenExpiry - now;
-    
-    // If token is not about to expire, continue
-    if (timeToExpiry > 300) { // 5 minutes
-      return next();
-    }
-    
-    // Generate a new access token
-    const newToken = Token.generateAccessToken(req.user);
-    
-    // Update the token in the response
-    res.cookie('accessToken', newToken, {
-      httpOnly: true,
-      secure: config.COOKIE_SECURE,
-      sameSite: config.COOKIE_SAME_SITE,
-      domain: config.COOKIE_DOMAIN || undefined,
-      maxAge: config.COOKIE_MAX_AGE
+    return jwt.verify(token, secret, {
+      issuer: config.jwt.issuer,
+      audience: config.jwt.audience,
+      algorithms: [config.jwt.algorithm]
     });
-    
-    // Add header for API clients
-    res.setHeader('X-New-Access-Token', newToken);
-    
-    // Update the request with the new token
-    req.token = newToken;
-    
-    next();
   } catch (error) {
-    // If refresh fails, simply continue with the current token
-    console.error('Token refresh error:', error);
-    next();
+    // Rethrow with more context
+    if (error.name === 'TokenExpiredError') {
+      throw new Error('Token has expired');
+    } else if (error.name === 'JsonWebTokenError') {
+      throw new Error(`Invalid token: ${error.message}`);
+    } else {
+      throw error;
+    }
   }
 };
 
 /**
- * Account activity middleware
- * Updates the user's last activity timestamp
- * Useful for tracking active users and session management
+ * Check if a token is blacklisted
+ * @param {string} token - Token to check
+ * @param {string} userId - User ID associated with the token
+ * @returns {Promise<boolean>} True if token is blacklisted
  */
-const trackUserActivity = async (req, res, next) => {
-  if (!req.user) {
-    return next();
+const isTokenBlacklisted = async (token, userId) => {
+  // If Redis is not available, assume token is valid
+  if (!redis.isConnected && !redis.isFallbackActive) {
+    return false;
   }
   
   try {
-    // Update last activity in Redis to avoid database writes
-    if (config.REDIS_ENABLED && redisClient.isReady) {
-      const key = `user:activity:${req.user.id}`;
-      const now = new Date().toISOString();
-      
-      // Store activity timestamp
-      await redisClient.setWithExpiry(key, now, 24 * 60 * 60); // 24 hours
-    } else {
-      // Fall back to database update, but only update once per hour to reduce writes
-      await db.query(
-        `UPDATE users
-         SET last_activity = NOW()
-         WHERE id = $1 AND (last_activity IS NULL OR last_activity < NOW() - INTERVAL '1 hour')`,
-        [req.user.id]
-      );
-    }
-    
-    next();
+    // Check if token is in the blacklist
+    const blacklisted = await redis.exists(`auth:blacklist:${userId}:${token}`);
+    return blacklisted;
   } catch (error) {
-    // Don't fail requests if activity tracking fails
-    console.error('Activity tracking error:', error);
-    next();
+    logger.error('Error checking token blacklist:', error);
+    // Fail open or closed based on environment
+    return config.server.isProduction;
   }
 };
 
 /**
- * Rate limit by authentication status middleware
- * Applies different rate limits for authenticated and unauthenticated users
- * @param {Object} options - Rate limiting options
+ * Retrieve user data from database or cache
+ * @param {string} userId - User ID to retrieve
+ * @returns {Promise<Object>} User data
  */
-const authBasedRateLimit = (options = {}) => {
-  const createRateLimiter = require('../security/rateLimitMiddleware').createRateLimiter;
+const getUserData = async (userId) => {
+  // If user service not set, we can't fetch user data
+  if (!userService) {
+    throw new Error('User service not initialized');
+  }
   
-  // Create two different limiters
-  const unauthenticatedLimiter = createRateLimiter({
-    windowMs: options.unauthWindowMs || 15 * 60 * 1000, // 15 minutes default
-    max: options.unauthMax || 30, // 30 requests default
-    message: 'Too many requests from unauthenticated user'
-  });
+  try {
+    // Try to get from cache first
+    let userData = null;
+    
+    if (redis.isConnected || redis.isFallbackActive) {
+      userData = await redis.get(`auth:user:${userId}`);
+    }
+    
+    // If not in cache, fetch from database
+    if (!userData) {
+      userData = await userService.getUserById(userId);
+      
+      // Cache the result
+      if (userData && (redis.isConnected || redis.isFallbackActive)) {
+        await redis.set(`auth:user:${userId}`, userData, config.redis.ttl.session);
+      }
+    }
+    
+    return userData;
+  } catch (error) {
+    logger.error(`Error fetching user data for ID ${userId}:`, error);
+    throw error;
+  }
+};
+
+/**
+ * Record user activity for session management
+ * @param {string} userId - User ID
+ * @param {string} sessionId - Session ID
+ * @returns {Promise<void>}
+ */
+const recordActivity = async (userId, sessionId) => {
+  if (!redis.isConnected && !redis.isFallbackActive) {
+    return;
+  }
   
-  const authenticatedLimiter = createRateLimiter({
-    windowMs: options.authWindowMs || 15 * 60 * 1000, // 15 minutes default
-    max: options.authMax || 100, // 100 requests default
-    message: 'Too many requests from authenticated user'
-  });
-  
-  // Return middleware that selects the appropriate limiter
-  return (req, res, next) => {
-    if (req.user) {
-      authenticatedLimiter(req, res, next);
-    } else {
-      unauthenticatedLimiter(req, res, next);
+  try {
+    const now = Date.now();
+    
+    // Update last activity timestamp
+    await redis.set(`auth:activity:${userId}:${sessionId}`, { 
+      timestamp: now,
+      lastIp: req.ip,
+      userAgent: req.get('User-Agent')
+    }, config.redis.ttl.session);
+    
+    // Update session list for this user
+    await redis.set(`auth:sessions:${userId}:${sessionId}`, {
+      timestamp: now,
+      active: true
+    }, config.redis.ttl.session);
+  } catch (error) {
+    logger.error('Error recording user activity:', error);
+  }
+};
+
+/**
+ * Generate new access token from refresh token
+ * @param {string} refreshToken - Refresh token
+ * @returns {Promise<Object>} New tokens and user data
+ */
+const refreshTokens = async (refreshToken) => {
+  try {
+    // Verify refresh token
+    const decoded = verifyToken(refreshToken, config.jwt.refreshTokenSecret);
+    
+    // Check if refresh token is blacklisted
+    const isBlacklisted = await isTokenBlacklisted(refreshToken, decoded.sub);
+    if (isBlacklisted) {
+      throw new Error('Refresh token has been revoked');
+    }
+    
+    // Get user data
+    const userData = await getUserData(decoded.sub);
+    if (!userData) {
+      throw new Error('User not found');
+    }
+    
+    if (!userData.isActive) {
+      throw new Error('User account is inactive');
+    }
+    
+    // Generate new tokens
+    const accessToken = jwt.sign(
+      {
+        sub: userData.id,
+        email: userData.email,
+        ...(config.jwt.includeRoles && { roles: userData.roles || [] }),
+        ...(config.jwt.includePermissions && { permissions: userData.permissions || [] })
+      },
+      config.jwt.accessTokenSecret,
+      {
+        expiresIn: config.jwt.accessTokenExpiry,
+        issuer: config.jwt.issuer,
+        audience: config.jwt.audience,
+        algorithm: config.jwt.algorithm
+      }
+    );
+    
+    // Return new tokens and user data
+    return {
+      accessToken,
+      refreshToken, // Refresh token is still valid
+      user: userData
+    };
+  } catch (error) {
+    logger.error('Error refreshing tokens:', error);
+    throw error;
+  }
+};
+
+/**
+ * Required authentication middleware
+ * @returns {Function} Express middleware
+ */
+const requireAuth = () => {
+  return async (req, res, next) => {
+    try {
+      // Extract the token
+      const token = extractToken(req);
+      
+      if (!token) {
+        return next(ApiError.unauthorized('Authentication required'));
+      }
+      
+      // Verify the token
+      const decoded = verifyToken(token, config.jwt.accessTokenSecret);
+      
+      // Check if token is blacklisted
+      const isBlacklisted = await isTokenBlacklisted(token, decoded.sub);
+      if (isBlacklisted) {
+        return next(ApiError.unauthorized('Token has been revoked'));
+      }
+      
+      // Get user data
+      const userData = await getUserData(decoded.sub);
+      if (!userData) {
+        return next(ApiError.unauthorized('User not found'));
+      }
+      
+      if (!userData.isActive) {
+        return next(ApiError.unauthorized('User account is inactive'));
+      }
+      
+      // Attach user data to request
+      req.user = userData;
+      req.token = token;
+      req.tokenData = decoded;
+      
+      // If session tracking is enabled, record activity
+      if (req.session && req.session.id) {
+        recordActivity(userData.id, req.session.id).catch(err => 
+          logger.error('Failed to record user activity:', err)
+        );
+      }
+      
+      next();
+    } catch (error) {
+      logger.error('Authentication error:', error);
+      
+      if (error.message === 'Token has expired') {
+        return next(ApiError.unauthorized('Token has expired', { expired: true }));
+      } else {
+        return next(ApiError.unauthorized('Invalid authentication token'));
+      }
     }
   };
 };
 
 /**
- * Set password last changed cookie for SPA security
- * Helps front-end detect if credentials have changed
+ * Optional authentication middleware
+ * Authenticates the user if token is present, but doesn't require it
+ * @returns {Function} Express middleware
  */
-const setCredentialsCookie = async (req, res, next) => {
-  if (!req.user) {
-    return next();
-  }
-  
-  try {
-    // Get password last changed timestamp
-    const result = await db.query(
-      `SELECT 
-         EXTRACT(EPOCH FROM last_password_change)::bigint as pwd_timestamp
-       FROM users 
-       WHERE id = $1`,
-      [req.user.id]
-    );
-    
-    if (result.rows.length > 0) {
-      const timestamp = result.rows[0].pwd_timestamp || 0;
+const optionalAuth = () => {
+  return async (req, res, next) => {
+    try {
+      // Extract the token
+      const token = extractToken(req);
       
-      // Set cookie with password change timestamp
-      // This is used by the frontend to detect if credentials have changed
-      res.cookie('creds_timestamp', timestamp, {
-        httpOnly: false, // Accessible to JavaScript
-        secure: config.COOKIE_SECURE,
-        sameSite: config.COOKIE_SAME_SITE,
-        domain: config.COOKIE_DOMAIN || undefined,
-        maxAge: config.COOKIE_MAX_AGE
-      });
+      // Skip if no token
+      if (!token) {
+        return next();
+      }
+      
+      // Verify the token
+      const decoded = verifyToken(token, config.jwt.accessTokenSecret);
+      
+      // Check if token is blacklisted
+      const isBlacklisted = await isTokenBlacklisted(token, decoded.sub);
+      if (isBlacklisted) {
+        return next();
+      }
+      
+      // Get user data
+      const userData = await getUserData(decoded.sub);
+      if (!userData || !userData.isActive) {
+        return next();
+      }
+      
+      // Attach user data to request
+      req.user = userData;
+      req.token = token;
+      req.tokenData = decoded;
+      
+      // If session tracking is enabled, record activity
+      if (req.session && req.session.id) {
+        recordActivity(userData.id, req.session.id).catch(err => 
+          logger.error('Failed to record user activity:', err)
+        );
+      }
+      
+      next();
+    } catch (error) {
+      // Any errors mean we just continue without authentication
+      next();
+    }
+  };
+};
+
+/**
+ * Middleware to refresh token if the access token is expired
+ * @returns {Function} Express middleware
+ */
+const tokenRefresher = () => {
+  return async (req, res, next) => {
+    try {
+      // Extract the tokens
+      const accessToken = extractToken(req);
+      const refreshToken = req.cookies?.[config.cookies.refreshTokenName];
+      
+      // Skip if no tokens
+      if (!accessToken || !refreshToken) {
+        return next();
+      }
+      
+      try {
+        // Try to verify the access token
+        verifyToken(accessToken, config.jwt.accessTokenSecret);
+        
+        // Token is valid, continue
+        return next();
+      } catch (error) {
+        // Only refresh if token is expired
+        if (error.message !== 'Token has expired') {
+          return next();
+        }
+        
+        // Refresh the tokens
+        const { accessToken: newAccessToken, user } = await refreshTokens(refreshToken);
+        
+        // Set new access token in cookie
+        res.cookie(config.cookies.accessTokenName, newAccessToken, {
+          httpOnly: config.cookies.httpOnly,
+          secure: config.cookies.secure,
+          sameSite: config.cookies.sameSite,
+          maxAge: config.cookies.maxAge
+        });
+        
+        // Attach user data to request
+        req.user = user;
+        req.token = newAccessToken;
+        
+        // Parse the new token
+        req.tokenData = jwt.decode(newAccessToken);
+        
+        // Continue with the request
+        next();
+      }
+    } catch (error) {
+      // Any refresh errors mean we just continue without refreshing
+      // This will likely result in 401 from the requireAuth middleware
+      next();
+    }
+  };
+};
+
+/**
+ * Middleware to ensure email is verified
+ * @returns {Function} Express middleware
+ */
+const requireVerifiedEmail = () => {
+  return (req, res, next) => {
+    if (!req.user) {
+      return next(ApiError.unauthorized('Authentication required'));
+    }
+    
+    if (!req.user.isEmailVerified) {
+      return next(ApiError.forbidden('Email verification required'));
     }
     
     next();
-  } catch (error) {
-    // Don't fail requests if setting cookie fails
-    console.error('Error setting credentials cookie:', error);
+  };
+};
+
+/**
+ * Middleware to check for multi-factor authentication
+ * @returns {Function} Express middleware
+ */
+const requireMFA = () => {
+  return (req, res, next) => {
+    if (!config.security.mfa.enabled) {
+      return next();
+    }
+    
+    if (!req.user) {
+      return next(ApiError.unauthorized('Authentication required'));
+    }
+    
+    if (req.user.mfaEnabled && !req.session?.mfaVerified) {
+      return next(ApiError.forbidden('MFA verification required', {
+        mfaRequired: true
+      }));
+    }
+    
     next();
+  };
+};
+
+/**
+ * Middleware to attach session information
+ * @returns {Function} Express middleware
+ */
+const sessionInfo = () => {
+  return async (req, res, next) => {
+    if (!req.user || !req.session) {
+      return next();
+    }
+    
+    try {
+      // Get active sessions for user
+      if (redis.isConnected || redis.isFallbackActive) {
+        const sessionPattern = `auth:sessions:${req.user.id}:*`;
+        const sessions = await redis.client.keys(sessionPattern);
+        
+        // Attach session count to user object
+        req.user.activeSessions = sessions.length || 1;
+        
+        // Attach current session ID
+        req.user.currentSessionId = req.session.id;
+      }
+      
+      next();
+    } catch (error) {
+      logger.error('Error retrieving session info:', error);
+      next();
+    }
+  };
+};
+
+/**
+ * Revoke a specific token
+ * @param {string} token - Token to revoke
+ * @param {string} userId - User ID associated with the token
+ * @param {string} type - Token type ('access' or 'refresh')
+ * @returns {Promise<boolean>} True if revoked successfully
+ */
+const revokeToken = async (token, userId, type = 'access') => {
+  if (!redis.isConnected && !redis.isFallbackActive) {
+    return false;
+  }
+  
+  try {
+    // Decode token to get expiration
+    const decoded = jwt.decode(token);
+    
+    if (!decoded || !decoded.exp) {
+      return false;
+    }
+    
+    // Calculate TTL in seconds
+    const now = Math.floor(Date.now() / 1000);
+    const ttl = Math.max(0, decoded.exp - now);
+    
+    // Add to blacklist with same expiry as token
+    await redis.set(
+      `auth:blacklist:${userId}:${token}`,
+      { type, revokedAt: now },
+      ttl
+    );
+    
+    return true;
+  } catch (error) {
+    logger.error('Error revoking token:', error);
+    return false;
+  }
+};
+
+/**
+ * Revoke all tokens for a user
+ * @param {string} userId - User ID
+ * @returns {Promise<boolean>} True if operation was successful
+ */
+const revokeAllUserTokens = async (userId) => {
+  if (!redis.isConnected && !redis.isFallbackActive) {
+    return false;
+  }
+  
+  try {
+    // Set a flag that all tokens before this time are invalid
+    const timestamp = Date.now();
+    
+    await redis.set(
+      `auth:user:${userId}:tokens_invalidated_at`,
+      { timestamp },
+      config.redis.ttl.session
+    );
+    
+    // Clear user data cache to force refresh
+    await redis.del(`auth:user:${userId}`);
+    
+    return true;
+  } catch (error) {
+    logger.error('Error revoking all user tokens:', error);
+    return false;
   }
 };
 
 module.exports = {
-  authenticate,
+  setUserService,
+  extractToken,
+  verifyToken,
+  isTokenBlacklisted,
+  getUserData,
+  recordActivity,
+  refreshTokens,
   requireAuth,
   optionalAuth,
-  refreshToken,
-  trackUserActivity,
-  authBasedRateLimit,
-  setCredentialsCookie,
-  extractToken
+  tokenRefresher,
+  requireVerifiedEmail,
+  requireMFA,
+  sessionInfo,
+  revokeToken,
+  revokeAllUserTokens
 };

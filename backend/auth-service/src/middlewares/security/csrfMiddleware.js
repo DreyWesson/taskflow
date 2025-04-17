@@ -1,253 +1,227 @@
-// src/middlewares/security/csrfMiddleware.js
+/**
+ * CSRF Protection Middleware
+ * Defends against Cross-Site Request Forgery attacks
+ */
+
 const crypto = require('crypto');
 const { ApiError } = require('../../utils/apiError');
 const config = require('../../config');
-const redisClient = require('../../db/redis');
+const redis = require('../../db/redis');
+
+// Logger (replace with actual logger when implemented)
+const logger = console;
 
 /**
- * Generate CSRF token and add to session
+ * Generate a random CSRF token
+ * @returns {string} Random CSRF token
  */
-const generateCsrfToken = (req, res, next) => {
-  // Only generate new token if one doesn't already exist or force refresh is enabled
-  if (!req.session.csrfToken || req.query.refresh_csrf === 'true') {
-    // Generate token with crypto for improved security
-    req.session.csrfToken = crypto.randomBytes(32).toString('hex');
-  }
-  
-  // Set CSRF token cookie for client-side access (not HTTP-only - meant to be read by JS)
-  res.cookie(config.CSRF_COOKIE_NAME, req.session.csrfToken, {
-    httpOnly: false,
-    secure: config.COOKIE_SECURE,
-    sameSite: config.COOKIE_SAME_SITE,
-    domain: config.COOKIE_DOMAIN || undefined,
-    maxAge: 24 * 60 * 60 * 1000 // 24 hours
-  });
-  
-  next();
+const generateToken = () => {
+  return crypto.randomBytes(32).toString('hex');
 };
 
 /**
- * CSRF protection middleware
- * Validates CSRF tokens for mutating requests
- * Requires session middleware to be set up
+ * Create token storage factory
+ * @returns {Object} Token storage implementation
  */
-const csrfProtection = (req, res, next) => {
-  // Skip for GET, HEAD, OPTIONS requests
-  if (['GET', 'HEAD', 'OPTIONS'].includes(req.method)) {
-    return next();
-  }
-  
-  // Get CSRF token from header, body, or query param (in order of preference)
-  const csrfToken = req.headers['x-csrf-token'] || 
-                    (req.body && req.body._csrf) || 
-                    req.query._csrf;
-  
-  // Get CSRF token from session
-  const sessionCsrfToken = req.session && req.session.csrfToken;
-  
-  // Validate token exists
-  if (!csrfToken || !sessionCsrfToken) {
-    return next(new ApiError(403, 'CSRF token is missing'));
-  }
-  
-  // Use crypto.timingSafeEqual for constant-time comparison to prevent timing attacks
-  let isValid = false;
-  try {
-    const a = Buffer.from(csrfToken);
-    const b = Buffer.from(sessionCsrfToken);
-    isValid = a.length === b.length && crypto.timingSafeEqual(a, b);
-  } catch (error) {
-    isValid = false;
-  }
-  
-  if (!isValid) {
-    return next(new ApiError(403, 'Invalid CSRF token'));
-  }
-  
-  next();
-};
-
-/**
- * Check if CSRF token is needed for request
- * Helps avoid unnecessary token generation
- * @param {Object} req - Express request object
- * @returns {boolean} True if the request needs CSRF protection
- */
-function requiresCsrfToken(req) {
-  // Only mutating requests need CSRF protection
-  return !['GET', 'HEAD', 'OPTIONS'].includes(req.method);
-}
-
-/**
- * Conditional CSRF token generation
- * Only generates token if needed for the request
- */
-const conditionalCsrfToken = (req, res, next) => {
-  if (requiresCsrfToken(req)) {
-    return generateCsrfToken(req, res, next);
-  }
-  next();
-};
-
-/**
- * Double submit cookie pattern for CSRF protection
- * Does not require server-side session state
- */
-const doubleSubmitCookieProtection = (req, res, next) => {
-  // For non-mutating requests, generate a new token if needed
-  if (!requiresCsrfToken(req)) {
-    const csrfToken = crypto.randomBytes(32).toString('hex');
-    
-    res.cookie(config.CSRF_COOKIE_NAME, csrfToken, {
-      httpOnly: false, // Accessible to JavaScript
-      secure: config.COOKIE_SECURE,
-      sameSite: config.COOKIE_SAME_SITE,
-      domain: config.COOKIE_DOMAIN || undefined,
-      maxAge: 24 * 60 * 60 * 1000 // 24 hours
-    });
-    
-    return next();
-  }
-  
-  // For mutating requests, validate the token
-  const cookieToken = req.cookies[config.CSRF_COOKIE_NAME];
-  const requestToken = req.headers['x-csrf-token'] || 
-                       (req.body && req.body._csrf) || 
-                       req.query._csrf;
-  
-  if (!cookieToken || !requestToken) {
-    return next(new ApiError(403, 'CSRF token is missing'));
-  }
-  
-  // Compare tokens using constant-time comparison
-  let isValid = false;
-  try {
-    const a = Buffer.from(cookieToken);
-    const b = Buffer.from(requestToken);
-    isValid = a.length === b.length && crypto.timingSafeEqual(a, b);
-  } catch (error) {
-    isValid = false;
-  }
-  
-  if (!isValid) {
-    return next(new ApiError(403, 'Invalid CSRF token'));
-  }
-  
-  // Generate a new token after each successful validation
-  const newCsrfToken = crypto.randomBytes(32).toString('hex');
-  res.cookie(config.CSRF_COOKIE_NAME, newCsrfToken, {
-    httpOnly: false,
-    secure: config.COOKIE_SECURE,
-    sameSite: config.COOKIE_SAME_SITE,
-    domain: config.COOKIE_DOMAIN || undefined,
-    maxAge: 24 * 60 * 60 * 1000 // 24 hours
-  });
-  
-  next();
-};
-
-/**
- * Redis-backed CSRF protection for clustered environments
- * Stores tokens in Redis rather than session for better scaling
- */
-const redisBackedCsrfProtection = () => {
-  return async (req, res, next) => {
-    // Generate token for GET requests
-    if (!requiresCsrfToken(req)) {
-      if (config.REDIS_ENABLED && redisClient.isReady) {
-        // Generate a new token and store in Redis
-        const csrfToken = crypto.randomBytes(32).toString('hex');
-        const tokenKey = `csrf:${csrfToken}`;
-        
-        // Store token in Redis with 24 hour expiry
-        await redisClient.setWithExpiry(tokenKey, '1', 24 * 60 * 60);
-        
-        // Set cookie with the token
-        res.cookie(config.CSRF_COOKIE_NAME, csrfToken, {
-          httpOnly: false,
-          secure: config.COOKIE_SECURE,
-          sameSite: config.COOKIE_SAME_SITE,
-          domain: config.COOKIE_DOMAIN || undefined,
-          maxAge: 24 * 60 * 60 * 1000 // 24 hours
-        });
-      } else {
-        // Fallback to session-based token if Redis is not available
-        return generateCsrfToken(req, res, next);
-      }
+const createTokenStorage = () => {
+  // Use Redis if available, otherwise fall back to memory
+  if (config.server.isProduction && redis.isConnected) {
+    // Redis-backed token storage
+    return {
+      async save(token, userId) {
+        const key = `csrf:${userId || 'anonymous'}:${token}`;
+        await redis.set(key, { created: Date.now() }, 3600); // 1 hour expiry
+      },
       
+      async verify(token, userId) {
+        const key = `csrf:${userId || 'anonymous'}:${token}`;
+        const result = await redis.get(key);
+        return !!result;
+      },
+      
+      async remove(token, userId) {
+        const key = `csrf:${userId || 'anonymous'}:${token}`;
+        await redis.del(key);
+      }
+    };
+  } else {
+    // In-memory token storage (less secure but works without Redis)
+    const tokens = new Map();
+    
+    // Clean up expired tokens periodically
+    const EXPIRY_TIME = 60 * 60 * 1000; // 1 hour in milliseconds
+    
+    setInterval(() => {
+      const now = Date.now();
+      for (const [key, value] of tokens.entries()) {
+        if (now - value.created > EXPIRY_TIME) {
+          tokens.delete(key);
+        }
+      }
+    }, 15 * 60 * 1000); // Clean up every 15 minutes
+    
+    return {
+      async save(token, userId) {
+        const key = `${userId || 'anonymous'}:${token}`;
+        tokens.set(key, { created: Date.now() });
+      },
+      
+      async verify(token, userId) {
+        const key = `${userId || 'anonymous'}:${token}`;
+        return tokens.has(key);
+      },
+      
+      async remove(token, userId) {
+        const key = `${userId || 'anonymous'}:${token}`;
+        tokens.delete(key);
+      }
+    };
+  }
+};
+
+// Initialize token storage
+const tokenStorage = createTokenStorage();
+
+/**
+ * Generate and store a CSRF token
+ * @param {Object} req - Express request object
+ * @param {Object} res - Express response object
+ * @returns {string} Generated CSRF token
+ */
+const createCsrfToken = async (req, res) => {
+  const token = generateToken();
+  const userId = req.user?.id;
+  
+  // Store the token
+  await tokenStorage.save(token, userId);
+  
+  // Set the CSRF cookie
+  res.cookie(config.security.csrf.cookieName, token, {
+    httpOnly: true,
+    secure: config.cookies.secure,
+    sameSite: config.cookies.sameSite,
+    signed: true,
+    maxAge: 60 * 60 * 1000 // 1 hour
+  });
+  
+  return token;
+};
+
+/**
+ * Validate CSRF token from request
+ * @param {Object} req - Express request object
+ * @returns {Promise<boolean>} True if token is valid
+ */
+const validateCsrfToken = async (req) => {
+  // Get token from header or form input
+  const headerToken = req.get(config.security.csrf.headerName);
+  const bodyToken = req.body?._csrf;
+  const token = headerToken || bodyToken;
+  
+  if (!token) {
+    return false;
+  }
+  
+  // Get the cookie token
+  const cookieToken = req.signedCookies?.[config.security.csrf.cookieName];
+  
+  if (!cookieToken || cookieToken !== token) {
+    return false;
+  }
+  
+  // Verify token in storage
+  const userId = req.user?.id;
+  return await tokenStorage.verify(token, userId);
+};
+
+/**
+ * Middleware to protect against CSRF attacks
+ * @returns {Function} Express middleware
+ */
+const csrfProtection = () => {
+  return async (req, res, next) => {
+    if (!config.security.csrf.enabled) {
       return next();
     }
     
-    // For mutating requests, validate the token
-    const csrfToken = req.headers['x-csrf-token'] || 
-                      (req.body && req.body._csrf) || 
-                      req.query._csrf;
-    
-    if (!csrfToken) {
-      return next(new ApiError(403, 'CSRF token is missing'));
-    }
-    
-    // Verify token exists in Redis
-    if (config.REDIS_ENABLED && redisClient.isReady) {
-      const tokenKey = `csrf:${csrfToken}`;
-      const isValid = await redisClient.get(tokenKey);
-      
-      if (!isValid) {
-        return next(new ApiError(403, 'Invalid or expired CSRF token'));
+    try {
+      // Generate token for GET requests
+      if (req.method === 'GET') {
+        const token = await createCsrfToken(req, res);
+        
+        // Add CSRF token to response locals for template rendering
+        res.locals.csrfToken = token;
+        
+        // Add a function to get the token to req for programmatic access
+        req.getCsrfToken = () => token;
+        
+        return next();
       }
       
-      // Delete the token from Redis to enforce one-time use
-      await redisClient.del(tokenKey);
+      // Skip CSRF check for exempt paths
+      const exemptPaths = config.security.csrf.exemptPaths || [];
+      if (exemptPaths.some(path => req.path.startsWith(path))) {
+        return next();
+      }
       
-      // Generate a new token for the next request
-      const newCsrfToken = crypto.randomBytes(32).toString('hex');
-      const newTokenKey = `csrf:${newCsrfToken}`;
+      // Validate token for non-GET requests (POST, PUT, DELETE, etc.)
+      const isValid = await validateCsrfToken(req);
       
-      // Store new token in Redis
-      await redisClient.setWithExpiry(newTokenKey, '1', 24 * 60 * 60);
+      if (!isValid) {
+        return next(ApiError.forbidden('CSRF token validation failed'));
+      }
       
-      // Set cookie with the new token
-      res.cookie(config.CSRF_COOKIE_NAME, newCsrfToken, {
-        httpOnly: false,
-        secure: config.COOKIE_SECURE,
-        sameSite: config.COOKIE_SAME_SITE,
-        domain: config.COOKIE_DOMAIN || undefined,
-        maxAge: 24 * 60 * 60 * 1000 // 24 hours
-      });
-    } else {
-      // Fallback to session-based validation if Redis is not available
-      return csrfProtection(req, res, next);
+      // Token is valid, continue
+      next();
+    } catch (error) {
+      logger.error('CSRF validation error:', error);
+      next(ApiError.internal('CSRF validation error', error));
     }
-    
-    next();
   };
 };
 
 /**
- * Factory function to create CSRF middleware based on configuration
- * @returns {Function} The appropriate CSRF middleware based on configuration
+ * Middleware that only applies CSRF protection to mutating requests
+ * This is useful when you want to selectively apply CSRF protection
+ * @returns {Function} Express middleware
  */
-const createCsrfMiddleware = () => {
-  // Use Redis-backed CSRF protection if Redis is enabled
-  if (config.REDIS_ENABLED) {
-    return redisBackedCsrfProtection();
+const csrfProtectionForMutatingRequests = () => {
+  return async (req, res, next) => {
+    // Skip for non-mutating methods
+    const nonMutatingMethods = ['GET', 'HEAD', 'OPTIONS'];
+    if (nonMutatingMethods.includes(req.method)) {
+      // For GET requests, still generate a token
+      if (req.method === 'GET') {
+        const token = await createCsrfToken(req, res);
+        res.locals.csrfToken = token;
+        req.getCsrfToken = () => token;
+      }
+      return next();
+    }
+    
+    // For mutating methods, apply full CSRF protection
+    return csrfProtection()(req, res, next);
+  };
+};
+
+/**
+ * Get CSRF token for the current request (useful for API responses)
+ * @param {Object} req - Express request object
+ * @param {Object} res - Express response object
+ * @returns {Promise<string>} CSRF token
+ */
+const getCsrfToken = async (req, res) => {
+  // If token already exists on request, return it
+  if (typeof req.getCsrfToken === 'function') {
+    return req.getCsrfToken();
   }
   
-  // Use double submit cookie pattern if sessions are disabled
-  if (!config.USE_SESSIONS) {
-    return doubleSubmitCookieProtection;
-  }
-  
-  // Default to session-based CSRF protection
-  return csrfProtection;
+  // Otherwise, create a new token
+  return await createCsrfToken(req, res);
 };
 
 module.exports = {
-  generateCsrfToken,
   csrfProtection,
-  conditionalCsrfToken,
-  requiresCsrfToken,
-  doubleSubmitCookieProtection,
-  redisBackedCsrfProtection,
-  createCsrfMiddleware
+  csrfProtectionForMutatingRequests,
+  getCsrfToken
 };

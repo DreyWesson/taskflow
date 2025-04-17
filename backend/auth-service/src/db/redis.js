@@ -1,241 +1,518 @@
-// src/db/redis.js
+/**
+ * Redis client connection and utility methods
+ * Handles connection, retries, and provides helper methods
+ */
+
 const { createClient } = require('redis');
 const config = require('../config');
+const logger = console; // TODO: Replace with actual logger when implemented
 
-/**
- * Create Redis client with proper error handling and configuration
- */
-let redisClient;
+// Maximum retry attempts for Redis connection
+const MAX_RETRY_ATTEMPTS = 5;
+// Delay between retry attempts (with exponential backoff)
+const RETRY_DELAY_BASE = 1000;
+
+// Connection tracking
+let client = null;
+let isConnected = false;
 let connectionAttempts = 0;
-let connectionTimer = null;
+let connectionError = null;
 
-try {
-  // Only create Redis client if enabled in config
-  if (config.REDIS_ENABLED) {
-    redisClient = createClient({
-      url: config.REDIS_URL,
-      socket: {
-        reconnectStrategy: (retries) => {
-          connectionAttempts = retries;
-          if (retries > config.REDIS_MAX_RETRIES) {
-            console.error(`Redis retry limit (${config.REDIS_MAX_RETRIES}) reached, giving up`);
-            return new Error('Redis retry limit reached, giving up');
-          }
-          const delay = Math.min(
-            Math.pow(2, retries) * config.REDIS_RETRY_DELAY,
-            30000 // Maximum 30 seconds delay
-          );
-          console.log(`Redis reconnecting in ${delay}ms...`);
-          return delay;
+// Fallback behavior when Redis is unavailable
+const inMemoryCache = new Map();
+let useInMemoryFallback = false;
+
+/**
+ * Create and configure a Redis client
+ * @returns {RedisClient} Configured Redis client
+ */
+const createRedisClient = () => {
+  const redisConfig = config.redis.connectionString
+    ? { url: config.redis.connectionString }
+    : {
+        socket: {
+          host: config.redis.host,
+          port: config.redis.port
         },
-        connectTimeout: config.REDIS_TIMEOUT || 10000 // Use config timeout or 10 seconds default
-      },
-      // Set up optional password authentication
-      password: config.REDIS_PASSWORD || undefined
-    });
+        password: config.redis.password || undefined,
+        database: config.redis.db
+      };
 
-    // Setup event handlers
-    redisClient.on('error', (err) => {
-      console.error('Redis client error:', err);
-    });
+  // Create client with error handling
+  const newClient = createClient(redisConfig);
 
-    redisClient.on('connect', () => {
-      console.log('Redis client connected');
-      connectionAttempts = 0;
-    });
-
-    redisClient.on('reconnecting', () => {
-      console.log('Redis client reconnecting');
-    });
-
-    redisClient.on('ready', () => {
-      console.log('Redis client ready');
-      // Clear any connection timers
-      if (connectionTimer) {
-        clearTimeout(connectionTimer);
-        connectionTimer = null;
+  // Set up event listeners for connection monitoring
+  newClient.on('error', (err) => {
+    connectionError = err;
+    isConnected = false;
+    
+    if (!useInMemoryFallback) {
+      logger.error('Redis client error:', err);
+      useInMemoryFallback = config.server.isDevelopment;
+      
+      if (useInMemoryFallback) {
+        logger.warn('Using in-memory fallback for Redis operations');
       }
-    });
-    
-    redisClient.on('end', () => {
-      console.log('Redis connection closed');
-    });
-  } else {
-    console.log('Redis is disabled in configuration');
-    // Create a mock client that doesn't do anything when Redis is disabled
-    redisClient = createMockRedisClient();
-  }
-} catch (error) {
-  console.error('Error initializing Redis client:', error);
-  // Create a fallback mock client when Redis initialization fails
-  redisClient = createMockRedisClient();
-}
-
-/**
- * Creates a mock Redis client for when Redis is disabled or unavailable
- * @returns {Object} Mock Redis client
- */
-function createMockRedisClient() {
-  return {
-    isReady: false,
-    connect: async () => {
-      console.log('Mock Redis client: connect called');
-      return Promise.resolve();
-    },
-    quit: async () => {
-      console.log('Mock Redis client: quit called');
-      return Promise.resolve();
-    },
-    ping: async () => {
-      console.log('Mock Redis client: ping called');
-      return Promise.resolve('PONG');
-    },
-    get: async () => {
-      console.log('Mock Redis client: get called');
-      return Promise.resolve(null);
-    },
-    set: async () => {
-      console.log('Mock Redis client: set called');
-      return Promise.resolve(true);
-    },
-    del: async () => {
-      console.log('Mock Redis client: del called');
-      return Promise.resolve(0);
-    },
-    expire: async () => {
-      console.log('Mock Redis client: expire called');
-      return Promise.resolve(false);
-    },
-    // Add the custom methods we'll define below
-    setWithExpiry: async () => {
-      console.log('Mock Redis client: setWithExpiry called');
-      return Promise.resolve(false);
-    },
-    getAndParse: async () => {
-      console.log('Mock Redis client: getAndParse called');
-      return Promise.resolve(null);
-    },
-    isAvailable: async () => {
-      console.log('Mock Redis client: isAvailable called');
-      return Promise.resolve(false);
     }
-  };
-}
+  });
+
+  newClient.on('connect', () => {
+    logger.info('Redis client connected');
+    isConnected = true;
+    connectionError = null;
+    connectionAttempts = 0;
+    useInMemoryFallback = false;
+  });
+
+  newClient.on('reconnecting', () => {
+    logger.info('Redis client reconnecting...');
+  });
+
+  newClient.on('end', () => {
+    logger.info('Redis client connection closed');
+    isConnected = false;
+  });
+
+  return newClient;
+};
 
 /**
- * Connect to Redis with timeout
- * @returns {Promise<boolean>} Connection success
+ * Initialize the Redis client with retry logic
+ * @returns {Promise<RedisClient>} Connected Redis client
  */
-redisClient.connectWithTimeout = async () => {
-  if (!config.REDIS_ENABLED) {
-    console.log('Redis is disabled, skipping connection');
-    return false;
+const initialize = async () => {
+  if (client) {
+    return client; // Return existing client if already initialized
   }
-  
-  // If already connected, just return
-  if (redisClient.isReady) {
-    return true;
-  }
+
+  client = createRedisClient();
+  return connectWithRetry();
+};
+
+/**
+ * Connect to Redis with retry logic
+ * @returns {Promise<RedisClient>} Connected Redis client
+ */
+const connectWithRetry = async () => {
+  connectionAttempts++;
+  const retryDelay = RETRY_DELAY_BASE * Math.pow(2, connectionAttempts - 1);
   
   try {
-    // Set up a timeout promise
-    const timeout = new Promise((_, reject) => {
-      connectionTimer = setTimeout(() => {
-        reject(new Error(`Redis connection timed out after ${config.REDIS_TIMEOUT}ms`));
-      }, config.REDIS_TIMEOUT);
-    });
+    // Connect to Redis
+    await client.connect();
+    logger.info('Successfully connected to Redis');
+    isConnected = true;
+    connectionAttempts = 0;
+    useInMemoryFallback = false;
+    return client;
+  } catch (error) {
+    isConnected = false;
+    connectionError = error;
     
-    // Try to connect with timeout
-    await Promise.race([
-      redisClient.connect(),
-      timeout
-    ]);
+    if (connectionAttempts < MAX_RETRY_ATTEMPTS) {
+      logger.warn(
+        `Failed to connect to Redis (attempt ${connectionAttempts}/${MAX_RETRY_ATTEMPTS}). ` +
+        `Retrying in ${retryDelay}ms...`
+      );
+      
+      // Wait and retry
+      await new Promise(resolve => setTimeout(resolve, retryDelay));
+      return connectWithRetry();
+    }
     
-    // Clear timeout if connect succeeded
-    if (connectionTimer) {
-      clearTimeout(connectionTimer);
-      connectionTimer = null;
+    logger.error('Max Redis connection attempts reached. Giving up.', error);
+    
+    // Enable fallback if in development
+    if (config.server.isDevelopment) {
+      logger.warn('Enabling in-memory fallback for Redis operations');
+      useInMemoryFallback = true;
+      return client; // Return the client even though it's not connected
+    }
+    
+    throw new Error(`Could not connect to Redis after ${MAX_RETRY_ATTEMPTS} attempts: ${error.message}`);
+  }
+};
+
+/**
+ * Get full key with prefix
+ * @param {string} key - The key to prefix
+ * @returns {string} Key with prefix
+ */
+const getFullKey = (key) => {
+  return `${config.redis.keyPrefix}${key}`;
+};
+
+/**
+ * Set a value in Redis with optional expiry
+ * @param {string} key - Key to set
+ * @param {any} value - Value to store (will be JSON stringified)
+ * @param {number} [expiry=null] - Expiry time in seconds (optional)
+ * @returns {Promise<boolean>} Success status
+ */
+const set = async (key, value, expiry = null) => {
+  try {
+    if (useInMemoryFallback) {
+      const fullKey = getFullKey(key);
+      inMemoryCache.set(fullKey, {
+        value: JSON.stringify(value),
+        expiry: expiry ? Date.now() + (expiry * 1000) : null
+      });
+      return true;
+    }
+
+    if (!isConnected) {
+      await connectWithRetry();
+    }
+
+    const fullKey = getFullKey(key);
+    const stringValue = JSON.stringify(value);
+    
+    if (expiry) {
+      await client.setEx(fullKey, expiry, stringValue);
+    } else {
+      await client.set(fullKey, stringValue);
     }
     
     return true;
   } catch (error) {
-    console.error('Redis connection failed:', error.message);
+    logger.error(`Error setting Redis key ${key}:`, error);
+    
+    // Try fallback if enabled
+    if (config.server.isDevelopment && !useInMemoryFallback) {
+      useInMemoryFallback = true;
+      logger.warn('Switching to in-memory fallback after Redis error');
+      return set(key, value, expiry);
+    }
+    
     return false;
   }
 };
 
 /**
- * Helper function to set a value with optional expiry
- * @param {string} key - Redis key
- * @param {string|Object} value - Value to store
- * @param {number} expirySeconds - Optional expiry time in seconds
- * @returns {Promise<boolean>} Success indicator
+ * Get and parse a value from Redis
+ * @param {string} key - Key to get
+ * @returns {Promise<any>} Parsed value or null if not found
  */
-redisClient.setWithExpiry = async (key, value, expirySeconds) => {
-  if (!redisClient.isReady) return false;
+const get = async (key) => {
   try {
-    const stringValue = typeof value === 'object' ? JSON.stringify(value) : String(value);
-    await redisClient.set(key, stringValue);
-    if (expirySeconds) {
-      await redisClient.expire(key, expirySeconds);
+    if (useInMemoryFallback) {
+      const fullKey = getFullKey(key);
+      const cached = inMemoryCache.get(fullKey);
+      
+      // Check if cached item exists and is not expired
+      if (cached) {
+        if (cached.expiry && cached.expiry < Date.now()) {
+          inMemoryCache.delete(fullKey);
+          return null;
+        }
+        return JSON.parse(cached.value);
+      }
+      
+      return null;
     }
-    return true;
-  } catch (error) {
-    console.error(`Error setting Redis key "${key}":`, error);
-    return false;
-  }
-};
 
-/**
- * Helper function to get a value with automatic JSON parsing
- * @param {string} key - Redis key
- * @returns {Promise<*>} Retrieved value, parsed if JSON
- */
-redisClient.getAndParse = async (key) => {
-  if (!redisClient.isReady) return null;
-  try {
-    const value = await redisClient.get(key);
-    if (!value) return null;
-    // Try to parse as JSON, return raw string if not JSON
-    try {
-      return JSON.parse(value);
-    } catch (e) {
-      return value;
+    if (!isConnected) {
+      await connectWithRetry();
     }
+
+    const fullKey = getFullKey(key);
+    const value = await client.get(fullKey);
+    
+    if (!value) {
+      return null;
+    }
+    
+    return JSON.parse(value);
   } catch (error) {
-    console.error(`Error getting Redis key "${key}":`, error);
+    logger.error(`Error getting Redis key ${key}:`, error);
+    
+    // Try fallback if enabled
+    if (config.server.isDevelopment && !useInMemoryFallback) {
+      useInMemoryFallback = true;
+      logger.warn('Switching to in-memory fallback after Redis error');
+      return get(key);
+    }
+    
     return null;
   }
 };
 
 /**
- * Check if Redis is available
- * @returns {Promise<boolean>} True if Redis is available
+ * Delete a key from Redis
+ * @param {string} key - Key to delete
+ * @returns {Promise<boolean>} Success status
  */
-redisClient.isAvailable = async () => {
-  if (!config.REDIS_ENABLED) return false;
-  if (!redisClient.isReady) return false;
-  
+const del = async (key) => {
   try {
-    await redisClient.ping();
+    if (useInMemoryFallback) {
+      const fullKey = getFullKey(key);
+      return inMemoryCache.delete(fullKey);
+    }
+
+    if (!isConnected) {
+      await connectWithRetry();
+    }
+
+    const fullKey = getFullKey(key);
+    await client.del(fullKey);
     return true;
   } catch (error) {
-    console.error('Redis ping failed:', error);
+    logger.error(`Error deleting Redis key ${key}:`, error);
+    
+    // Try fallback if enabled
+    if (config.server.isDevelopment && !useInMemoryFallback) {
+      useInMemoryFallback = true;
+      logger.warn('Switching to in-memory fallback after Redis error');
+      return del(key);
+    }
+    
     return false;
   }
 };
 
 /**
- * Get Redis connection status for health checks
- * @returns {Object} Redis status information
+ * Set expiry time on an existing key
+ * @param {string} key - Key to set expiry on
+ * @param {number} expiry - Expiry time in seconds
+ * @returns {Promise<boolean>} Success status
  */
-redisClient.getStatus = () => {
-  return {
-    enabled: config.REDIS_ENABLED,
-    connected: redisClient.isReady,
-    connectionAttempts,
-    url: config.REDIS_URL.replace(/:[^:]*@/, ':***@') // Hide password in URL
-  };
+const expire = async (key, expiry) => {
+  try {
+    if (useInMemoryFallback) {
+      const fullKey = getFullKey(key);
+      const cached = inMemoryCache.get(fullKey);
+      
+      if (cached) {
+        cached.expiry = Date.now() + (expiry * 1000);
+        return true;
+      }
+      
+      return false;
+    }
+
+    if (!isConnected) {
+      await connectWithRetry();
+    }
+
+    const fullKey = getFullKey(key);
+    return await client.expire(fullKey, expiry);
+  } catch (error) {
+    logger.error(`Error setting expiry on Redis key ${key}:`, error);
+    
+    // Try fallback if enabled
+    if (config.server.isDevelopment && !useInMemoryFallback) {
+      useInMemoryFallback = true;
+      logger.warn('Switching to in-memory fallback after Redis error');
+      return expire(key, expiry);
+    }
+    
+    return false;
+  }
 };
 
-module.exports = redisClient;
+/**
+ * Increment a counter in Redis
+ * @param {string} key - Key to increment
+ * @param {number} [amount=1] - Amount to increment by
+ * @param {number} [expiry=null] - Optional expiry to set if key is created
+ * @returns {Promise<number>} New value or null on failure
+ */
+const increment = async (key, amount = 1, expiry = null) => {
+  try {
+    if (useInMemoryFallback) {
+      const fullKey = getFullKey(key);
+      const cached = inMemoryCache.get(fullKey);
+      
+      let newValue = amount;
+      if (cached) {
+        const currentValue = JSON.parse(cached.value);
+        newValue = (typeof currentValue === 'number' ? currentValue : 0) + amount;
+        cached.value = JSON.stringify(newValue);
+        
+        if (expiry) {
+          cached.expiry = Date.now() + (expiry * 1000);
+        }
+      } else {
+        inMemoryCache.set(fullKey, {
+          value: JSON.stringify(newValue),
+          expiry: expiry ? Date.now() + (expiry * 1000) : null
+        });
+      }
+      
+      return newValue;
+    }
+
+    if (!isConnected) {
+      await connectWithRetry();
+    }
+
+    const fullKey = getFullKey(key);
+    const newValue = await client.incrBy(fullKey, amount);
+    
+    // Set expiry if provided and key was just created (value equals increment amount)
+    if (expiry && newValue === amount) {
+      await client.expire(fullKey, expiry);
+    }
+    
+    return newValue;
+  } catch (error) {
+    logger.error(`Error incrementing Redis key ${key}:`, error);
+    
+    // Try fallback if enabled
+    if (config.server.isDevelopment && !useInMemoryFallback) {
+      useInMemoryFallback = true;
+      logger.warn('Switching to in-memory fallback after Redis error');
+      return increment(key, amount, expiry);
+    }
+    
+    return null;
+  }
+};
+
+/**
+ * Check if a key exists in Redis
+ * @param {string} key - Key to check
+ * @returns {Promise<boolean>} True if key exists
+ */
+const exists = async (key) => {
+  try {
+    if (useInMemoryFallback) {
+      const fullKey = getFullKey(key);
+      const cached = inMemoryCache.get(fullKey);
+      
+      if (cached) {
+        if (cached.expiry && cached.expiry < Date.now()) {
+          inMemoryCache.delete(fullKey);
+          return false;
+        }
+        return true;
+      }
+      
+      return false;
+    }
+
+    if (!isConnected) {
+      await connectWithRetry();
+    }
+
+    const fullKey = getFullKey(key);
+    return await client.exists(fullKey) === 1;
+  } catch (error) {
+    logger.error(`Error checking if Redis key ${key} exists:`, error);
+    
+    // Try fallback if enabled
+    if (config.server.isDevelopment && !useInMemoryFallback) {
+      useInMemoryFallback = true;
+      logger.warn('Switching to in-memory fallback after Redis error');
+      return exists(key);
+    }
+    
+    return false;
+  }
+};
+
+/**
+ * Clear all keys with the configured prefix
+ * @returns {Promise<boolean>} Success status
+ */
+const clear = async () => {
+  try {
+    if (useInMemoryFallback) {
+      const prefix = config.redis.keyPrefix;
+      
+      for (const key of inMemoryCache.keys()) {
+        if (key.startsWith(prefix)) {
+          inMemoryCache.delete(key);
+        }
+      }
+      
+      return true;
+    }
+
+    if (!isConnected) {
+      await connectWithRetry();
+    }
+
+    // Get all keys with the prefix
+    const pattern = `${config.redis.keyPrefix}*`;
+    const keys = await client.keys(pattern);
+    
+    if (keys.length > 0) {
+      await client.del(keys);
+    }
+    
+    return true;
+  } catch (error) {
+    logger.error('Error clearing Redis keys:', error);
+    
+    // Try fallback if enabled
+    if (config.server.isDevelopment && !useInMemoryFallback) {
+      useInMemoryFallback = true;
+      logger.warn('Switching to in-memory fallback after Redis error');
+      return clear();
+    }
+    
+    return false;
+  }
+};
+
+/**
+ * Check if the Redis connection is healthy
+ * @returns {Promise<boolean>} True if connection is healthy
+ */
+const healthCheck = async () => {
+  try {
+    if (useInMemoryFallback) {
+      return true; // Fallback is always "healthy"
+    }
+
+    if (!isConnected) {
+      await connectWithRetry();
+    }
+
+    // Simple ping command to check connection
+    await client.ping();
+    return true;
+  } catch (error) {
+    logger.error('Redis health check failed:', error);
+    return false;
+  }
+};
+
+/**
+ * Close the Redis client connection
+ * @returns {Promise<void>}
+ */
+const close = async () => {
+  if (client && isConnected) {
+    logger.info('Closing Redis client connection');
+    await client.quit();
+    client = null;
+    isConnected = false;
+  }
+  
+  // Clear in-memory fallback cache
+  if (useInMemoryFallback) {
+    inMemoryCache.clear();
+    useInMemoryFallback = false;
+  }
+};
+
+module.exports = {
+  initialize,
+  set,
+  get,
+  del,
+  expire,
+  increment,
+  exists,
+  clear,
+  healthCheck,
+  close,
+  get isConnected() {
+    return isConnected;
+  },
+  get isFallbackActive() {
+    return useInMemoryFallback;
+  }
+};

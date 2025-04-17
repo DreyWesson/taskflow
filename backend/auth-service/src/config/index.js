@@ -1,231 +1,255 @@
-require('dotenv').config();
+/**
+ * Configuration manager for the authentication service
+ * Loads environment variables and provides configuration settings
+ * for all service components.
+ */
+
+const dotenv = require('dotenv');
 const crypto = require('crypto');
+const fs = require('fs');
+const path = require('path');
+
+// Load environment variables from .env file
+const result = dotenv.config();
+if (result.error && process.env.NODE_ENV !== 'production') {
+  console.warn('Warning: .env file not found or cannot be read. Using defaults.');
+}
 
 /**
- * Generate secure random string for development secrets
- * @param {number} length - Length of string to generate
- * @returns {string} Random string
+ * Generate secure random string for development
+ * @param {number} length - Length of the string to generate
+ * @returns {string} - Random string
  */
-function generateSecureString(length = 32) {
+const generateSecureRandomString = (length = 32) => {
   return crypto.randomBytes(length).toString('hex');
-}
+};
 
-// Cache development secrets to keep them consistent between server restarts
-let DEV_JWT_SECRET = null;
-let DEV_COOKIE_SECRET = null;
+// Development secrets that are generated if not provided
+const DEV_JWT_SECRET = generateSecureRandomString();
+const DEV_REFRESH_SECRET = generateSecureRandomString();
+const DEV_COOKIE_SECRET = generateSecureRandomString();
+const DEV_CSRF_SECRET = generateSecureRandomString();
 
-if (process.env.NODE_ENV !== 'production') {
-  try {
-    const fs = require('fs');
-    const path = require('path');
-    const devSecretsPath = path.join(__dirname, '../.dev-secrets.json');
-    
-    if (fs.existsSync(devSecretsPath)) {
-      const devSecrets = JSON.parse(fs.readFileSync(devSecretsPath, 'utf8'));
-      DEV_JWT_SECRET = devSecrets.jwtSecret;
-      DEV_COOKIE_SECRET = devSecrets.cookieSecret;
-    } else {
-      DEV_JWT_SECRET = generateSecureString();
-      DEV_COOKIE_SECRET = generateSecureString();
-      
-      fs.writeFileSync(
-        devSecretsPath,
-        JSON.stringify({ 
-          jwtSecret: DEV_JWT_SECRET, 
-          cookieSecret: DEV_COOKIE_SECRET 
-        }, null, 2)
-      );
-    }
-  } catch (error) {
-    console.warn('Could not save development secrets to file:', error);
-    // Still generate random secrets even if we can't save them
-    DEV_JWT_SECRET = generateSecureString();
-    DEV_COOKIE_SECRET = generateSecureString();
-  }
-}
-
-/**
- * Application configuration
- * Values are loaded from environment variables with secure defaults
- */
+// Configuration object
 const config = {
-  // Server config
-  NODE_ENV: process.env.NODE_ENV || 'development',
-  PORT: parseInt(process.env.PORT || '3000', 10),
-  SHUTDOWN_TIMEOUT: parseInt(process.env.SHUTDOWN_TIMEOUT || '2000', 10), // Default 2 seconds for graceful shutdown
-  
-  // Frontend URLs
-  FRONTEND_URL: process.env.FRONTEND_URL || 'http://localhost:3000',
-  VERIFY_EMAIL_URL: process.env.VERIFY_EMAIL_URL || '/auth/verify-email',
-  RESET_PASSWORD_URL: process.env.RESET_PASSWORD_URL || '/auth/reset-password',
-  
-  // Database config
-  DB_HOST: process.env.DB_HOST || 'localhost',
-  DB_PORT: parseInt(process.env.DB_PORT || '5432', 10),
-  DB_NAME: process.env.DB_NAME || 'auth_db',
-  DB_USER: process.env.DB_USER || 'postgres',
-  DB_PASSWORD: process.env.DB_PASSWORD,
-  DB_POOL_MIN: parseInt(process.env.DB_POOL_MIN || '2', 10),
-  DB_POOL_MAX: parseInt(process.env.DB_POOL_MAX || '10', 10),
-  DB_IDLE_TIMEOUT: parseInt(process.env.DB_IDLE_TIMEOUT || '30000', 10),
-  DB_RETRY_ATTEMPTS: parseInt(process.env.DB_RETRY_ATTEMPTS || '5', 10),
-  DB_RETRY_DELAY: parseInt(process.env.DB_RETRY_DELAY || '1000', 10),
-  
-  // Redis config
-  REDIS_ENABLED: process.env.REDIS_ENABLED !== 'false',
-  REDIS_URL: process.env.REDIS_URL || 'redis://localhost:6379',
-  REDIS_MAX_RETRIES: parseInt(process.env.REDIS_MAX_RETRIES || '10', 10),
-  REDIS_RETRY_DELAY: parseInt(process.env.REDIS_RETRY_DELAY || '1000', 10),
-  REDIS_TIMEOUT: parseInt(process.env.REDIS_TIMEOUT || '5000', 10),
-  
-  // JWT config
-  JWT_ACCESS_SECRET: process.env.JWT_ACCESS_SECRET || DEV_JWT_SECRET,
-  JWT_ACCESS_EXPIRES_IN: process.env.JWT_ACCESS_EXPIRES_IN || '15m',
-  
-  // Refresh token config
-  REFRESH_TOKEN_EXPIRES_DAYS: parseInt(process.env.REFRESH_TOKEN_EXPIRES_DAYS || '30', 10),
-  
-  // Cookie config
-  COOKIE_SECRET: process.env.COOKIE_SECRET || DEV_COOKIE_SECRET,
-  COOKIE_SECURE: process.env.NODE_ENV === 'production' ? true : (process.env.COOKIE_SECURE === 'true'),
-  COOKIE_SAME_SITE: process.env.NODE_ENV === 'production' ? 'strict' : (process.env.COOKIE_SAME_SITE || 'lax'),
-  COOKIE_DOMAIN: process.env.COOKIE_DOMAIN || '',
-  COOKIE_MAX_AGE: 30 * 24 * 60 * 60 * 1000, // 30 days in milliseconds
-  
+  // Server configuration
+  server: {
+    port: parseInt(process.env.PORT, 10) || 3000,
+    env: process.env.NODE_ENV || 'development',
+    isProduction: process.env.NODE_ENV === 'production',
+    isDevelopment: process.env.NODE_ENV === 'development' || !process.env.NODE_ENV,
+    isTesting: process.env.NODE_ENV === 'test',
+    apiBaseUrl: process.env.API_BASE_URL || '/api/v1',
+    corsOrigins: process.env.CORS_ORIGINS 
+      ? process.env.CORS_ORIGINS.split(',') 
+      : ['http://localhost:3000']
+  },
+
+  // Database configuration - PostgreSQL
+  postgres: {
+    host: process.env.POSTGRES_HOST || 'localhost',
+    port: parseInt(process.env.POSTGRES_PORT, 10) || 5432,
+    database: process.env.POSTGRES_DB || 'auth_service',
+    user: process.env.POSTGRES_USER || 'postgres',
+    password: process.env.POSTGRES_PASSWORD || 'postgres',
+    ssl: process.env.POSTGRES_SSL === 'true',
+    maxPoolSize: parseInt(process.env.POSTGRES_POOL_SIZE, 10) || 10,
+    connectionTimeoutMs: parseInt(process.env.POSTGRES_TIMEOUT_MS, 10) || 30000,
+    idleTimeoutMs: parseInt(process.env.POSTGRES_IDLE_TIMEOUT_MS, 10) || 10000,
+    connectionString: process.env.POSTGRES_URL || null
+  },
+
+  // Redis configuration
+  redis: {
+    host: process.env.REDIS_HOST || 'localhost',
+    port: parseInt(process.env.REDIS_PORT, 10) || 6379,
+    password: process.env.REDIS_PASSWORD || '',
+    db: parseInt(process.env.REDIS_DB, 10) || 0,
+    keyPrefix: process.env.REDIS_KEY_PREFIX || 'auth:',
+    connectionString: process.env.REDIS_URL || null,
+    ttl: {
+      session: parseInt(process.env.REDIS_SESSION_TTL, 10) || 86400, // 24 hours in seconds
+      rateLimit: parseInt(process.env.REDIS_RATE_LIMIT_TTL, 10) || 60, // 1 minute in seconds
+      cache: parseInt(process.env.REDIS_CACHE_TTL, 10) || 3600 // 1 hour in seconds
+    }
+  },
+
+  // JWT settings
+  jwt: {
+    accessTokenSecret: process.env.JWT_ACCESS_SECRET || DEV_JWT_SECRET,
+    refreshTokenSecret: process.env.JWT_REFRESH_SECRET || DEV_REFRESH_SECRET,
+    accessTokenExpiry: process.env.JWT_ACCESS_EXPIRY || '15m', // 15 minutes
+    refreshTokenExpiry: process.env.JWT_REFRESH_EXPIRY || '7d', // 7 days
+    issuer: process.env.JWT_ISSUER || 'auth-service',
+    audience: process.env.JWT_AUDIENCE || 'app-client',
+    algorithm: process.env.JWT_ALGORITHM || 'HS256',
+    includePermissions: process.env.JWT_INCLUDE_PERMISSIONS === 'true' || true,
+    includeRoles: process.env.JWT_INCLUDE_ROLES === 'true' || true
+  },
+
+  // Cookie settings
+  cookies: {
+    secret: process.env.COOKIE_SECRET || DEV_COOKIE_SECRET,
+    httpOnly: process.env.COOKIE_HTTP_ONLY === 'false' ? false : true,
+    secure: process.env.COOKIE_SECURE === 'true' || false,
+    sameSite: process.env.COOKIE_SAME_SITE || 'lax',
+    domain: process.env.COOKIE_DOMAIN || '',
+    accessTokenName: process.env.COOKIE_ACCESS_TOKEN_NAME || 'accessToken',
+    refreshTokenName: process.env.COOKIE_REFRESH_TOKEN_NAME || 'refreshToken',
+    maxAge: parseInt(process.env.COOKIE_MAX_AGE, 10) || 604800000 // 7 days in milliseconds
+  },
+
   // Password policy
-  PASSWORD_MIN_LENGTH: parseInt(process.env.PASSWORD_MIN_LENGTH || '8', 10),
-  PASSWORD_REQUIRE_UPPERCASE: process.env.PASSWORD_REQUIRE_UPPERCASE !== 'false',
-  PASSWORD_REQUIRE_LOWERCASE: process.env.PASSWORD_REQUIRE_LOWERCASE !== 'false',
-  PASSWORD_REQUIRE_NUMBER: process.env.PASSWORD_REQUIRE_NUMBER !== 'false',
-  PASSWORD_REQUIRE_SYMBOL: process.env.PASSWORD_REQUIRE_SYMBOL !== 'false',
-  PASSWORD_HISTORY_COUNT: parseInt(process.env.PASSWORD_HISTORY_COUNT || '5', 10),
-  
-  // Account security
-  MAX_LOGIN_ATTEMPTS: parseInt(process.env.MAX_LOGIN_ATTEMPTS || '5', 10),
-  LOGIN_LOCKOUT_MINUTES: parseInt(process.env.LOGIN_LOCKOUT_MINUTES || '30', 10),
-  MFA_BACKUP_CODES_COUNT: parseInt(process.env.MFA_BACKUP_CODES_COUNT || '8', 10),
-  
-  // Email verification
-  EMAIL_VERIFICATION_REQUIRED: process.env.EMAIL_VERIFICATION_REQUIRED !== 'false',
-  
-  // MFA config
-  MFA_ISSUER: process.env.MFA_ISSUER || 'YourAppName',
-  
-  // Email service config
-  EMAIL_FROM: process.env.EMAIL_FROM || 'noreply@example.com',
-  EMAIL_SERVICE: process.env.EMAIL_SERVICE || 'smtp',
-  EMAIL_HOST: process.env.EMAIL_HOST || 'smtp.example.com',
-  EMAIL_PORT: parseInt(process.env.EMAIL_PORT || '587', 10),
-  EMAIL_USER: process.env.EMAIL_USER,
-  EMAIL_PASSWORD: process.env.EMAIL_PASSWORD,
-  EMAIL_SECURE: process.env.EMAIL_SECURE === 'true' || process.env.EMAIL_PORT === '465',
-  EMAIL_REQUIRE_TLS: process.env.EMAIL_REQUIRE_TLS !== 'false',
-  
-  // Social auth config
-  GOOGLE_CLIENT_ID: process.env.GOOGLE_CLIENT_ID,
-  GOOGLE_CLIENT_SECRET: process.env.GOOGLE_CLIENT_SECRET,
-  FACEBOOK_APP_ID: process.env.FACEBOOK_APP_ID,
-  FACEBOOK_APP_SECRET: process.env.FACEBOOK_APP_SECRET,
-  
-  // Logging config
-  LOG_LEVEL: process.env.LOG_LEVEL || 'info',
-  LOG_FORMAT: process.env.LOG_FORMAT || (process.env.NODE_ENV === 'development' ? 'dev' : 'combined'),
-  
-  // Security config
-  CORS_ORIGIN: process.env.CORS_ORIGIN || (process.env.NODE_ENV === 'production' ? false : 'http://localhost:3000'),
-  TRUSTED_PROXIES: (process.env.TRUSTED_PROXIES || '127.0.0.1,::1').split(','),
-  RATE_LIMIT_WINDOW_MS: parseInt(process.env.RATE_LIMIT_WINDOW_MS || '900000', 10), // 15 minutes
-  RATE_LIMIT_MAX_REQUESTS: parseInt(process.env.RATE_LIMIT_MAX_REQUESTS || '100', 10),
-  RATE_LIMIT_LOGIN_WINDOW_MS: parseInt(process.env.RATE_LIMIT_LOGIN_WINDOW_MS || '3600000', 10), // 1 hour
-  RATE_LIMIT_LOGIN_MAX_REQUESTS: parseInt(process.env.RATE_LIMIT_LOGIN_MAX_REQUESTS || '10', 10),
-  
-  // CSRF Protection
-  CSRF_COOKIE_NAME: process.env.CSRF_COOKIE_NAME || 'csrf',
-  
-  // Health check and monitoring config
-  HEALTH_CHECK_PATH: process.env.HEALTH_CHECK_PATH || '/health',
-  READINESS_CHECK_PATH: process.env.READINESS_CHECK_PATH || '/ready',
-  HEALTH_CHECK_TIMEOUT: parseInt(process.env.HEALTH_CHECK_TIMEOUT || '2000', 10),
-  INCLUDE_SENSITIVE_INFO_IN_HEALTH_CHECKS: process.env.INCLUDE_SENSITIVE_INFO_IN_HEALTH_CHECKS === 'true',
-  
-  // Background tasks
-  TOKEN_CLEANUP_INTERVAL_HOURS: parseInt(process.env.TOKEN_CLEANUP_INTERVAL_HOURS || '24', 10),
-  
-  // Check for critical secrets in production mode
-  validateConfig() {
-    if (this.NODE_ENV === 'production') {
-      const criticalVars = [
-        'JWT_ACCESS_SECRET',
-        'COOKIE_SECRET',
-        'DB_PASSWORD',
-        'EMAIL_PASSWORD'
-      ];
-      
-      const missingVars = criticalVars.filter(varName => !process.env[varName]);
-      
-      if (missingVars.length > 0) {
-        console.error(`ERROR: The following critical environment variables are not set for production: ${missingVars.join(', ')}`);
-        process.exit(1);
-      }
-      
-      if (this.CORS_ORIGIN === '*') {
-        console.warn('WARNING: CORS is set to allow all origins in production mode');
-      }
-      
-      if (!this.COOKIE_SECURE) {
-        console.warn('WARNING: Secure cookies are disabled in production mode');
-      }
-      
-      if (this.TRUSTED_PROXIES.includes('*')) {
-        console.warn('WARNING: All proxies are trusted in production mode, this is a security risk');
-      }
-    }
+  password: {
+    minLength: parseInt(process.env.PASSWORD_MIN_LENGTH, 10) || 8,
+    requireLowercase: process.env.PASSWORD_REQUIRE_LOWERCASE === 'false' ? false : true,
+    requireUppercase: process.env.PASSWORD_REQUIRE_UPPERCASE === 'false' ? false : true,
+    requireNumbers: process.env.PASSWORD_REQUIRE_NUMBERS === 'false' ? false : true,
+    requireSymbols: process.env.PASSWORD_REQUIRE_SYMBOLS === 'false' ? false : true,
+    maxHistory: parseInt(process.env.PASSWORD_MAX_HISTORY, 10) || 5,
+    saltRounds: parseInt(process.env.PASSWORD_SALT_ROUNDS, 10) || 10
+  },
+
+  // Security settings
+  security: {
+    // CSRF Protection
+    csrf: {
+      enabled: process.env.CSRF_ENABLED === 'false' ? false : true,
+      secret: process.env.CSRF_SECRET || DEV_CSRF_SECRET,
+      cookieName: process.env.CSRF_COOKIE_NAME || 'csrf',
+      headerName: process.env.CSRF_HEADER_NAME || 'X-CSRF-Token'
+    },
     
-    // Validate Redis configuration
-    if (this.REDIS_ENABLED && !this.REDIS_URL) {
-      console.warn('WARNING: Redis is enabled but no URL is provided, defaulting to localhost');
-    }
+    // Content Security Policy
+    csp: {
+      enabled: process.env.CSP_ENABLED === 'false' ? false : true,
+      directives: {
+        defaultSrc: ["'self'"],
+        scriptSrc: ["'self'"],
+        styleSrc: ["'self'", "'unsafe-inline'"],
+        imgSrc: ["'self'", 'data:'],
+        connectSrc: ["'self'"],
+        fontSrc: ["'self'"],
+        objectSrc: ["'none'"],
+        mediaSrc: ["'self'"],
+        frameSrc: ["'none'"]
+      }
+    },
     
-    // Validate database connection parameters
-    if (!this.DB_HOST || !this.DB_NAME || !this.DB_USER) {
-      console.error('ERROR: Required database configuration is missing');
-      process.exit(1);
-    }
+    // Rate limiting
+    rateLimit: {
+      enabled: process.env.RATE_LIMIT_ENABLED === 'false' ? false : true,
+      standardWindow: parseInt(process.env.RATE_LIMIT_STANDARD_WINDOW, 10) || 60 * 1000, // 1 minute
+      standardMax: parseInt(process.env.RATE_LIMIT_STANDARD_MAX, 10) || 60, // 60 requests per minute
+      loginWindow: parseInt(process.env.RATE_LIMIT_LOGIN_WINDOW, 10) || 15 * 60 * 1000, // 15 minutes
+      loginMax: parseInt(process.env.RATE_LIMIT_LOGIN_MAX, 10) || 5, // 5 login attempts per 15 minutes
+      signupWindow: parseInt(process.env.RATE_LIMIT_SIGNUP_WINDOW, 10) || 60 * 60 * 1000, // 1 hour
+      signupMax: parseInt(process.env.RATE_LIMIT_SIGNUP_MAX, 10) || 3 // 3 signups per hour from same IP
+    },
     
-    return true;
+    // Account lockout
+    accountLockout: {
+      enabled: process.env.ACCOUNT_LOCKOUT_ENABLED === 'false' ? false : true,
+      maxAttempts: parseInt(process.env.ACCOUNT_LOCKOUT_MAX_ATTEMPTS, 10) || 5,
+      duration: parseInt(process.env.ACCOUNT_LOCKOUT_DURATION, 10) || 15 * 60, // 15 minutes in seconds
+      incrementalLockout: process.env.ACCOUNT_LOCKOUT_INCREMENTAL === 'true' || false
+    },
+    
+    // MFA (Multi-Factor Authentication)
+    mfa: {
+      enabled: process.env.MFA_ENABLED === 'true' || false,
+      totpWindowPast: parseInt(process.env.MFA_TOTP_WINDOW_PAST, 10) || 1,
+      totpWindowFuture: parseInt(process.env.MFA_TOTP_WINDOW_FUTURE, 10) || 1,
+      totpEncoding: process.env.MFA_TOTP_ENCODING || 'base32',
+      issuer: process.env.MFA_ISSUER || 'AuthService'
+    }
+  },
+
+  // Email service
+  email: {
+    enabled: process.env.EMAIL_ENABLED === 'true' || false,
+    from: process.env.EMAIL_FROM || 'noreply@auth-service.com',
+    provider: process.env.EMAIL_PROVIDER || 'smtp', // smtp, ses, sendgrid, etc.
+    smtp: {
+      host: process.env.EMAIL_SMTP_HOST || 'smtp.example.com',
+      port: parseInt(process.env.EMAIL_SMTP_PORT, 10) || 587,
+      secure: process.env.EMAIL_SMTP_SECURE === 'true' || false,
+      auth: {
+        user: process.env.EMAIL_SMTP_USER || '',
+        pass: process.env.EMAIL_SMTP_PASS || ''
+      }
+    },
+    templatesDir: process.env.EMAIL_TEMPLATES_DIR || path.join(process.cwd(), 'templates'),
+    verificationTokenExpiry: parseInt(process.env.EMAIL_VERIFICATION_EXPIRY, 10) || 24 * 60 * 60, // 24 hours in seconds
+    resetPasswordTokenExpiry: parseInt(process.env.RESET_PASSWORD_EXPIRY, 10) || 1 * 60 * 60 // 1 hour in seconds
   },
   
-  // Return a sanitized config object for the health check endpoint
-  // to avoid exposing sensitive information
-  getSanitizedConfig() {
-    const sanitized = { ...this };
-    
-    // Remove sensitive information unless explicitly allowed
-    if (!this.INCLUDE_SENSITIVE_INFO_IN_HEALTH_CHECKS) {
-      delete sanitized.JWT_ACCESS_SECRET;
-      delete sanitized.COOKIE_SECRET;
-      delete sanitized.DB_PASSWORD;
-      delete sanitized.EMAIL_PASSWORD;
-      delete sanitized.GOOGLE_CLIENT_SECRET;
-      delete sanitized.FACEBOOK_APP_SECRET;
-      
-      // Replace with indication that they are set
-      if (process.env.JWT_ACCESS_SECRET) sanitized.JWT_ACCESS_SECRET = '[SET]';
-      if (process.env.COOKIE_SECRET) sanitized.COOKIE_SECRET = '[SET]';
-      if (process.env.DB_PASSWORD) sanitized.DB_PASSWORD = '[SET]';
-      if (process.env.EMAIL_PASSWORD) sanitized.EMAIL_PASSWORD = '[SET]';
-      if (process.env.GOOGLE_CLIENT_SECRET) sanitized.GOOGLE_CLIENT_SECRET = '[SET]';
-      if (process.env.FACEBOOK_APP_SECRET) sanitized.FACEBOOK_APP_SECRET = '[SET]';
-    }
-    
-    // Remove functions
-    delete sanitized.validateConfig;
-    delete sanitized.getSanitizedConfig;
-    
-    return sanitized;
+  // Logging
+  logging: {
+    level: process.env.LOG_LEVEL || 'info',
+    format: process.env.LOG_FORMAT || 'json',
+    fileName: process.env.LOG_FILE_NAME || 'auth-service.log',
+    directory: process.env.LOG_DIRECTORY || 'logs',
+    maxSize: process.env.LOG_MAX_SIZE || '10m',
+    maxFiles: parseInt(process.env.LOG_MAX_FILES, 10) || 5,
+    enableConsole: process.env.LOG_CONSOLE !== 'false'
   }
 };
 
-// Validate configuration
-config.validateConfig();
-module.exports = config;
+/**
+ * Validates the configuration for production environment
+ * @throws {Error} If any critical configuration is missing in production
+ */
+const validateConfig = () => {
+  if (!config.server.isProduction) {
+    return; // Only validate in production
+  }
+
+  const criticalConfigs = [
+    { key: 'jwt.accessTokenSecret', defaultValue: DEV_JWT_SECRET },
+    { key: 'jwt.refreshTokenSecret', defaultValue: DEV_REFRESH_SECRET },
+    { key: 'cookies.secret', defaultValue: DEV_COOKIE_SECRET },
+    { key: 'security.csrf.secret', defaultValue: DEV_CSRF_SECRET },
+    { key: 'postgres.password', defaultValue: 'postgres' }
+  ];
+
+  const missingConfigs = criticalConfigs
+    .filter(({ key, defaultValue }) => {
+      const keyParts = key.split('.');
+      let configValue = config;
+      
+      // Navigate to the nested property
+      for (const part of keyParts) {
+        configValue = configValue[part];
+      }
+      
+      return configValue === defaultValue;
+    })
+    .map(({ key }) => key);
+
+  if (missingConfigs.length > 0) {
+    throw new Error(
+      `Critical configuration missing in production: ${missingConfigs.join(', ')}. ` +
+      'These should be set in environment variables and not use default values in production.'
+    );
+  }
+  
+  // Validate security settings for production
+  if (!config.cookies.secure) {
+    console.warn('Warning: Cookies are not set to secure in production.');
+  }
+  
+  if (!config.security.csrf.enabled) {
+    console.warn('Warning: CSRF protection is disabled in production.');
+  }
+  
+  if (!config.security.csp.enabled) {
+    console.warn('Warning: Content Security Policy is disabled in production.');
+  }
+};
+
+// Export the configuration
+module.exports = {
+  ...config,
+  validateConfig
+};

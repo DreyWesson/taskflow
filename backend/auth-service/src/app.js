@@ -1,349 +1,167 @@
-// // src/app.js
-// const express = require('express');
-// const cors = require('cors');
-// const compression = require('compression');
-// const cookieParser = require('cookie-parser');
-// const RedisStore = require('connect-redis');
-// const session = require('express-session');
-// // const RedisStore = require('connect-redis')(session);
-// const morgan = require('morgan');
-// const config = require('./config');
-// const redisClient = require('./db/redis');
-// const db = require('./db/postgres');
-
-// // Import security middleware
-// const { applySecurityHeaders } = require('./middlewares/security/securityHeadersMiddleware');
-// const { sanitizeUserInput } = require('./middlewares/security/inputSanitizationMiddleware');
-// const { blockMaliciousIps, apiRateLimiter } = require('./middlewares/security/rateLimitMiddleware');
-
-// // Import routes
-// const authRoutes = require('./routes/authRoutes');
-// const roleRoutes = require('./routes/roleRoutes');
-// const userRoutes = require('./routes/userRoutes');
-// // Add other route imports as needed
-
-// // Import error handler
-// const { errorHandler } = require('./utils/apiError');
-
-// // Create Express app
-// const app = express();
-
-// // Trust proxies if in production
-// if (config.NODE_ENV === 'production') {
-//   app.set('trust proxy', config.TRUSTED_PROXIES);
-// }
-
-// // Apply base middleware
-// app.use(express.json({ limit: '10kb' }));
-// app.use(express.urlencoded({ extended: true, limit: '10kb' }));
-// app.use(cookieParser(config.COOKIE_SECRET));
-// app.use(compression());
-
-// // Apply security headers
-// app.use(applySecurityHeaders);
-
-// // Apply CORS settings
-// app.use(cors({
-//   origin: config.CORS_ORIGIN,
-//   credentials: true,
-//   methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
-//   allowedHeaders: ['Content-Type', 'Authorization', 'X-CSRF-Token']
-// }));
-
-// // Apply logging
-// if (config.NODE_ENV === 'development') {
-//   app.use(morgan('dev'));
-// } else {
-//   app.use(morgan('combined'));
-// }
-
-// // Block malicious IPs
-// app.use(blockMaliciousIps);
-
-// // Apply global rate limiting
-// app.use(apiRateLimiter);
-
-// // Session configuration for CSRF protection
-// const sessionConfig = {
-//   secret: config.COOKIE_SECRET,
-//   name: 'session',
-//   resave: false,
-//   saveUninitialized: false,
-//   cookie: {
-//     secure: config.COOKIE_SECURE,
-//     httpOnly: true,
-//     sameSite: config.COOKIE_SAME_SITE,
-//     domain: config.COOKIE_DOMAIN || undefined,
-//     maxAge: 24 * 60 * 60 * 1000 // 24 hours
-//   }
-// };
-
-// // Use Redis for session store if available
-// if (redisClient.isReady) {
-//   sessionConfig.store = new RedisStore({ 
-//     client: redisClient,
-//     prefix: 'sess:',
-//     ttl: 86400 // 1 day in seconds
-//   });
-//   console.log('Using Redis for session storage');
-// } else {
-//   console.log('Redis unavailable for session storage, using in-memory store');
-//   // Memory store is used automatically when no store is specified
-// }
-
-// // app.use(session(sessionConfig));
-// app.use(session({
-//   store: new RedisStore({ client: redisClient }),
-//   // other session options...
-// }));
-
-// // Attach Redis client to request object for token blacklisting
-// app.use((req, res, next) => {
-//   req.redisClient = redisClient;
-//   next();
-// });
-
-// // Apply input sanitization to all routes
-// app.use(sanitizeUserInput);
-
-// // API routes with version prefix
-// app.use('/api/v1/auth', authRoutes);
-// app.use('/api/v1/roles', roleRoutes);
-// app.use('/api/v1/users', userRoutes);
-// // Add other route middleware as needed
-
-// // Health check endpoint
-// app.get('/health', async (req, res) => {
-//   // Check Redis connection if enabled
-//   let redisStatus = 'disabled';
-//   if (config.REDIS_ENABLED) {
-//     redisStatus = redisClient.isReady ? 'connected' : 'disconnected';
-//   }
-  
-//   // Check database connection
-//   const dbStatus = db.isConnected() ? 'connected' : 'disconnected';
-  
-//   const healthStatus = {
-//     status: dbStatus === 'connected' && (redisStatus === 'connected' || redisStatus === 'disabled') ? 'UP' : 'DOWN',
-//     timestamp: new Date().toISOString(),
-//     environment: config.NODE_ENV,
-//     uptime: process.uptime(),
-//     services: {
-//       database: dbStatus,
-//       redis: redisStatus
-//     },
-//     version: process.env.npm_package_version || '1.0.0'
-//   };
-  
-//   // Return appropriate status code based on health status
-//   const statusCode = healthStatus.status === 'UP' ? 200 : 503;
-//   res.status(statusCode).json(healthStatus);
-// });
-
-// // Readiness endpoint - useful for container orchestration
-// app.get('/ready', (req, res) => {
-//   const isReady = db.isConnected() && 
-//                  (!config.REDIS_ENABLED || redisClient.isReady);
-  
-//   if (isReady) {
-//     return res.status(200).json({ status: 'READY' });
-//   }
-//   return res.status(503).json({ status: 'NOT_READY' });
-// });
-
-// // 404 handler for undefined routes
-// app.use('*', (req, res) => {
-//   res.status(404).json({
-//     success: false,
-//     error: {
-//       statusCode: 404,
-//       message: `Cannot ${req.method} ${req.originalUrl}`,
-//       errorCode: 'ROUTE_NOT_FOUND'
-//     }
-//   });
-// });
-
-// // Global error handler
-// app.use(errorHandler);
-
-// // Add isConnected method to DB module if not already present
-// if (!db.isConnected) {
-//   db.isConnected = () => {
-//     return db.pool && db.pool.totalCount > 0;
-//   };
-// }
-
-// module.exports = app;
-// src/app.js
 const express = require('express');
-const cors = require('cors');
-const compression = require('compression');
-const cookieParser = require('cookie-parser');
 const session = require('express-session');
+// const RedisStore = require('connect-redis').default;
+const { createClient } = require('redis');
 const RedisStore = require('connect-redis');
 const morgan = require('morgan');
-const config = require('./config');
-const redisClient = require('./db/redis');
-const db = require('./db/postgres');
+const helmet = require('helmet');
+const cors = require('cors');
+const cookieParser = require('cookie-parser');
+const compression = require('compression');
+const path = require('path');
+// const swaggerUi = require('swagger-ui-express');
 
-// Import security middleware
-const { applySecurityHeaders } = require('./middlewares/security/securityHeadersMiddleware');
-const { sanitizeUserInput } = require('./middlewares/security/inputSanitizationMiddleware');
-const { blockMaliciousIps, apiRateLimiter } = require('./middlewares/security/rateLimitMiddleware.js');
+// Import configuration and services
+const config = require('./config/index.js');
+const redis = require('./db/redis.js');
+const postgres = require('./db/postgres.js');
+const roleService = require('./services/role');
+const logger = require('./utils/logger'); // Assuming a centralized logger
 
-// Import routes
-const authRoutes = require('./routes/authRoutes');
-const roleRoutes = require('./routes/roleRoutes');
-const userRoutes = require('./routes/userRoutes.js');
-// Add other route imports as needed
+// Import API routes
+const apiRoutes = require('./routes');
 
-// Import error handler
+// Import middleware
 const { errorHandler } = require('./utils/apiError');
+const securityHeadersMiddleware = require('./middlewares/security/securityHeadersMiddleware');
+const csrfMiddleware = require('./middlewares/security/csrfMiddleware');
+const rateLimitMiddleware = require('./middlewares/security/rateLimitMiddleware');
+const inputSanitizationMiddleware = require('./middlewares/security/inputSanitizationMiddleware');
+const authMiddleware = require('./middlewares/auth/authMiddleware');
 
-// Create Express app
+
+// Create Express application
 const app = express();
 
-// Trust proxies if in production
-if (config.NODE_ENV === 'production') {
-  app.set('trust proxy', config.TRUSTED_PROXIES);
-}
 
-// Apply base middleware
-app.use(express.json({ limit: '10kb' }));
-app.use(express.urlencoded({ extended: true, limit: '10kb' }));
-app.use(cookieParser(config.COOKIE_SECRET));
-app.use(compression());
-
-// Apply security headers
-app.use(applySecurityHeaders);
-
-// Apply CORS settings
-app.use(cors({
-  origin: config.CORS_ORIGIN,
-  credentials: true,
-  methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
-  allowedHeaders: ['Content-Type', 'Authorization', 'X-CSRF-Token']
+// Request logging
+app.use(morgan(config.server.isProduction ? 'combined' : 'dev', {
+  stream: {
+    write: message => logger.info(message.trim())
+  }
 }));
 
-// Apply logging
-if (config.NODE_ENV === 'development') {
-  app.use(morgan('dev'));
-} else {
-  app.use(morgan('combined'));
+// Security headers
+app.use(helmet());
+app.use(securityHeadersMiddleware());
+
+// Body parsers and compression
+app.use(compression());
+app.use(express.json({ limit: '1mb' }));
+app.use(express.urlencoded({ extended: true, limit: '1mb' }));
+app.use(cookieParser(config.cookies.secret));
+
+// Input sanitization for all requests
+app.use(inputSanitizationMiddleware.sanitizeBody());
+app.use(inputSanitizationMiddleware.sanitizeQuery());
+app.use(inputSanitizationMiddleware.sanitizeParams());
+
+// CORS configuration
+app.use(cors({
+  origin: config.server.corsOrigins,
+  methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH'],
+  allowedHeaders: ['Content-Type', 'Authorization'],
+  credentials: true,
+  maxAge: 86400 // 24 hours in seconds
+}));
+
+// Set up Redis session store
+// let redisClient = null;
+app.use(async (req, res, next) => {
+  try {
+    const redisClient = await redis.initialize();
+    
+    // Configure sessions with Redis store
+    const sessionMiddleware = session({
+      store: new RedisStore({ 
+        client: redisClient,
+        prefix: 'session:',
+        ttl: config.redis.ttl.session
+      }),
+      secret: config.cookies.secret,
+      name: 'sid', // Custom session ID cookie name
+      resave: false,
+      saveUninitialized: false,
+      cookie: {
+        maxAge: config.cookies.maxAge,
+        secure: config.cookies.secure,
+        httpOnly: config.cookies.httpOnly,
+        sameSite: config.cookies.sameSite,
+        domain: config.cookies.domain || undefined
+      }
+    });
+    
+    // Apply session middleware
+    sessionMiddleware(req, res, next);
+  } catch (error) {
+    logger.error('Failed to initialize Redis session:', error);
+    
+    // Fall back to memory store in development
+    if (config.server.isDevelopment) {
+      session({
+        secret: config.cookies.secret,
+        name: 'sid',
+        resave: false,
+        saveUninitialized: false,
+        cookie: {
+          maxAge: config.cookies.maxAge,
+          secure: false
+        }
+      })(req, res, next);
+    } else {
+      next(error);
+    }
+  }
+});
+
+// Rate limiting for API endpoints
+if (config.security.rateLimit.enabled) {
+  app.use(rateLimitMiddleware.api());
 }
 
-// Block malicious IPs
-app.use(blockMaliciousIps);
-
-// Apply global rate limiting
-app.use(apiRateLimiter);
-
-// Session configuration for CSRF protection
-const sessionConfig = {
-  secret: config.COOKIE_SECRET,
-  name: 'session',
-  resave: false,
-  saveUninitialized: false,
-  cookie: {
-    secure: config.COOKIE_SECURE,
-    httpOnly: true,
-    sameSite: config.COOKIE_SAME_SITE,
-    domain: config.COOKIE_DOMAIN || undefined,
-    maxAge: 24 * 60 * 60 * 1000 // 24 hours
-  }
-};
-
-// Use Redis for session store if available
-if (redisClient.isReady) {
-  // Create Redis store with the RedisStore constructor
-  sessionConfig.store = new RedisStore({ 
-    client: redisClient,
-    prefix: 'sess:',
-    ttl: 86400 // 1 day in seconds
-  });
-  console.log('Using Redis for session storage');
-} else {
-  console.log('Redis unavailable for session storage, using in-memory store');
-  // Memory store is used automatically when no store is specified
+// CSRF protection for mutating requests
+if (config.security.csrf.enabled) {
+  app.use(csrfMiddleware.csrfProtectionForMutatingRequests());
 }
 
-// Apply session middleware with the complete config
-app.use(session(sessionConfig));
+// Token refresher middleware - automatically refreshes expired access tokens
+app.use(authMiddleware.tokenRefresher());
 
-// Attach Redis client to request object for token blacklisting
-app.use((req, res, next) => {
-  req.redisClient = redisClient;
-  next();
-});
-
-// Apply input sanitization to all routes
-app.use(sanitizeUserInput);
-
-// API routes with version prefix
-app.use('/api/v1/auth', authRoutes);
-app.use('/api/v1/roles', roleRoutes);
-app.use('/api/v1/users', userRoutes);
-// Add other route middleware as needed
-
-// Health check endpoint
-app.get('/health', async (req, res) => {
-  // Check Redis connection if enabled
-  let redisStatus = 'disabled';
-  if (config.REDIS_ENABLED) {
-    redisStatus = redisClient.isReady ? 'connected' : 'disconnected';
-  }
-  
-  // Check database connection
-  const dbStatus = db.isConnected() ? 'connected' : 'disconnected';
-  
-  const healthStatus = {
-    status: dbStatus === 'connected' && (redisStatus === 'connected' || redisStatus === 'disabled') ? 'UP' : 'DOWN',
-    timestamp: new Date().toISOString(),
-    environment: config.NODE_ENV,
-    uptime: process.uptime(),
-    services: {
-      database: dbStatus,
-      redis: redisStatus
-    },
-    version: process.env.npm_package_version || '1.0.0'
-  };
-  
-  // Return appropriate status code based on health status
-  const statusCode = healthStatus.status === 'UP' ? 200 : 503;
-  res.status(statusCode).json(healthStatus);
-});
-
-// Readiness endpoint - useful for container orchestration
-app.get('/ready', (req, res) => {
-  const isReady = db.isConnected() && 
-                 (!config.REDIS_ENABLED || redisClient.isReady);
-  
-  if (isReady) {
-    return res.status(200).json({ status: 'READY' });
-  }
-  return res.status(503).json({ status: 'NOT_READY' });
-});
+app.use(config.server.apiBaseUrl, apiRoutes);
 
 // 404 handler for undefined routes
-app.use('*', (req, res) => {
-  res.status(404).json({
-    success: false,
-    error: {
-      statusCode: 404,
-      message: `Cannot ${req.method} ${req.originalUrl}`,
-      errorCode: 'ROUTE_NOT_FOUND'
-    }
-  });
+app.use((req, res, next) => {
+  const error = new Error(`Not Found - ${req.originalUrl}`);
+  error.status = 404;
+  next(error);
 });
 
 // Global error handler
-app.use(errorHandler);
+app.use(errorHandler(true)); // Enable error logging
 
-// Add isConnected method to DB module if not already present
-if (!db.isConnected) {
-  db.isConnected = () => {
-    return db.pool && db.pool.totalCount > 0;
-  };
-}
+// Application initialization function
+const initializeApp = async () => {
+  try {
+    // Initialize database connections
+    await postgres.initialize();
+    logger.info('PostgreSQL database connected successfully');
+    
+    await redis.initialize();
+    logger.info('Redis connected successfully');
+    
+    // Initialize role service (sets up default roles)
+    await roleService.initialize();
+    logger.info('Role service initialized successfully');
+    
+    logger.info('Application initialized successfully');
+    return true;
+  } catch (error) {
+    logger.error('Failed to initialize application:', error);
+    return false;
+  }
+};
+
+// Expose initialization function
+app.initialize = initializeApp;
 
 module.exports = app;

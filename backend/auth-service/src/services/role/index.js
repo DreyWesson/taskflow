@@ -1,259 +1,546 @@
-// src/services/role/index.js
+/**
+ * Role Management Service
+ * Main entry point for role management operations
+ */
+
 const roleHelper = require('./roleHelper');
 const permissionHelper = require('./permissionHelper');
 const userRoleHelper = require('./userRoleHelper');
 const auditHelper = require('./auditHelper');
+const config = require('../../config');
+const redis = require('../../db/redis');
 const { ApiError } = require('../../utils/apiError');
 
+// Logger (replace with actual logger when implemented)
+const logger = console;
+
 /**
- * Role Management Service
- * Main service for handling role-related operations
- * Delegates to specialized helper modules for better organization
+ * System roles configuration with default permissions
  */
-class RoleService {
-  /**
-   * Predefined system roles with hierarchical structure
-   * Higher roles include permissions of lower roles
-   */
-  static ROLES = {
-    USER: 'user',
-    MODERATOR: 'moderator',
-    ADMIN: 'admin',
-    SUPER_ADMIN: 'super_admin'
-  };
-  
-  /**
-   * Role hierarchy defining which roles include permissions of others
-   * Each role inherits permissions from the roles in its array
-   */
-  static ROLE_HIERARCHY = {
-    'super_admin': ['admin', 'moderator', 'user'],
-    'admin': ['moderator', 'user'],
-    'moderator': ['user'],
-    'user': []
-  };
-  
-  /**
-   * Basic permission definitions
-   * Permissions are grouped by resource and action
-   */
-  static PERMISSIONS = {
-    // User permissions
-    USER_READ: 'user:read',
-    USER_CREATE: 'user:create',
-    USER_UPDATE: 'user:update',
-    USER_DELETE: 'user:delete',
-    USER_LIST: 'user:list',
+const SYSTEM_ROLES = {
+  ADMIN: {
+    name: 'admin',
+    description: 'Administrator with full access',
+    permissions: ['*:*'], // Wildcard for all permissions
+    isSystem: true
+  },
+  USER: {
+    name: 'user',
+    description: 'Regular authenticated user',
+    permissions: [
+      'users:read-self',  // View own profile
+      'users:update-self' // Update own profile
+    ],
+    isSystem: true,
+    isDefault: true
+  },
+  MANAGER: {
+    name: 'manager',
+    description: 'User manager with elevated permissions',
+    permissions: [
+      'users:read',      // Read user data
+      'users:update',    // Update users
+      'users:list',      // List users
+      'roles:read',      // View roles
+      'roles:list'       // List roles
+    ],
+    isSystem: true,
+    parentRole: 'user'   // Inherits user permissions
+  }
+};
+
+/**
+ * Initialize role management service
+ * @returns {Promise<boolean>} Success status
+ */
+const initialize = async () => {
+  try {
+    logger.info('Initializing role management service');
     
-    // Role permissions
-    ROLE_ASSIGN: 'role:assign',
-    ROLE_REVOKE: 'role:revoke',
-    ROLE_LIST: 'role:list',
-    ROLE_CREATE: 'role:create',
+    // Set up default system roles
+    await roleHelper.initializeSystemRoles();
     
-    // System permissions
-    SYSTEM_SETTINGS: 'system:settings',
-    SYSTEM_LOGS: 'system:logs',
-    SYSTEM_AUDIT: 'system:audit',
-    
-    // Content permissions
-    CONTENT_CREATE: 'content:create',
-    CONTENT_UPDATE: 'content:update',
-    CONTENT_DELETE: 'content:delete',
-    CONTENT_MODERATE: 'content:moderate'
-  };
-  
-  /**
-   * Initialize roles and permissions in the database
-   * @returns {Promise<void>}
-   */
-  async initializeRoles() {
-    await roleHelper.initialize(
-      RoleService.ROLE_HIERARCHY,
-      RoleService.PERMISSIONS
-    );
-  }
-  
-  /**
-   * Get all roles
-   * @returns {Promise<Array>} List of roles
-   */
-  async getAllRoles() {
-    return await roleHelper.getAllRoles();
-  }
-  
-  /**
-   * Get permissions for a role including inherited permissions
-   * @param {string} roleName - Role name
-   * @returns {Promise<Array>} List of permissions
-   */
-  async getRolePermissions(roleName) {
-    return await permissionHelper.getRolePermissions(
-      roleName, 
-      RoleService.ROLE_HIERARCHY
-    );
-  }
-  
-  /**
-   * Check if a role exists
-   * @param {string} roleName - Role name
-   * @returns {Promise<boolean>} True if role exists
-   */
-  async roleExists(roleName) {
-    return await roleHelper.roleExists(roleName);
-  }
-  
-  /**
-   * Check if a user can assign/revoke a specific role
-   * @param {string|number} userId - User ID
-   * @param {string} roleName - Role to assign/revoke
-   * @returns {Promise<boolean>} True if user can assign the role
-   */
-  async canAssignRole(userId, roleName) {
-    return await userRoleHelper.canAssignRole(userId, roleName);
-  }
-  
-  /**
-   * Assign a role to a user
-   * @param {string|number} userId - User ID
-   * @param {string} roleName - Role name
-   * @param {Object} auditInfo - Audit information
-   * @returns {Promise<boolean>} Success indicator
-   */
-  async assignRoleToUser(userId, roleName, auditInfo = null) {
-    return await userRoleHelper.assignRoleToUser(userId, roleName, auditInfo);
-  }
-  
-  /**
-   * Remove a role from a user
-   * @param {string|number} userId - User ID
-   * @param {string} roleName - Role name
-   * @param {Object} auditInfo - Audit information
-   * @returns {Promise<boolean>} Success indicator
-   */
-  async removeRoleFromUser(userId, roleName, auditInfo = null) {
-    return await userRoleHelper.removeRoleFromUser(userId, roleName, auditInfo);
-  }
-  
-  /**
-   * Get user's roles
-   * @param {string|number} userId - User ID
-   * @returns {Promise<Array>} User's roles
-   */
-  async getUserRoles(userId) {
-    return await userRoleHelper.getUserRoles(userId);
-  }
-  
-  /**
-   * Check if a user has a specific permission
-   * @param {string|number} userId - User ID
-   * @param {string} permission - Permission name
-   * @returns {Promise<boolean>} True if user has permission
-   */
-  async userHasPermission(userId, permission) {
-    return await permissionHelper.userHasPermission(
-      userId, permission, RoleService.ROLE_HIERARCHY
-    );
-  }
-  
-  /**
-   * Create a new custom role
-   * @param {string} roleName - Role name
-   * @param {string} description - Role description
-   * @param {string[]} permissions - Initial permissions
-   * @param {Object} auditInfo - Audit information
-   * @returns {Promise<Object>} Created role
-   */
-  async createRole(roleName, description, permissions = [], auditInfo = null) {
-    return await roleHelper.createRole(roleName, description, permissions, auditInfo);
-  }
-  
-  /**
-   * Assign permission to a role
-   * @param {string} roleName - Role name
-   * @param {string} permission - Permission name
-   * @param {Object} auditInfo - Audit information
-   * @returns {Promise<boolean>} Success indicator
-   */
-  async assignPermissionToRole(roleName, permission, auditInfo = null) {
-    return await permissionHelper.assignPermissionToRole(
-      roleName, permission, auditInfo
-    );
-  }
-  
-  /**
-   * Remove permission from a role
-   * @param {string} roleName - Role name
-   * @param {string} permission - Permission name
-   * @param {Object} auditInfo - Audit information
-   * @returns {Promise<boolean>} Success indicator
-   */
-  async removePermissionFromRole(roleName, permission, auditInfo = null) {
-    return await permissionHelper.removePermissionFromRole(
-      roleName, permission, auditInfo
-    );
-  }
-  
-  /**
-   * Get role audit log with filtering options
-   * @param {number} page - Page number
-   * @param {number} limit - Items per page
-   * @param {Object} filters - Filtering options
-   * @returns {Promise<Object>} Audit logs with pagination
-   */
-  async getRoleAuditLog(page = 1, limit = 20, filters = {}) {
-    return await auditHelper.getRoleAuditLog(page, limit, filters);
-  }
-  
-  /**
-   * Get users with a specific role
-   * @param {string} roleName - Role name
-   * @param {number} page - Page number
-   * @param {number} limit - Items per page
-   * @returns {Promise<Object>} Users with pagination
-   */
-  async getUsersByRole(roleName, page = 1, limit = 20) {
-    return await userRoleHelper.getUsersByRole(roleName, page, limit);
-  }
-  
-  /**
-   * Create a new permission
-   * @param {string} name - Permission name (format: resource:action)
-   * @param {string} description - Permission description
-   * @param {Object} auditInfo - Audit information
-   * @returns {Promise<Object>} Created permission
-   */
-  async createPermission(name, description, auditInfo = null) {
-    return await permissionHelper.createPermission(name, description, auditInfo);
-  }
-  
-  /**
-   * Delete a custom role (system roles cannot be deleted)
-   * @param {string} roleName - Role name
-   * @param {Object} auditInfo - Audit information
-   * @returns {Promise<boolean>} Success indicator
-   */
-  async deleteRole(roleName, auditInfo = null) {
-    // Check if it's a system role
-    const systemRoles = Object.values(RoleService.ROLES);
-    if (systemRoles.includes(roleName)) {
-      throw new ApiError(403, 'System roles cannot be deleted');
+    // Pre-warm common role caches
+    if (redis.isConnected) {
+      const { roles } = await roleHelper.listRoles({ isSystem: true });
+      
+      // Cache permissions for system roles
+      for (const role of roles) {
+        await permissionHelper.getRolePermissions(role.id);
+      }
     }
     
-    return await roleHelper.deleteRole(roleName, auditInfo);
+    logger.info('Role management service initialized successfully');
+    return true;
+  } catch (error) {
+    logger.error('Failed to initialize role management service:', error);
+    return false;
+  }
+};
+
+/**
+ * Create a new role
+ * @param {Object} roleData - Role data
+ * @param {string} actorId - User ID performing the action
+ * @param {Object} requestInfo - Additional request information
+ * @returns {Promise<Object>} Created role
+ */
+const createRole = async (roleData, actorId, requestInfo = {}) => {
+  try {
+    // Create the role
+    const role = await roleHelper.createRole(roleData);
+    
+    // Log the action
+    await auditHelper.logRoleCreation(actorId, role, requestInfo);
+    
+    return role;
+  } catch (error) {
+    if (error instanceof ApiError) {
+      throw error;
+    }
+    logger.error('Error creating role:', error);
+    throw new ApiError('Failed to create role', 500);
+  }
+};
+
+/**
+ * Update an existing role
+ * @param {string} roleId - Role ID
+ * @param {Object} updateData - Data to update
+ * @param {string} actorId - User ID performing the action
+ * @param {Object} requestInfo - Additional request information
+ * @returns {Promise<Object>} Updated role
+ */
+const updateRole = async (roleId, updateData, actorId, requestInfo = {}) => {
+  try {
+    // Get current role for comparison
+    const currentRole = await roleHelper.getRoleById(roleId);
+    
+    if (!currentRole) {
+      throw new ApiError('Role not found', 404);
+    }
+    
+    // Update the role
+    const updatedRole = await roleHelper.updateRole(roleId, updateData);
+    
+    // Log the action
+    await auditHelper.logRoleUpdate(actorId, updatedRole, updateData, requestInfo);
+    
+    return updatedRole;
+  } catch (error) {
+    if (error instanceof ApiError) {
+      throw error;
+    }
+    logger.error(`Error updating role ${roleId}:`, error);
+    throw new ApiError('Failed to update role', 500);
+  }
+};
+
+/**
+ * Delete a role
+ * @param {string} roleId - Role ID
+ * @param {string} actorId - User ID performing the action
+ * @param {Object} requestInfo - Additional request information
+ * @returns {Promise<boolean>} Success status
+ */
+const deleteRole = async (roleId, actorId, requestInfo = {}) => {
+  try {
+    // Get role for logging
+    const role = await roleHelper.getRoleById(roleId);
+    
+    if (!role) {
+      throw new ApiError('Role not found', 404);
+    }
+    
+    // Delete the role
+    const result = await roleHelper.deleteRole(roleId);
+    
+    // Log the action
+    await auditHelper.logRoleDeletion(actorId, roleId, role.name, requestInfo);
+    
+    return result;
+  } catch (error) {
+    if (error instanceof ApiError) {
+      throw error;
+    }
+    logger.error(`Error deleting role ${roleId}:`, error);
+    throw new ApiError('Failed to delete role', 500);
+  }
+};
+
+/**
+ * Get role by ID
+ * @param {string} roleId - Role ID
+ * @returns {Promise<Object>} Role object
+ */
+const getRoleById = async (roleId) => {
+  return await roleHelper.getRoleById(roleId);
+};
+
+/**
+ * Get role by name
+ * @param {string} roleName - Role name
+ * @returns {Promise<Object>} Role object
+ */
+const getRoleByName = async (roleName) => {
+  return await roleHelper.getRoleByName(roleName);
+};
+
+/**
+ * List all roles with filtering and pagination
+ * @param {Object} filters - Filter options
+ * @param {Object} pagination - Pagination options
+ * @returns {Promise<Object>} Roles with pagination info
+ */
+const listRoles = async (filters = {}, pagination = {}) => {
+  return await roleHelper.listRoles(filters, pagination);
+};
+
+/**
+ * Add permissions to a role
+ * @param {string} roleId - Role ID
+ * @param {Array<string>} permissions - Permissions to add
+ * @param {string} actorId - User ID performing the action
+ * @param {Object} requestInfo - Additional request information
+ * @returns {Promise<Object>} Updated role
+ */
+const addPermissionsToRole = async (roleId, permissions, actorId, requestInfo = {}) => {
+  try {
+    // Get role for logging
+    const role = await roleHelper.getRoleById(roleId);
+    
+    if (!role) {
+      throw new ApiError('Role not found', 404);
+    }
+    
+    // Add permissions
+    const updatedRole = await permissionHelper.addPermissionsToRole(roleId, permissions);
+    
+    // Log the action
+    await auditHelper.logPermissionAddition(actorId, roleId, role.name, permissions, requestInfo);
+    
+    return updatedRole;
+  } catch (error) {
+    if (error instanceof ApiError) {
+      throw error;
+    }
+    logger.error(`Error adding permissions to role ${roleId}:`, error);
+    throw new ApiError('Failed to add permissions to role', 500);
+  }
+};
+
+/**
+ * Remove permissions from a role
+ * @param {string} roleId - Role ID
+ * @param {Array<string>} permissions - Permissions to remove
+ * @param {string} actorId - User ID performing the action
+ * @param {Object} requestInfo - Additional request information
+ * @returns {Promise<Object>} Updated role
+ */
+const removePermissionsFromRole = async (roleId, permissions, actorId, requestInfo = {}) => {
+  try {
+    // Get role for logging
+    const role = await roleHelper.getRoleById(roleId);
+    
+    if (!role) {
+      throw new ApiError('Role not found', 404);
+    }
+    
+    // Remove permissions
+    const updatedRole = await permissionHelper.removePermissionsFromRole(roleId, permissions);
+    
+    // Log the action
+    await auditHelper.logPermissionRemoval(actorId, roleId, role.name, permissions, requestInfo);
+    
+    return updatedRole;
+  } catch (error) {
+    if (error instanceof ApiError) {
+      throw error;
+    }
+    logger.error(`Error removing permissions from role ${roleId}:`, error);
+    throw new ApiError('Failed to remove permissions from role', 500);
+  }
+};
+
+/**
+ * Get all permissions for a role
+ * @param {string} roleId - Role ID
+ * @returns {Promise<Array>} Array of permissions
+ */
+const getRolePermissions = async (roleId) => {
+  return await permissionHelper.getRolePermissions(roleId);
+};
+
+/**
+ * List all available permissions
+ * @returns {Promise<Object>} Categorized permissions
+ */
+const listAllPermissions = async () => {
+  return await permissionHelper.getAllPermissions();
+};
+
+/**
+ * Assign a role to a user
+ * @param {string} userId - User ID
+ * @param {string} roleId - Role ID
+ * @param {string} actorId - User ID performing the action
+ * @param {Object} requestInfo - Additional request information
+ * @returns {Promise<boolean>} Success status
+ */
+const assignRoleToUser = async (userId, roleId, actorId, requestInfo = {}) => {
+  try {
+    // Get role for logging
+    const role = await roleHelper.getRoleById(roleId);
+    
+    if (!role) {
+      throw new ApiError('Role not found', 404);
+    }
+    
+    // Assign role
+    const result = await userRoleHelper.assignRoleToUser(userId, roleId);
+    
+    // Log the action
+    await auditHelper.logRoleAssignment(actorId, userId, roleId, role.name, requestInfo);
+    
+    return result;
+  } catch (error) {
+    if (error instanceof ApiError) {
+      throw error;
+    }
+    logger.error(`Error assigning role ${roleId} to user ${userId}:`, error);
+    throw new ApiError('Failed to assign role to user', 500);
+  }
+};
+
+/**
+ * Remove a role from a user
+ * @param {string} userId - User ID
+ * @param {string} roleId - Role ID
+ * @param {string} actorId - User ID performing the action
+ * @param {Object} requestInfo - Additional request information
+ * @returns {Promise<boolean>} Success status
+ */
+const removeRoleFromUser = async (userId, roleId, actorId, requestInfo = {}) => {
+  try {
+    // Get role for logging
+    const role = await roleHelper.getRoleById(roleId);
+    
+    if (!role) {
+      throw new ApiError('Role not found', 404);
+    }
+    
+    // Remove role
+    const result = await userRoleHelper.removeRoleFromUser(userId, roleId);
+    
+    // Log the action
+    await auditHelper.logRoleRevocation(actorId, userId, roleId, role.name, requestInfo);
+    
+    return result;
+  } catch (error) {
+    if (error instanceof ApiError) {
+      throw error;
+    }
+    logger.error(`Error removing role ${roleId} from user ${userId}:`, error);
+    throw new ApiError('Failed to remove role from user', 500);
+  }
+};
+
+/**
+ * Set multiple roles for a user
+ * @param {string} userId - User ID
+ * @param {Array<string>} roleIds - Role IDs
+ * @param {string} actorId - User ID performing the action
+ * @param {Object} requestInfo - Additional request information
+ * @returns {Promise<boolean>} Success status
+ */
+const setUserRoles = async (userId, roleIds, actorId, requestInfo = {}) => {
+  try {
+    // Get current roles
+    const currentRoles = await userRoleHelper.getUserRoles(userId);
+    const currentRoleIds = currentRoles.map(role => role.id);
+    
+    // Find roles to add and remove
+    const rolesToAdd = roleIds.filter(id => !currentRoleIds.includes(id));
+    const rolesToRemove = currentRoleIds.filter(id => !roleIds.includes(id));
+    
+    // Set roles
+    const result = await userRoleHelper.setUserRoles(userId, roleIds);
+    
+    // Log additions and removals
+    for (const roleId of rolesToAdd) {
+      const role = await roleHelper.getRoleById(roleId);
+      if (role) {
+        await auditHelper.logRoleAssignment(actorId, userId, roleId, role.name, requestInfo);
+      }
+    }
+    
+    for (const roleId of rolesToRemove) {
+      const role = await roleHelper.getRoleById(roleId);
+      if (role) {
+        await auditHelper.logRoleRevocation(actorId, userId, roleId, role.name, requestInfo);
+      }
+    }
+    
+    return result;
+  } catch (error) {
+    if (error instanceof ApiError) {
+      throw error;
+    }
+    logger.error(`Error setting roles for user ${userId}:`, error);
+    throw new ApiError('Failed to set user roles', 500);
+  }
+};
+
+/**
+ * Get all roles for a user
+ * @param {string} userId - User ID
+ * @returns {Promise<Array>} Array of roles
+ */
+const getUserRoles = async (userId) => {
+  return await userRoleHelper.getUserRoles(userId);
+};
+
+/**
+ * Get all users with a specific role
+ * @param {string} roleId - Role ID
+ * @param {Object} pagination - Pagination options
+ * @returns {Promise<Object>} Users with pagination info
+ */
+const getUsersWithRole = async (roleId, pagination = {}) => {
+  return await userRoleHelper.getUsersWithRole(roleId, pagination);
+};
+
+/**
+ * Check if a user has a specific permission
+ * @param {Object} user - User object with roles
+ * @param {string} permission - Permission to check
+ * @returns {Promise<boolean>} True if user has permission
+ */
+const checkUserPermission = async (user, permission) => {
+  return await permissionHelper.checkUserPermission(user, permission);
+};
+
+/**
+ * Check if a user has all specified permissions
+ * @param {Object} user - User object with roles
+ * @param {Array<string>} permissions - Permissions to check
+ * @returns {Promise<boolean>} True if user has all permissions
+ */
+const checkUserPermissions = async (user, permissions) => {
+  return await permissionHelper.checkUserPermissions(user, permissions);
+};
+
+/**
+ * Get all permissions for a user
+ * @param {Object} user - User object with roles
+ * @returns {Promise<Array>} Array of user's permissions
+ */
+const getUserPermissions = async (user) => {
+  return await permissionHelper.getUserPermissions(user);
+};
+
+/**
+ * Check if user can perform an action on a resource
+ * @param {Object} user - User object with roles
+ * @param {string} resource - Resource type
+ * @param {string} action - Action to perform
+ * @returns {Promise<boolean>} True if allowed
+ */
+const canPerformAction = async (user, resource, action) => {
+  return await permissionHelper.canPerformAction(user, resource, action);
+};
+
+/**
+ * Get role audit logs
+ * @param {Object} filters - Filter options
+ * @param {Object} pagination - Pagination options
+ * @returns {Promise<Object>} Audit logs with pagination
+ */
+const getRoleAuditLogs = async (filters = {}, pagination = {}) => {
+  return await auditHelper.getRoleAuditLogs(filters, pagination);
+};
+
+/**
+ * Check if a user has a specific role
+ * @param {Object} user - User object with roles
+ * @param {string} roleName - Role name to check
+ * @returns {boolean} True if user has the role
+ */
+const userHasRole = (user, roleName) => {
+  return userRoleHelper.userHasRole(user, roleName);
+};
+
+/**
+ * Check if a user has any of the specified roles
+ * @param {Object} user - User object with roles
+ * @param {Array<string>} roleNames - Role names to check
+ * @returns {boolean} True if user has any of the roles
+ */
+const userHasAnyRole = (user, roleNames) => {
+  return userRoleHelper.userHasAnyRole(user, roleNames);
+};
+
+/**
+ * Check if a user is a superadmin
+ * @param {Object} user - User object with roles
+ * @returns {boolean} True if user is a superadmin
+ */
+const isSuperAdmin = (user) => {
+  return userRoleHelper.isSuperAdmin(user);
+};
+
+/**
+ * Clear role caches
+ * @returns {Promise<boolean>} Success status
+ */
+const clearRoleCaches = async () => {
+  if (!redis.isConnected && !redis.isFallbackActive) {
+    return false;
   }
   
-  /**
-   * Update role description
-   * @param {string} roleName - Role name
-   * @param {string} description - New description
-   * @param {Object} auditInfo - Audit information
-   * @returns {Promise<Object>} Updated role
-   */
-  async updateRoleDescription(roleName, description, auditInfo = null) {
-    return await roleHelper.updateRoleDescription(roleName, description, auditInfo);
+  try {
+    // Clear all role-related caches
+    await roleHelper.clearRoleCache();
+    return true;
+  } catch (error) {
+    logger.error('Error clearing role caches:', error);
+    return false;
   }
-}
+};
 
-// Export singleton instance
-module.exports = new RoleService();
+module.exports = {
+  initialize,
+  // Role management
+  createRole,
+  updateRole,
+  deleteRole,
+  getRoleById,
+  getRoleByName,
+  listRoles,
+  // Permission management
+  addPermissionsToRole,
+  removePermissionsFromRole,
+  getRolePermissions,
+  listAllPermissions,
+  // User-role management
+  assignRoleToUser,
+  removeRoleFromUser,
+  setUserRoles,
+  getUserRoles,
+  getUsersWithRole,
+  // Permission checking
+  checkUserPermission,
+  checkUserPermissions,
+  getUserPermissions,
+  canPerformAction,
+  // Role checking
+  userHasRole,
+  userHasAnyRole,
+  isSuperAdmin,
+  // Audit
+  getRoleAuditLogs,
+  // Cache management
+  clearRoleCaches,
+  // Constants
+  SYSTEM_ROLES
+};

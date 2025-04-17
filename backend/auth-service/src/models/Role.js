@@ -451,63 +451,6 @@ const deleteRole = async (roleId) => {
  * @param {string} roleId - Role ID
  * @returns {Promise<Array<string>>} Array of permissions
  */
-// const getRolePermissions = async (roleId) => {
-//   try {
-//     // Try to get from cache first
-//     if (redis.isConnected) {
-//       const cachedPermissions = await redis.get(`role:${roleId}:permissions`);
-//       if (cachedPermissions) {
-//         return cachedPermissions;
-//       }
-//     }
-
-//     // Get role with parent role info
-//     const role = await postgres.queryOne(
-//       `SELECT r.id, r.permissions, r.parent_role_id, p.permissions as parent_permissions
-//        FROM roles r
-//        LEFT JOIN roles p ON r.parent_role_id = p.id
-//        WHERE r.id = $1`,
-//       [roleId]
-//     );
-
-//     if (!role) {
-//       return [];
-//     }
-
-//     // Parse permissions
-//     let rolePermissions = [];
-//     try {
-//       rolePermissions = role.permissions ? JSON.parse(role.permissions) : [];
-//     } catch (e) {
-//       logger.error(`Error parsing permissions for role ${roleId}:`, e);
-//       rolePermissions = [];
-//     }
-
-//     // Add parent permissions if available
-//     let parentPermissions = [];
-//     if (role.parent_role_id && role.parent_permissions) {
-//       try {
-//         parentPermissions = JSON.parse(role.parent_permissions);
-//       } catch (e) {
-//         logger.error(`Error parsing parent permissions for role ${roleId}:`, e);
-//       }
-//     }
-
-//     // Combine and deduplicate permissions
-//     const allPermissions = [...new Set([...rolePermissions, ...parentPermissions])];
-
-//     // Cache the result
-//     if (redis.isConnected) {
-//       await redis.set(`role:${roleId}:permissions`, allPermissions, config.redis.ttl.cache);
-//     }
-
-//     return allPermissions;
-//   } catch (error) {
-//     logger.error(`Error getting permissions for role ${roleId}:`, error);
-//     throw new ApiError('Failed to get role permissions', 500);
-//   }
-// };
-// Fix for the Role.js file - update the getRolePermissions function
 const getRolePermissions = async (roleId) => {
   try {
     // Try to get from cache first

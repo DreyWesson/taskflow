@@ -1,290 +1,302 @@
-// src/services/role/auditHelper.js
-const db = require('../../db/postgres');
+/**
+ * Audit Helper Service
+ * Provides logging for role management operations
+ */
+
+const postgres = require('../../db/postgres');
+const { v4: uuidv4 } = require('uuid');
 const { ApiError } = require('../../utils/apiError');
 
-/**
- * Log a role-related action to the audit trail
- * @param {Object} client - Database client (for transactions)
- * @param {string} action - Action name
- * @param {number} actorId - User ID of the actor
- * @param {number} targetId - User ID of the target (if applicable)
- * @param {string} roleName - Role name (if applicable)
- * @param {string} permissionName - Permission name (if applicable)
- * @param {Object} details - Additional details
- * @returns {Promise<void>}
- */
-async function logRoleAction(
-  client, action, actorId, targetId, roleName, permissionName, details = {}
-) {
-  try {
-    // Use provided client for transaction support
-    await client.query(
-      `INSERT INTO role_audit (
-        action, actor_id, target_id, role_name, permission_name, details
-      ) VALUES ($1, $2, $3, $4, $5, $6)`,
-      [
-        action,
-        actorId,
-        targetId,
-        roleName,
-        permissionName,
-        JSON.stringify(details)
-      ]
-    );
-  } catch (error) {
-    console.error('Error logging role action:', error);
-    // Don't throw here - this is an auxiliary function
-  }
-}
+// Logger (replace with actual logger when implemented)
+const logger = console;
+
+// Audit action types
+const AUDIT_ACTIONS = {
+  ROLE_CREATE: 'role_create',
+  ROLE_UPDATE: 'role_update',
+  ROLE_DELETE: 'role_delete',
+  PERMISSION_ADD: 'permission_add',
+  PERMISSION_REMOVE: 'permission_remove',
+  ROLE_ASSIGN: 'role_assign',
+  ROLE_REVOKE: 'role_revoke'
+};
 
 /**
- * Get role audit log with filtering options
- * @param {number} page - Page number
- * @param {number} limit - Items per page
- * @param {Object} filters - Filtering options
+ * Log a role management action
+ * @param {string} action - Action type
+ * @param {string} actorId - ID of user performing the action
+ * @param {Object} details - Action details
+ * @returns {Promise<boolean>} Success status
+ */
+const logRoleAction = async (action, actorId, details) => {
+  try {
+    // Validate action type
+    if (!Object.values(AUDIT_ACTIONS).includes(action)) {
+      logger.warn(`Invalid audit action type: ${action}`);
+      return false;
+    }
+    
+    // Insert audit log
+    await postgres.query(
+      `INSERT INTO audit_logs (
+        id, action, actor_id, details, ip_address, user_agent, created_at
+      ) VALUES ($1, $2, $3, $4, $5, $6, NOW())`,
+      [
+        uuidv4(),
+        action,
+        actorId,
+        JSON.stringify(details || {}),
+        details?.ipAddress || null,
+        details?.userAgent || null
+      ]
+    );
+    
+    return true;
+  } catch (error) {
+    logger.error('Error logging role action:', error);
+    // Don't throw error to prevent disrupting main operation
+    return false;
+  }
+};
+
+/**
+ * Log role creation
+ * @param {string} actorId - User ID creating the role
+ * @param {Object} role - Created role
+ * @param {Object} requestData - Additional request data
+ * @returns {Promise<boolean>} Success status
+ */
+const logRoleCreation = async (actorId, role, requestData = {}) => {
+  return await logRoleAction(AUDIT_ACTIONS.ROLE_CREATE, actorId, {
+    roleId: role.id,
+    roleName: role.name,
+    permissions: role.permissions,
+    ipAddress: requestData.ipAddress,
+    userAgent: requestData.userAgent
+  });
+};
+
+/**
+ * Log role update
+ * @param {string} actorId - User ID updating the role
+ * @param {Object} role - Updated role
+ * @param {Object} changes - Changes made to the role
+ * @param {Object} requestData - Additional request data
+ * @returns {Promise<boolean>} Success status
+ */
+const logRoleUpdate = async (actorId, role, changes, requestData = {}) => {
+  return await logRoleAction(AUDIT_ACTIONS.ROLE_UPDATE, actorId, {
+    roleId: role.id,
+    roleName: role.name,
+    changes,
+    ipAddress: requestData.ipAddress,
+    userAgent: requestData.userAgent
+  });
+};
+
+/**
+ * Log role deletion
+ * @param {string} actorId - User ID deleting the role
+ * @param {string} roleId - ID of deleted role
+ * @param {string} roleName - Name of deleted role
+ * @param {Object} requestData - Additional request data
+ * @returns {Promise<boolean>} Success status
+ */
+const logRoleDeletion = async (actorId, roleId, roleName, requestData = {}) => {
+  return await logRoleAction(AUDIT_ACTIONS.ROLE_DELETE, actorId, {
+    roleId,
+    roleName,
+    ipAddress: requestData.ipAddress,
+    userAgent: requestData.userAgent
+  });
+};
+
+/**
+ * Log permission addition
+ * @param {string} actorId - User ID adding the permission
+ * @param {string} roleId - Role ID
+ * @param {string} roleName - Role name
+ * @param {Array<string>} permissions - Added permissions
+ * @param {Object} requestData - Additional request data
+ * @returns {Promise<boolean>} Success status
+ */
+const logPermissionAddition = async (actorId, roleId, roleName, permissions, requestData = {}) => {
+  return await logRoleAction(AUDIT_ACTIONS.PERMISSION_ADD, actorId, {
+    roleId,
+    roleName,
+    permissions,
+    ipAddress: requestData.ipAddress,
+    userAgent: requestData.userAgent
+  });
+};
+
+/**
+ * Log permission removal
+ * @param {string} actorId - User ID removing the permission
+ * @param {string} roleId - Role ID
+ * @param {string} roleName - Role name
+ * @param {Array<string>} permissions - Removed permissions
+ * @param {Object} requestData - Additional request data
+ * @returns {Promise<boolean>} Success status
+ */
+const logPermissionRemoval = async (actorId, roleId, roleName, permissions, requestData = {}) => {
+  return await logRoleAction(AUDIT_ACTIONS.PERMISSION_REMOVE, actorId, {
+    roleId,
+    roleName,
+    permissions,
+    ipAddress: requestData.ipAddress,
+    userAgent: requestData.userAgent
+  });
+};
+
+/**
+ * Log role assignment to user
+ * @param {string} actorId - User ID assigning the role
+ * @param {string} userId - Target user ID
+ * @param {string} roleId - Role ID
+ * @param {string} roleName - Role name
+ * @param {Object} requestData - Additional request data
+ * @returns {Promise<boolean>} Success status
+ */
+const logRoleAssignment = async (actorId, userId, roleId, roleName, requestData = {}) => {
+  return await logRoleAction(AUDIT_ACTIONS.ROLE_ASSIGN, actorId, {
+    userId,
+    roleId,
+    roleName,
+    ipAddress: requestData.ipAddress,
+    userAgent: requestData.userAgent
+  });
+};
+
+/**
+ * Log role revocation from user
+ * @param {string} actorId - User ID revoking the role
+ * @param {string} userId - Target user ID
+ * @param {string} roleId - Role ID
+ * @param {string} roleName - Role name
+ * @param {Object} requestData - Additional request data
+ * @returns {Promise<boolean>} Success status
+ */
+const logRoleRevocation = async (actorId, userId, roleId, roleName, requestData = {}) => {
+  return await logRoleAction(AUDIT_ACTIONS.ROLE_REVOKE, actorId, {
+    userId,
+    roleId,
+    roleName,
+    ipAddress: requestData.ipAddress,
+    userAgent: requestData.userAgent
+  });
+};
+
+/**
+ * Get role action audit logs
+ * @param {Object} filters - Filter options
+ * @param {Object} pagination - Pagination options
  * @returns {Promise<Object>} Audit logs with pagination
  */
-async function getRoleAuditLog(page = 1, limit = 20, filters = {}) {
+const getRoleAuditLogs = async (filters = {}, pagination = {}) => {
   try {
-    // Build query with filters
-    let query = `
-      SELECT a.*, 
-             u.username as actor_username,
-             t.username as target_username
-      FROM role_audit a
-      LEFT JOIN users u ON a.actor_id = u.id
-      LEFT JOIN users t ON a.target_id = t.id
-      WHERE 1=1
-    `;
+    // Default pagination
+    const page = pagination.page || 1;
+    const limit = Math.min(pagination.limit || 20, 100);
+    const offset = (page - 1) * limit;
     
+    // Build WHERE clause
+    const where = ["action LIKE 'role%'"];
     const params = [];
     let paramIndex = 1;
     
-    // Add filters
-    if (filters.userId) {
-      query += ` AND (a.actor_id = $${paramIndex} OR a.target_id = $${paramIndex})`;
-      params.push(filters.userId);
+    // Apply filters
+    if (filters.actorId) {
+      where.push(`actor_id = ${paramIndex}`);
+      params.push(filters.actorId);
       paramIndex++;
     }
     
     if (filters.action) {
-      query += ` AND a.action = $${paramIndex}`;
+      where.push(`action = ${paramIndex}`);
       params.push(filters.action);
       paramIndex++;
     }
     
-    if (filters.roleName) {
-      query += ` AND a.role_name = $${paramIndex}`;
-      params.push(filters.roleName);
+    if (filters.roleId) {
+      where.push(`details->>'roleId' = ${paramIndex}`);
+      params.push(filters.roleId);
+      paramIndex++;
+    }
+    
+    if (filters.userId) {
+      where.push(`details->>'userId' = ${paramIndex}`);
+      params.push(filters.userId);
       paramIndex++;
     }
     
     if (filters.startDate) {
-      query += ` AND a.created_at >= $${paramIndex}`;
-      params.push(filters.startDate);
+      where.push(`created_at >= ${paramIndex}`);
+      params.push(new Date(filters.startDate));
       paramIndex++;
     }
     
     if (filters.endDate) {
-      query += ` AND a.created_at <= $${paramIndex}`;
-      params.push(filters.endDate);
+      where.push(`created_at <= ${paramIndex}`);
+      params.push(new Date(filters.endDate));
       paramIndex++;
     }
     
-    // Count total results
-    const countQuery = `SELECT COUNT(*) FROM (${query}) as filtered_results`;
-    const countResult = await db.query(countQuery, params);
-    const total = parseInt(countResult.rows[0].count);
+    // Build WHERE clause string
+    const whereClause = where.length > 0 ? `WHERE ${where.join(' AND ')}` : '';
     
-    // Add pagination
-    query += ` ORDER BY a.created_at DESC LIMIT $${paramIndex} OFFSET $${paramIndex + 1}`;
-    params.push(limit, (page - 1) * limit);
-    
-    // Execute query
-    const result = await db.query(query, params);
-    
-    // Format logs
-    const logs = result.rows.map(row => ({
-      id: row.id,
-      action: row.action,
-      actorId: row.actor_id,
-      actorUsername: row.actor_username,
-      targetId: row.target_id,
-      targetUsername: row.target_username,
-      roleName: row.role_name,
-      permissionName: row.permission_name,
-      details: row.details,
-      createdAt: row.created_at
-    }));
-    
-    return {
-      total,
-      logs,
-      page,
-      totalPages: Math.ceil(total / limit),
-      limit
-    };
-  } catch (error) {
-    console.error('Error getting role audit log:', error);
-    throw error;
-  }
-}
-
-/**
- * Get audit history for a specific user
- * @param {number} userId - User ID
- * @param {number} page - Page number
- * @param {number} limit - Items per page
- * @returns {Promise<Object>} Audit logs for the user
- */
-async function getUserRoleHistory(userId, page = 1, limit = 20) {
-  try {
-    // Count total entries
+    // Count total logs
     const countQuery = `
-      SELECT COUNT(*) FROM role_audit
-      WHERE target_id = $1
-    `;
-    const countResult = await db.query(countQuery, [userId]);
-    const total = parseInt(countResult.rows[0].count);
-    
-    // Get history with pagination
-    const query = `
-      SELECT a.*, u.username as actor_username
-      FROM role_audit a
-      LEFT JOIN users u ON a.actor_id = u.id
-      WHERE a.target_id = $1
-      ORDER BY a.created_at DESC
-      LIMIT $2 OFFSET $3
+      SELECT COUNT(*) AS total
+      FROM audit_logs
+      ${whereClause}
     `;
     
-    const result = await db.query(query, [userId, limit, (page - 1) * limit]);
+    const countResult = await postgres.queryOne(countQuery, params);
+    const total = parseInt(countResult.total);
     
-    // Format logs
-    const logs = result.rows.map(row => ({
-      id: row.id,
-      action: row.action,
-      actorId: row.actor_id,
-      actorUsername: row.actor_username,
-      roleName: row.role_name,
-      permissionName: row.permission_name,
-      details: row.details,
-      createdAt: row.created_at
-    }));
+    // Get logs
+    const logsQuery = `
+      SELECT id, action, actor_id, details, ip_address, user_agent, created_at
+      FROM audit_logs
+      ${whereClause}
+      ORDER BY created_at DESC
+      LIMIT ${paramIndex} OFFSET ${paramIndex + 1}
+    `;
+    
+    const logs = await postgres.queryMany(logsQuery, [...params, limit, offset]);
+    
+    // Pagination info
+    const totalPages = Math.ceil(total / limit);
+    const hasNextPage = page < totalPages;
+    const hasPrevPage = page > 1;
     
     return {
-      total,
       logs,
-      page,
-      totalPages: Math.ceil(total / limit),
-      limit
+      pagination: {
+        page,
+        limit,
+        total,
+        totalPages,
+        hasNextPage,
+        hasPrevPage
+      }
     };
   } catch (error) {
-    console.error('Error getting user role history:', error);
-    throw error;
+    logger.error('Error getting role audit logs:', error);
+    throw new ApiError('Failed to get audit logs', 500);
   }
-}
-
-/**
- * Get audit history for a specific role
- * @param {string} roleName - Role name
- * @param {number} page - Page number
- * @param {number} limit - Items per page 
- * @returns {Promise<Object>} Audit logs for the role
- */
-async function getRoleHistory(roleName, page = 1, limit = 20) {
-  try {
-    // Count total entries
-    const countQuery = `
-      SELECT COUNT(*) FROM role_audit
-      WHERE role_name = $1
-    `;
-    const countResult = await db.query(countQuery, [roleName]);
-    const total = parseInt(countResult.rows[0].count);
-    
-    // Get history with pagination
-    const query = `
-      SELECT a.*, 
-             u.username as actor_username,
-             t.username as target_username
-      FROM role_audit a
-      LEFT JOIN users u ON a.actor_id = u.id
-      LEFT JOIN users t ON a.target_id = t.id
-      WHERE a.role_name = $1
-      ORDER BY a.created_at DESC
-      LIMIT $2 OFFSET $3
-    `;
-    
-    const result = await db.query(query, [roleName, limit, (page - 1) * limit]);
-    
-    // Format logs
-    const logs = result.rows.map(row => ({
-      id: row.id,
-      action: row.action,
-      actorId: row.actor_id,
-      actorUsername: row.actor_username,
-      targetId: row.target_id,
-      targetUsername: row.target_username,
-      permissionName: row.permission_name,
-      details: row.details,
-      createdAt: row.created_at
-    }));
-    
-    return {
-      total,
-      logs,
-      page,
-      totalPages: Math.ceil(total / limit),
-      limit
-    };
-  } catch (error) {
-    console.error('Error getting role history:', error);
-    throw error;
-  }
-}
-
-/**
- * Get recent role activity
- * @param {number} limit - Number of entries to retrieve
- * @returns {Promise<Array>} Recent role activity
- */
-async function getRecentRoleActivity(limit = 10) {
-  try {
-    const query = `
-      SELECT a.*, 
-             u.username as actor_username,
-             t.username as target_username
-      FROM role_audit a
-      LEFT JOIN users u ON a.actor_id = u.id
-      LEFT JOIN users t ON a.target_id = t.id
-      ORDER BY a.created_at DESC
-      LIMIT $1
-    `;
-    
-    const result = await db.query(query, [limit]);
-    
-    // Format activity
-    return result.rows.map(row => ({
-      id: row.id,
-      action: row.action,
-      actorId: row.actor_id,
-      actorUsername: row.actor_username,
-      targetId: row.target_id,
-      targetUsername: row.target_username,
-      roleName: row.role_name,
-      permissionName: row.permission_name,
-      details: row.details,
-      createdAt: row.created_at
-    }));
-  } catch (error) {
-    console.error('Error getting recent role activity:', error);
-    throw error;
-  }
-}
+};
 
 module.exports = {
+  AUDIT_ACTIONS,
   logRoleAction,
-  getRoleAuditLog,
-  getUserRoleHistory,
-  getRoleHistory,
-  getRecentRoleActivity
+  logRoleCreation,
+  logRoleUpdate,
+  logRoleDeletion,
+  logPermissionAddition,
+  logPermissionRemoval,
+  logRoleAssignment,
+  logRoleRevocation,
+  getRoleAuditLogs
 };

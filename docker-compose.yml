@@ -1,42 +1,169 @@
-services:
-  backend:
-    build:
-      context: ./backend
-      dockerfile: Dockerfile
-    container_name: backend
-    ports:
-      - "${BACKEND_PORT:-5500}:${BACKEND_PORT:-5500}"
-    volumes:
-      - ./backend:/app
-      - /app/node_modules
-    networks:
-      - app_network
-    env_file:
-      - .env
-    command: npm run mynodemon:custom
+# services:
+#   backend:
+#     build:
+#       context: ./backend
+#       dockerfile: Dockerfile
+#     container_name: backend
+#     ports:
+#       - "${BACKEND_PORT:-5500}:${BACKEND_PORT:-5500}"
+#     volumes:
+#       - ./backend:/app
+#       - /app/node_modules
+#     networks:
+#       - app_network
+#     env_file:
+#       - .env
+#     command: npm run mynodemon:custom
 
-  frontend:
-    build:
-      context: ./frontend
-      dockerfile: Dockerfile
-    container_name: frontend
+#   frontend:
+#     build:
+#       context: ./frontend
+#       dockerfile: Dockerfile
+#     container_name: frontend
+#     ports:
+#       - "${FRONTEND_PORT:-5173}:${FRONTEND_PORT:-5173}"
+#     volumes:
+#       - ./frontend:/app
+#       - /app/node_modules
+#     depends_on:
+#       - backend
+#     networks:
+#       - app_network
+#     env_file:
+#       - .env
+#     command: npm run dev
+
+# networks:
+#   app_network:
+#     driver: bridge
+
+# volumes:
+#   node_modules_backend:
+#   node_modules_frontend:
+
+version: '3.8'
+
+services:
+  # API Gateway
+  nginx:
+    image: nginx:alpine
+    container_name: nginx-gateway
     ports:
-      - "${FRONTEND_PORT:-5173}:${FRONTEND_PORT:-5173}"
+      - "80:80"
     volumes:
-      - ./frontend:/app
-      - /app/node_modules
+      - ./nginx/nginx.conf:/etc/nginx/conf.d/default.conf
     depends_on:
-      - backend
+      - auth-service
+      - rsvp-service
     networks:
-      - app_network
-    env_file:
-      - .env
-    command: npm run dev
+      - frontend-network
+      - backend-network
+
+  # Auth Service
+  auth-service:
+    build: ./services/auth-service
+    container_name: auth-service
+    environment:
+      - NODE_ENV=development
+      - PORT=3000
+      - POSTGRES_HOST=auth-postgres
+      - POSTGRES_PORT=5432
+      - POSTGRES_DB=auth_service
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=postgres
+      - REDIS_HOST=auth-redis
+      - REDIS_PORT=6379
+      - JWT_SECRET=dev_access_secret
+      - JWT_ACCESS_SECRET=dev_access_secret
+      - JWT_REFRESH_SECRET=dev_refresh_secret
+      - COOKIE_SECRET=dev_cookie_secret
+      - CSRF_SECRET=dev_csrf_secret
+    depends_on:
+      - auth-postgres
+      - auth-redis
+    networks:
+      - backend-network
+
+  auth-postgres:
+    image: postgres:16-alpine
+    container_name: auth-postgres
+    environment:
+      - POSTGRES_DB=auth_service
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=postgres
+    volumes:
+      - auth-postgres-data:/var/lib/postgresql/data
+      - ./services/auth-service/scripts:/docker-entrypoint-initdb.d
+    networks:
+      - backend-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d auth_service"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  auth-redis:
+    image: redis:7-alpine
+    container_name: auth-redis
+    volumes:
+      - auth-redis-data:/data
+    command: redis-server --appendonly yes
+    networks:
+      - backend-network
+
+  # RSVP Service
+  rsvp-service:
+    build: 
+      context: ./services/rsvp-service
+      dockerfile: Dockerfile
+      target: development
+    container_name: rsvp-service
+    environment:
+      - NODE_ENV=development
+      - PORT=3000
+      - DB_HOST=rsvp-postgres
+      - DB_PORT=5432
+      - DB_NAME=rsvp_service
+      - DB_USER=postgres
+      - DB_PASSWORD=postgres
+      - DB_POOL_MIN=0
+      - DB_POOL_MAX=10
+      - DB_POOL_IDLE=10000
+      - LOG_LEVEL=debug
+      - JWT_SECRET=dev_access_secret
+    depends_on:
+      - rsvp-postgres
+    networks:
+      - backend-network
+    volumes:
+      - ./services/rsvp-service:/app
+      - /app/node_modules
+
+  rsvp-postgres:
+    image: postgres:15-alpine
+    container_name: rsvp-postgres
+    environment:
+      - POSTGRES_DB=rsvp_service
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=postgres
+      - PGDATA=/var/lib/postgresql/data/pgdata
+    volumes:
+      - rsvp-postgres-data:/var/lib/postgresql/data
+    networks:
+      - backend-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d rsvp_service"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
 
 networks:
-  app_network:
+  frontend-network:
+    driver: bridge
+  backend-network:
     driver: bridge
 
 volumes:
-  node_modules_backend:
-  node_modules_frontend:
+  auth-postgres-data:
+  auth-redis-data:
+  rsvp-postgres-data:

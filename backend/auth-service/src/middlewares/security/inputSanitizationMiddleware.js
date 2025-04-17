@@ -1,481 +1,314 @@
-// src/middlewares/security/inputSanitizationMiddleware.js
-const sanitizeHtml = require('sanitize-html');
+/**
+ * Input Sanitization Middleware
+ * Prevents XSS, SQL injection, and other input-based attacks
+ */
+
+const createDOMPurify = require('dompurify');
+const { JSDOM } = require('jsdom');
 const { ApiError } = require('../../utils/apiError');
+const sqlString = require('sqlstring');
 const config = require('../../config');
 
+// Create a DOM environment for DOMPurify (required for server-side usage)
+const window = new JSDOM('').window;
+const DOMPurify = createDOMPurify(window);
+
+// Logger (replace with actual logger when implemented)
+const logger = console;
+
 /**
- * Default HTML sanitization options
- * Restricts HTML to prevent XSS attacks while allowing basic formatting
+ * Configure DOMPurify with stricter options
  */
-const DEFAULT_SANITIZE_OPTIONS = {
-  allowedTags: [
-    'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'blockquote', 'p', 'a', 'ul', 'ol',
-    'nl', 'li', 'b', 'i', 'strong', 'em', 'strike', 'code', 'hr', 'br', 'div',
-    'table', 'thead', 'caption', 'tbody', 'tr', 'th', 'td', 'pre', 'span'
+DOMPurify.setConfig({
+  ALLOWED_TAGS: [
+    'b', 'i', 'em', 'strong', 'a', 'p', 'ul', 'ol', 'li', 
+    'br', 'span', 'div', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6'
   ],
-  allowedAttributes: {
-    a: ['href', 'name', 'target'],
-    img: ['src', 'alt', 'title', 'width', 'height'],
-    '*': ['class', 'id', 'style']
-  },
-  allowedStyles: {
-    '*': {
-      // Allow basic text styling
-      'color': [/^#(0x)?[0-9a-f]+$/i, /^rgb\(\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})\s*\)$/i],
-      'text-align': [/^left$/, /^right$/, /^center$/, /^justify$/],
-      'font-weight': [/^\d+$/],
-      'font-size': [/^(\d+(px|em|rem|%))?$/]
-    }
-  },
-  selfClosing: ['img', 'br', 'hr', 'area', 'base', 'input'],
-  allowedSchemes: ['http', 'https', 'mailto'],
-  allowedSchemesByTag: {},
-  allowedSchemesAppliedToAttributes: ['href', 'src'],
-  allowProtocolRelative: true
-};
+  ALLOWED_ATTR: ['href', 'title', 'target', 'rel', 'class'],
+  FORBID_TAGS: ['script', 'style', 'iframe', 'object', 'form', 'input'],
+  FORBID_ATTR: ['onerror', 'onload', 'onclick', 'onmouseover'],
+  ALLOW_DATA_ATTR: false,
+  SAFE_FOR_TEMPLATES: true,
+  SANITIZE_DOM: true,
+  USE_PROFILES: { html: true }
+});
 
 /**
- * Strict sanitization options that strip all HTML
- */
-const STRICT_SANITIZE_OPTIONS = {
-  allowedTags: [],
-  allowedAttributes: {},
-  textFilter: function(text) {
-    return text.replace(/&[^;]*;/g, ''); // Remove HTML entities
-  }
-};
-
-/**
- * SQL injection patterns to check against
- */
-const SQL_INJECTION_PATTERNS = [
-  /(\%27)|(\')|(\-\-)|(\%23)|(#)/i, // Basic single quotes, comments
-  /((\%3D)|(=))[^\n]*((\%27)|(\')|(\-\-)|(\%3B)|(;))/i, // Basic equality with quotes/comments
-  /\w*((\%27)|(\'))((\%6F)|o|(\%4F))((\%72)|r|(\%52))/i, // OR statements
-  /((\%27)|(\'))union/i, // UNION
-  /exec(\s|\+)+(s|x)p\w+/i, // exec sp syntax
-  /UNION(\s+)ALL(\s+)SELECT/i, // UNION SELECT
-  /INSERT(\s+)INTO/i, // INSERT INTO
-  /DROP(\s+)TABLE/i, // DROP TABLE
-  /ALTER(\s+)TABLE/i, // ALTER TABLE
-  /DELETE(\s+)FROM/i, // DELETE FROM
-  /UPDATE(\s+).+(\s+)SET/i, // UPDATE SET
-  /SELECT(\s+).+(\s+)FROM/i, // SELECT FROM
-  /WAITFOR(\s+)DELAY/i, // WAITFOR DELAY
-  /CAST\(/i, // CAST(
-  /CONVERT\(/i, // CONVERT(
-  /DECLARE(\s+)@/i, // Variables
-  /INFORMATION_SCHEMA/i, // Information schema
-  /SLEEP\(/i, // SLEEP()
-  /BENCHMARK\(/i, // BENCHMARK()
-  /DBMS_PIPE.RECEIVE_MESSAGE/i, // Oracle specific
-  /UTL_HTTP/i  // Oracle specific
-];
-
-/**
- * XSS attack patterns to check against
- */
-const XSS_PATTERNS = [
-  /<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/i,
-  /javascript:/i,
-  /on\w+\s*=/i,
-  /data:\s*[^,]+\s*;base64/i,
-  /<iframe/i,
-  /<embed/i,
-  /<object/i,
-  /<form/i,
-  /expression\s*\(/i,
-  /document\.cookie/i,
-  /document\.location/i,
-  /document\.referrer/i,
-  /window\.location/i,
-  /eval\s*\(/i,
-  /setInterval\s*\(/i,
-  /setTimeout\s*\(/i,
-  /alert\s*\(/i
-];
-
-/**
- * NoSQL injection patterns to check against
- */
-const NOSQL_INJECTION_PATTERNS = [
-  /\$ne\s*:/,
-  /\$gt\s*:/,
-  /\$lt\s*:/,
-  /\$where\s*:/,
-  /\$exists\s*:/,
-  /\$elemMatch\s*:/,
-  /\$regex\s*:/,
-  /\$nin\s*:/,
-  /\$in\s*:/,
-  /\$and\s*:/,
-  /\$or\s*:/,
-  /\$not\s*:/
-];
-
-/**
- * Check if a string contains SQL injection patterns
- * @param {string} value - String to check
- * @returns {boolean} True if potential SQL injection found
+ * Check for common SQL injection patterns
+ * @param {string} value - Value to check
+ * @returns {boolean} True if suspicious patterns found
  */
 const containsSqlInjection = (value) => {
   if (typeof value !== 'string') return false;
-  return SQL_INJECTION_PATTERNS.some(pattern => pattern.test(value));
+  
+  // Common SQL injection patterns
+  const sqlPatterns = [
+    /(\s|^)(select|insert|update|delete|drop|alter|create|rename)\s+/i,
+    /(\s|^)(union\s+select|select\s+concat|select\s+\*|--\s|;--)/i,
+    /(\s|^)(xp_cmdshell|exec\s+master|declare\s+@)/i,
+    /(\s|^)(waitfor\s+delay|convert\s*\()/i,
+    /'(\s|')*(or|and)(\s|')*['"]?(\s*)?(=|>|<)/i,
+    /[\"\']\s+or\s+[\"\'\d]/i,
+    /[\"\']\s+and\s+[\"\'\d]/i
+  ];
+  
+  return sqlPatterns.some(pattern => pattern.test(value));
 };
 
 /**
- * Check if a string contains XSS patterns
- * @param {string} value - String to check
- * @returns {boolean} True if potential XSS found
+ * Apply HTML sanitization to a string
+ * @param {string} value - Value to sanitize
+ * @returns {string} Sanitized string
  */
-const containsXss = (value) => {
-  if (typeof value !== 'string') return false;
-  return XSS_PATTERNS.some(pattern => pattern.test(value));
+const sanitizeHtml = (value) => {
+  if (typeof value !== 'string') return value;
+  return DOMPurify.sanitize(value, { ALLOWED_TAGS: [] }); // Strip all HTML
 };
 
 /**
- * Check if a string contains NoSQL injection patterns
- * @param {string} value - String to check
- * @returns {boolean} True if potential NoSQL injection found
+ * Sanitize a value for SQL injection prevention
+ * @param {string} value - Value to sanitize
+ * @returns {string} Escaped string safe for SQL
  */
-const containsNoSqlInjection = (value) => {
-  if (typeof value !== 'string') return false;
-  return NOSQL_INJECTION_PATTERNS.some(pattern => pattern.test(value));
+const sanitizeSql = (value) => {
+  if (typeof value !== 'string') return value;
+  
+  // Check for suspicious SQL patterns
+  if (containsSqlInjection(value)) {
+    logger.warn('Potential SQL injection attempt:', value);
+  }
+  
+  return sqlString.escape(value);
 };
 
 /**
- * Sanitize a value based on its type
- * @param {*} value - Value to sanitize
+ * Recursive object sanitization
+ * @param {Object|Array|string|number} obj - Object to sanitize
+ * @param {boolean} htmlSafe - Whether to apply HTML sanitization
+ * @param {boolean} sqlSafe - Whether to apply SQL sanitization
+ * @returns {Object} Sanitized object
+ */
+const sanitizeObject = (obj, htmlSafe = true, sqlSafe = true) => {
+  // Return primitives unchanged (except strings)
+  if (obj === null || obj === undefined || typeof obj !== 'object') {
+    if (typeof obj === 'string') {
+      let result = obj;
+      
+      if (htmlSafe) {
+        result = sanitizeHtml(result);
+      }
+      
+      if (sqlSafe) {
+        // Only check for SQL injection, don't escape as it changes the format
+        containsSqlInjection(result);
+      }
+      
+      return result;
+    }
+    return obj;
+  }
+  
+  // Handle arrays
+  if (Array.isArray(obj)) {
+    return obj.map(item => sanitizeObject(item, htmlSafe, sqlSafe));
+  }
+  
+  // Handle objects
+  const sanitized = {};
+  for (const [key, value] of Object.entries(obj)) {
+    sanitized[key] = sanitizeObject(value, htmlSafe, sqlSafe);
+  }
+  
+  return sanitized;
+};
+
+/**
+ * Create input sanitization middleware for request body
  * @param {Object} options - Sanitization options
- * @param {boolean} strictMode - Whether to use strict sanitization
- * @returns {*} Sanitized value
- */
-const sanitizeValue = (value, options, strictMode = false) => {
-  // Skip null/undefined values
-  if (value === null || value === undefined) {
-    return value;
-  }
-  
-  // Use appropriate sanitization based on data type
-  if (typeof value === 'string') {
-    // Check for SQL injection patterns
-    if (containsSqlInjection(value)) {
-      throw new Error('Potential SQL injection detected');
-    }
-    
-    // Check for XSS patterns
-    if (containsXss(value)) {
-      throw new Error('Potential XSS attack detected');
-    }
-    
-    // Check for NoSQL injection patterns
-    if (containsNoSqlInjection(value)) {
-      throw new Error('Potential NoSQL injection detected');
-    }
-    
-    // For strings, sanitize HTML
-    const sanitizeOptions = strictMode ? STRICT_SANITIZE_OPTIONS : options;
-    return sanitizeHtml(value, sanitizeOptions);
-  } else if (Array.isArray(value)) {
-    // For arrays, sanitize each element
-    return value.map(item => sanitizeValue(item, options, strictMode));
-  } else if (typeof value === 'object') {
-    // For objects, sanitize each property
-    const sanitized = {};
-    for (const [key, val] of Object.entries(value)) {
-      sanitized[key] = sanitizeValue(val, options, strictMode);
-    }
-    return sanitized;
-  }
-  
-  // Return primitive values as is
-  return value;
-};
-
-/**
- * Middleware to sanitize HTML in request body
- * @param {Object} options - HTML sanitization options
  * @returns {Function} Express middleware
  */
-const sanitizeBody = (options = DEFAULT_SANITIZE_OPTIONS) => {
-  return (req, res, next) => {
-    if (req.body) {
-      try {
-        req.body = sanitizeValue(req.body, options);
-      } catch (error) {
-        console.error('Error sanitizing request body:', error);
-      }
-    }
-    next();
+const sanitizeBody = (options = {}) => {
+  const opts = {
+    htmlSafe: true,
+    sqlSafe: true,
+    blockOnSuspicious: false,
+    ...options
   };
-};
-
-/**
- * Middleware to sanitize HTML in URL query parameters
- * @param {Object} options - HTML sanitization options
- * @returns {Function} Express middleware
- */
-const sanitizeQuery = (options = DEFAULT_SANITIZE_OPTIONS) => {
-  return (req, res, next) => {
-    if (req.query) {
-      try {
-        req.query = sanitizeValue(req.query, options, true); // Use strict mode for query params
-      } catch (error) {
-        console.error('Error sanitizing query parameters:', error);
-      }
-    }
-    next();
-  };
-};
-
-/**
- * Middleware to sanitize HTML in URL parameters
- * @param {Object} options - HTML sanitization options
- * @returns {Function} Express middleware
- */
-const sanitizeParams = (options = DEFAULT_SANITIZE_OPTIONS) => {
-  return (req, res, next) => {
-    if (req.params) {
-      try {
-        req.params = sanitizeValue(req.params, options, true); // Use strict mode for URL params
-      } catch (error) {
-        console.error('Error sanitizing URL parameters:', error);
-      }
-    }
-    next();
-  };
-};
-
-/**
- * Combined middleware to sanitize all user input
- * @param {Object} options - Configuration options
- * @returns {Function} Express middleware
- */
-const sanitizeUserInput = (options = {}) => {
-  const {
-    sanitizeBodyOpts = DEFAULT_SANITIZE_OPTIONS,
-    sanitizeQueryOpts = STRICT_SANITIZE_OPTIONS,
-    sanitizeParamsOpts = STRICT_SANITIZE_OPTIONS
-  } = options;
   
   return (req, res, next) => {
-    // Sanitize body
-    if (req.body) {
-      try {
-        req.body = sanitizeValue(req.body, sanitizeBodyOpts);
-      } catch (error) {
-        console.error('Error sanitizing request body:', error);
-      }
-    }
-    
-    // Sanitize query parameters
-    if (req.query) {
-      try {
-        req.query = sanitizeValue(req.query, sanitizeQueryOpts, true);
-      } catch (error) {
-        console.error('Error sanitizing query parameters:', error);
-      }
-    }
-    
-    // Sanitize URL parameters
-    if (req.params) {
-      try {
-        req.params = sanitizeValue(req.params, sanitizeParamsOpts, true);
-      } catch (error) {
-        console.error('Error sanitizing URL parameters:', error);
-      }
-    }
-    
-    next();
-  };
-};
-
-/**
- * Middleware to validate and sanitize specific fields
- * @param {Object} schema - Validation/sanitization schema
- * @returns {Function} Express middleware
- */
-const validateFields = (schema) => {
-  return (req, res, next) => {
-    const errors = [];
-    const sanitized = {};
-    
-    // Process each field in the schema
-    for (const [field, rules] of Object.entries(schema)) {
-      const value = req.body[field];
-      
-      // Check required fields
-      if (rules.required && (value === undefined || value === null || value === '')) {
-        errors.push({ field, message: rules.errorMessage || `${field} is required` });
-        continue;
-      }
-      
-      // Skip validation for undefined optional fields
-      if (value === undefined) {
-        continue;
-      }
-      
-      // Apply type validation
-      if (rules.type) {
-        let valid = false;
-        switch (rules.type) {
-          case 'string':
-            valid = typeof value === 'string';
-            break;
-          case 'number':
-            valid = !isNaN(Number(value));
-            break;
-          case 'boolean':
-            valid = typeof value === 'boolean' || value === 'true' || value === 'false';
-            break;
-          case 'array':
-            valid = Array.isArray(value);
-            break;
-          case 'object':
-            valid = typeof value === 'object' && value !== null && !Array.isArray(value);
-            break;
-          case 'email':
-            valid = typeof value === 'string' && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
-            break;
-        }
-        
-        if (!valid) {
-          errors.push({ 
-            field, 
-            message: rules.typeError || `${field} must be a valid ${rules.type}` 
-          });
-          continue;
-        }
-      }
-      
-      // Apply pattern validation
-      if (rules.pattern && typeof value === 'string') {
-        const regex = new RegExp(rules.pattern);
-        if (!regex.test(value)) {
-          errors.push({ 
-            field, 
-            message: rules.patternError || `${field} has an invalid format` 
-          });
-          continue;
-        }
-      }
-      
-      // Apply length validation for strings
-      if (typeof value === 'string') {
-        if (rules.minLength !== undefined && value.length < rules.minLength) {
-          errors.push({ 
-            field, 
-            message: rules.minLengthError || `${field} must be at least ${rules.minLength} characters` 
-          });
-          continue;
-        }
-        
-        if (rules.maxLength !== undefined && value.length > rules.maxLength) {
-          errors.push({ 
-            field, 
-            message: rules.maxLengthError || `${field} must be at most ${rules.maxLength} characters` 
-          });
-          continue;
-        }
-      }
-      
-      // Apply range validation for numbers
-      if (rules.type === 'number' || !isNaN(Number(value))) {
-        const numValue = Number(value);
-        
-        if (rules.min !== undefined && numValue < rules.min) {
-          errors.push({ 
-            field, 
-            message: rules.minError || `${field} must be at least ${rules.min}` 
-          });
-          continue;
-        }
-        
-        if (rules.max !== undefined && numValue > rules.max) {
-          errors.push({ 
-            field, 
-            message: rules.maxError || `${field} must be at most ${rules.max}` 
-          });
-          continue;
-        }
-      }
-      
-      // Apply custom validation
-      if (rules.validate && typeof rules.validate === 'function') {
-        try {
-          const result = rules.validate(value, req);
-          if (result !== true) {
-            errors.push({ 
-              field, 
-              message: typeof result === 'string' ? result : (rules.validateError || `${field} is invalid`) 
-            });
-            continue;
-          }
-        } catch (error) {
-          errors.push({ field, message: error.message || `${field} validation failed` });
-          continue;
-        }
-      }
-      
-      // If all validations passed, apply sanitization
-      let sanitizedValue = value;
-      
-      // Apply HTML sanitization if specified
-      if (rules.sanitize && typeof value === 'string') {
-        sanitizedValue = sanitizeHtml(
-          value, 
-          rules.sanitizeOptions || DEFAULT_SANITIZE_OPTIONS
+    try {
+      if (req.body) {
+        req.body = sanitizeObject(
+          req.body, 
+          opts.htmlSafe, 
+          opts.sqlSafe
         );
       }
-      
-      // Apply transformation if specified
-      if (rules.transform && typeof rules.transform === 'function') {
-        try {
-          sanitizedValue = rules.transform(sanitizedValue);
-        } catch (error) {
-          console.error(`Error transforming ${field}:`, error);
-        }
+      next();
+    } catch (error) {
+      logger.error('Body sanitization error:', error);
+      if (opts.blockOnSuspicious) {
+        next(ApiError.badRequest('Invalid input provided'));
+      } else {
+        next();
       }
-      
-      // Store sanitized value
-      sanitized[field] = sanitizedValue;
     }
-    
-    // If there are validation errors, return them
-    if (errors.length > 0) {
-      return next(new ApiError(400, 'Validation failed', { errors }));
-    }
-    
-    // Replace the validated fields in the request body
-    for (const [field, value] of Object.entries(sanitized)) {
-      req.body[field] = value;
-    }
-    
-    next();
   };
 };
 
 /**
- * Factory function to create appropriate sanitization middleware
- * @param {Object} options - Configuration options
+ * Create input sanitization middleware for URL parameters
+ * @param {Object} options - Sanitization options
  * @returns {Function} Express middleware
  */
-const createSanitizationMiddleware = (options = {}) => {
-  // Default to full sanitization in production, body-only in development
-  if (config.NODE_ENV === 'production') {
-    return sanitizeUserInput(options);
-  } else {
-    return sanitizeBody(options.sanitizeBodyOpts || DEFAULT_SANITIZE_OPTIONS);
-  }
+const sanitizeParams = (options = {}) => {
+  const opts = {
+    htmlSafe: true,
+    sqlSafe: true,
+    blockOnSuspicious: false,
+    ...options
+  };
+  
+  return (req, res, next) => {
+    try {
+      if (req.params) {
+        req.params = sanitizeObject(
+          req.params, 
+          opts.htmlSafe, 
+          opts.sqlSafe
+        );
+      }
+      next();
+    } catch (error) {
+      logger.error('Param sanitization error:', error);
+      if (opts.blockOnSuspicious) {
+        next(ApiError.badRequest('Invalid parameters provided'));
+      } else {
+        next();
+      }
+    }
+  };
+};
+
+/**
+ * Create input sanitization middleware for query parameters
+ * @param {Object} options - Sanitization options
+ * @returns {Function} Express middleware
+ */
+const sanitizeQuery = (options = {}) => {
+  const opts = {
+    htmlSafe: true,
+    sqlSafe: true,
+    blockOnSuspicious: false,
+    ...options
+  };
+  
+  return (req, res, next) => {
+    try {
+      if (req.query) {
+        req.query = sanitizeObject(
+          req.query, 
+          opts.htmlSafe, 
+          opts.sqlSafe
+        );
+      }
+      next();
+    } catch (error) {
+      logger.error('Query sanitization error:', error);
+      if (opts.blockOnSuspicious) {
+        next(ApiError.badRequest('Invalid query parameters provided'));
+      } else {
+        next();
+      }
+    }
+  };
+};
+
+/**
+ * Apply all sanitization middleware in one go
+ * @param {Object} options - Sanitization options
+ * @returns {Function[]} Array of middleware functions
+ */
+const sanitizeAll = (options = {}) => {
+  return [
+    sanitizeBody(options),
+    sanitizeParams(options),
+    sanitizeQuery(options)
+  ];
+};
+
+/**
+ * Create a custom sanitizer for specific fields
+ * @param {Object} fieldOptions - Field-specific options
+ * @returns {Function} Express middleware
+ */
+const sanitizeFields = (fieldOptions = {}) => {
+  return (req, res, next) => {
+    try {
+      for (const [path, options] of Object.entries(fieldOptions)) {
+        // Parse path (e.g., "body.user.email" => { obj: req.body.user, field: "email" })
+        const parts = path.split('.');
+        const field = parts.pop();
+        
+        // Navigate to parent object
+        let obj = req;
+        for (const part of parts) {
+          if (!obj[part]) {
+            obj[part] = {};
+          }
+          obj = obj[part];
+        }
+        
+        // Skip if the field doesn't exist
+        if (!obj || obj[field] === undefined) continue;
+        
+        // Apply specific sanitization for the field
+        const value = obj[field];
+        let sanitized = value;
+        
+        if (options.html && typeof value === 'string') {
+          sanitized = sanitizeHtml(sanitized);
+        }
+        
+        if (options.sql && typeof value === 'string') {
+          // Only check for SQL patterns but don't modify
+          containsSqlInjection(sanitized);
+        }
+        
+        if (options.trim && typeof value === 'string') {
+          sanitized = sanitized.trim();
+        }
+        
+        if (options.lowercase && typeof value === 'string') {
+          sanitized = sanitized.toLowerCase();
+        }
+        
+        if (options.uppercase && typeof value === 'string') {
+          sanitized = sanitized.toUpperCase();
+        }
+        
+        // Custom sanitizer function
+        if (typeof options.custom === 'function') {
+          sanitized = options.custom(sanitized);
+        }
+        
+        // Update the value
+        obj[field] = sanitized;
+      }
+      next();
+    } catch (error) {
+      logger.error('Field sanitization error:', error);
+      next();
+    }
+  };
 };
 
 module.exports = {
   sanitizeBody,
-  sanitizeQuery,
   sanitizeParams,
-  sanitizeUserInput,
-  validateFields,
-  createSanitizationMiddleware,
-  DEFAULT_SANITIZE_OPTIONS,
-  STRICT_SANITIZE_OPTIONS
+  sanitizeQuery,
+  sanitizeAll,
+  sanitizeFields,
+  sanitizeHtml,
+  sanitizeSql
 };

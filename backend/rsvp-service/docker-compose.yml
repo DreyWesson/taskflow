@@ -23,6 +23,7 @@ services:
       - DB_POOL_MAX=10
       - DB_POOL_IDLE=10000
       - LOG_LEVEL=debug
+      - JWT_SECRET=dev_access_secret
     ports:
       - "3000:3000"
     volumes:

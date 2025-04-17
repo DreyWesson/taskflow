@@ -1,316 +1,282 @@
-// src/services/role/permissionHelper.js
-const db = require('../../db/postgres');
+/**
+ * Permission Helper Service
+ * Provides utility functions for permission management
+ */
+
+const Role = require('../../models/Role');
+const config = require('../../config');
+const redis = require('../../db/redis');
 const { ApiError } = require('../../utils/apiError');
-const auditHelper = require('./auditHelper');
+
+// Logger (replace with actual logger when implemented)
+const logger = console;
 
 /**
- * Get direct permissions for a role (not including inherited)
- * @param {string} roleName - Role name
- * @returns {Promise<Array>} List of permissions
+ * Check if a permission is valid
+ * @param {string} permission - Permission string to check
+ * @returns {boolean} True if valid
  */
-async function getDirectRolePermissions(roleName) {
+const isValidPermission = (permission) => {
+  if (!permission || typeof permission !== 'string') {
+    return false;
+  }
+  
+  // Format should be resource:action (e.g., users:read)
+  const permRegex = /^[a-zA-Z0-9_\-]+:[a-zA-Z0-9_\-]+$|^\*:\*$/;
+  return permRegex.test(permission);
+};
+
+/**
+ * Get all available permissions in the system
+ * @returns {Promise<Object>} Categorized permissions
+ */
+const getAllPermissions = async () => {
   try {
-    const result = await db.query(
-      `SELECT p.name FROM permissions p
-       JOIN role_permissions rp ON p.name = rp.permission_name
-       WHERE rp.role_name = $1`,
-      [roleName]
-    );
-    
-    return result.rows.map(row => row.name);
+    return await Role.getAllPermissions();
   } catch (error) {
-    console.error('Error creating permission:', error);
+    logger.error('Error getting all permissions:', error);
+    throw new ApiError('Failed to get permissions', 500);
+  }
+};
+
+/**
+ * Get permissions for a role with caching
+ * @param {string} roleId - Role ID
+ * @returns {Promise<Array>} Array of permissions
+ */
+const getRolePermissions = async (roleId) => {
+  try {
+    return await Role.getRolePermissions(roleId);
+  } catch (error) {
+    logger.error(`Error getting permissions for role ${roleId}:`, error);
+    throw new ApiError('Failed to get role permissions', 500);
+  }
+};
+
+/**
+ * Add permissions to a role
+ * @param {string} roleId - Role ID
+ * @param {Array<string>} permissions - Permissions to add
+ * @returns {Promise<Object>} Updated role
+ */
+const addPermissionsToRole = async (roleId, permissions) => {
+  try {
+    // Validate permissions
+    if (!Array.isArray(permissions) || permissions.length === 0) {
+      throw new ApiError('Invalid permissions format', 400);
+    }
+    
+    // Filter out invalid permissions
+    const validPermissions = permissions.filter(isValidPermission);
+    
+    if (validPermissions.length === 0) {
+      throw new ApiError('No valid permissions provided', 400);
+    }
+    
+    return await Role.addPermissionsToRole(roleId, validPermissions);
+  } catch (error) {
     if (error instanceof ApiError) {
       throw error;
     }
-    throw new ApiError(500, 'Error creating permission');
+    logger.error(`Error adding permissions to role ${roleId}:`, error);
+    throw new ApiError('Failed to add permissions to role', 500);
   }
-}
-
-/**
- * Get all permissions
- * @returns {Promise<Array>} List of permissions
- */
-async function getAllPermissions() {
-  try {
-    const result = await db.query('SELECT * FROM permissions ORDER BY name');
-    return result.rows;
-  } catch (error) {
-    console.error('Error getting permissions:', error);
-    throw error;
-  }
-}
-
-/**
- * Check if a role exists (internal function)
- * @param {string} roleName - Role name
- * @returns {Promise<boolean>} True if exists
- * @private
- */
-async function checkRoleExists(roleName) {
-  const result = await db.query(
-    'SELECT 1 FROM roles WHERE name = $1',
-    [roleName]
-  );
-  return result.rows.length > 0;
-}
-
-/**
- * Check if a permission exists (internal function)
- * @param {string} permission - Permission name
- * @returns {Promise<boolean>} True if exists
- * @private
- */
-async function checkPermissionExists(permission) {
-  const result = await db.query(
-    'SELECT 1 FROM permissions WHERE name = $1',
-    [permission]
-  );
-  return result.rows.length > 0;
-}
-
-module.exports = {
-  getDirectRolePermissions,
-  getRolePermissions,
-  userHasPermission,
-  assignPermissionToRole,
-  removePermissionFromRole,
-  createPermission,
-  getAllPermissions
 };
-    console.error('Error getting direct role permissions:', error);
-    throw error;
-  }
-}
 
 /**
- * Get permissions for a role including inherited permissions
- * @param {string} roleName - Role name
- * @param {Object} roleHierarchy - Role hierarchy definition
- * @returns {Promise<Array>} List of permissions
+ * Remove permissions from a role
+ * @param {string} roleId - Role ID
+ * @param {Array<string>} permissions - Permissions to remove
+ * @returns {Promise<Object>} Updated role
  */
-async function getRolePermissions(roleName, roleHierarchy) {
+const removePermissionsFromRole = async (roleId, permissions) => {
   try {
-    // Check if role exists
-    const roleExists = await checkRoleExists(roleName);
-    if (!roleExists) {
-      throw new ApiError(404, `Role '${roleName}' not found`);
+    // Validate permissions
+    if (!Array.isArray(permissions) || permissions.length === 0) {
+      throw new ApiError('Invalid permissions format', 400);
     }
     
-    // Get direct role permissions
-    const directPermissions = await getDirectRolePermissions(roleName);
-    
-    // Get inherited role permissions
-    const inheritedRoles = roleHierarchy[roleName] || [];
-    let allPermissions = [...directPermissions];
-    
-    // Add permissions from inherited roles
-    for (const inheritedRole of inheritedRoles) {
-      const inheritedPermissions = await getDirectRolePermissions(inheritedRole);
-      allPermissions = [...allPermissions, ...inheritedPermissions];
-    }
-    
-    // Remove duplicates
-    return [...new Set(allPermissions)];
+    return await Role.removePermissionsFromRole(roleId, permissions);
   } catch (error) {
-    console.error('Error getting role permissions:', error);
-    throw error;
+    if (error instanceof ApiError) {
+      throw error;
+    }
+    logger.error(`Error removing permissions from role ${roleId}:`, error);
+    throw new ApiError('Failed to remove permissions from role', 500);
   }
-}
+};
+
+/**
+ * Check if a role has a specific permission
+ * @param {string} roleId - Role ID
+ * @param {string} permission - Permission to check
+ * @returns {Promise<boolean>} True if role has permission
+ */
+const checkRolePermission = async (roleId, permission) => {
+  try {
+    return await Role.roleHasPermission(roleId, permission);
+  } catch (error) {
+    logger.error(`Error checking permission for role ${roleId}:`, error);
+    throw new ApiError('Failed to check role permission', 500);
+  }
+};
 
 /**
  * Check if a user has a specific permission
- * @param {string|number} userId - User ID
- * @param {string} permission - Permission name
- * @param {Object} roleHierarchy - Role hierarchy definition
+ * @param {Object} user - User object with roles
+ * @param {string} permission - Permission to check
  * @returns {Promise<boolean>} True if user has permission
  */
-async function userHasPermission(userId, permission, roleHierarchy) {
+const checkUserPermission = async (user, permission) => {
   try {
-    // Get user's roles
-    const user = await db.query(
-      'SELECT roles FROM users WHERE id = $1',
-      [userId]
-    );
-    
-    if (user.rows.length === 0) {
+    if (!user || !user.roles || !Array.isArray(user.roles)) {
       return false;
     }
     
-    const userRoles = user.rows[0].roles || [];
+    // Extract role IDs from user
+    const roleIds = user.roles.map(role => {
+      return typeof role === 'object' ? role.id : role;
+    });
     
-    // Check each role
-    for (const roleName of userRoles) {
-      const permissions = await getRolePermissions(roleName, roleHierarchy);
-      if (permissions.includes(permission)) {
+    // Special case for superadmin role
+    const superadminRoleName = config.security?.superadminRole || 'admin';
+    const isSuperAdmin = user.roles.some(role => {
+      const roleName = typeof role === 'object' ? role.name : role;
+      return roleName === superadminRoleName;
+    });
+    
+    // Superadmin has all permissions
+    if (isSuperAdmin) {
+      return true;
+    }
+    
+    // Check each role for the permission
+    for (const roleId of roleIds) {
+      const hasPermission = await checkRolePermission(roleId, permission);
+      if (hasPermission) {
         return true;
       }
     }
     
     return false;
   } catch (error) {
-    console.error('Error checking permission:', error);
+    logger.error(`Error checking user permission ${permission}:`, error);
+    throw new ApiError('Failed to check user permission', 500);
+  }
+};
+
+/**
+ * Check if user has all specified permissions
+ * @param {Object} user - User object with roles
+ * @param {Array<string>} permissions - Permissions to check
+ * @returns {Promise<boolean>} True if user has all permissions
+ */
+const checkUserPermissions = async (user, permissions) => {
+  try {
+    if (!user || !Array.isArray(permissions) || permissions.length === 0) {
+      return false;
+    }
+    
+    // Check each permission
+    for (const permission of permissions) {
+      const hasPermission = await checkUserPermission(user, permission);
+      if (!hasPermission) {
+        return false;
+      }
+    }
+    
+    return true;
+  } catch (error) {
+    logger.error('Error checking user permissions:', error);
+    throw new ApiError('Failed to check user permissions', 500);
+  }
+};
+
+/**
+ * Verify a specific action is allowed for a resource
+ * @param {Object} user - User object with roles
+ * @param {string} resource - Resource type (e.g., 'users')
+ * @param {string} action - Action type (e.g., 'read')
+ * @returns {Promise<boolean>} True if action is allowed
+ */
+const canPerformAction = async (user, resource, action) => {
+  try {
+    if (!user || !resource || !action) {
+      return false;
+    }
+    
+    // Normalize inputs
+    const resourceName = resource.toLowerCase();
+    const actionName = action.toLowerCase();
+    
+    // Format permission string
+    const permission = `${resourceName}:${actionName}`;
+    
+    return await checkUserPermission(user, permission);
+  } catch (error) {
+    logger.error(`Error checking permission ${resource}:${action}:`, error);
+    throw new ApiError('Failed to verify permission', 500);
+  }
+};
+
+/**
+ * Get all permissions a user has
+ * @param {Object} user - User object with roles
+ * @returns {Promise<Array>} Array of user's permissions
+ */
+const getUserPermissions = async (user) => {
+  try {
+    if (!user || !user.roles || !Array.isArray(user.roles)) {
+      return [];
+    }
+    
+    // Extract role IDs
+    const roleIds = user.roles.map(role => {
+      return typeof role === 'object' ? role.id : role;
+    });
+    
+    // Get permissions for each role
+    const permissionSets = await Promise.all(
+      roleIds.map(roleId => getRolePermissions(roleId))
+    );
+    
+    // Combine and deduplicate permissions
+    return [...new Set(permissionSets.flat())];
+  } catch (error) {
+    logger.error(`Error getting permissions for user:`, error);
+    throw new ApiError('Failed to get user permissions', 500);
+  }
+};
+
+/**
+ * Clear permission cache for a role
+ * @param {string} roleId - Role ID
+ * @returns {Promise<boolean>} Success status
+ */
+const clearPermissionCache = async (roleId) => {
+  if (!redis.isConnected && !redis.isFallbackActive) {
     return false;
   }
-}
-
-/**
- * Assign permission to a role
- * @param {string} roleName - Role name
- * @param {string} permission - Permission name
- * @param {Object} auditInfo - Audit information
- * @returns {Promise<boolean>} Success indicator
- */
-async function assignPermissionToRole(roleName, permission, auditInfo = null) {
+  
   try {
-    // Check if role exists
-    const roleExists = await checkRoleExists(roleName);
-    if (!roleExists) {
-      throw new ApiError(404, `Role '${roleName}' not found`);
-    }
-    
-    // Check if permission exists
-    const permissionExists = await checkPermissionExists(permission);
-    if (!permissionExists) {
-      throw new ApiError(404, `Permission '${permission}' not found`);
-    }
-    
-    return await db.transaction(async (client) => {
-      // Check if permission is already assigned
-      const permissionAssigned = await client.query(
-        'SELECT 1 FROM role_permissions WHERE role_name = $1 AND permission_name = $2',
-        [roleName, permission]
-      );
-      
-      if (permissionAssigned.rows.length > 0) {
-        return true; // Already assigned
-      }
-      
-      // Assign permission
-      await client.query(
-        'INSERT INTO role_permissions (role_name, permission_name) VALUES ($1, $2)',
-        [roleName, permission]
-      );
-      
-      // Record audit log if info provided
-      if (auditInfo) {
-        await auditHelper.logRoleAction(
-          client,
-          'assign_permission',
-          auditInfo.userId,
-          null,
-          roleName,
-          permission,
-          auditInfo.details || {}
-        );
-      }
-      
-      return true;
-    });
+    await redis.del(`role:${roleId}:permissions`);
+    return true;
   } catch (error) {
-    console.error('Error assigning permission:', error);
-    if (error instanceof ApiError) {
-      throw error;
-    }
-    throw new ApiError(500, 'Error assigning permission');
+    logger.error(`Error clearing permission cache for role ${roleId}:`, error);
+    return false;
   }
-}
+};
 
-/**
- * Remove permission from a role
- * @param {string} roleName - Role name
- * @param {string} permission - Permission name
- * @param {Object} auditInfo - Audit information
- * @returns {Promise<boolean>} Success indicator
- */
-async function removePermissionFromRole(roleName, permission, auditInfo = null) {
-  try {
-    // Check if role exists
-    const roleExists = await checkRoleExists(roleName);
-    if (!roleExists) {
-      throw new ApiError(404, `Role '${roleName}' not found`);
-    }
-    
-    return await db.transaction(async (client) => {
-      // Remove permission
-      const result = await client.query(
-        'DELETE FROM role_permissions WHERE role_name = $1 AND permission_name = $2 RETURNING id',
-        [roleName, permission]
-      );
-      
-      // Record audit log if info provided and permission was removed
-      if (auditInfo && result.rows.length > 0) {
-        await auditHelper.logRoleAction(
-          client,
-          'remove_permission',
-          auditInfo.userId,
-          null,
-          roleName,
-          permission,
-          auditInfo.details || {}
-        );
-      }
-      
-      return result.rows.length > 0;
-    });
-  } catch (error) {
-    console.error('Error removing permission:', error);
-    if (error instanceof ApiError) {
-      throw error;
-    }
-    throw new ApiError(500, 'Error removing permission');
-  }
-}
-
-/**
- * Create a new permission
- * @param {string} name - Permission name (format: resource:action)
- * @param {string} description - Permission description
- * @param {Object} auditInfo - Audit information
- * @returns {Promise<Object>} Created permission
- */
-async function createPermission(name, description, auditInfo = null) {
-  try {
-    // Validate permission name format
-    if (!/^[a-z_]+:[a-z_]+$/.test(name)) {
-      throw new ApiError(400, 'Permission name must be in format resource:action');
-    }
-    
-    // Check if permission already exists
-    const permissionExists = await checkPermissionExists(name);
-    if (permissionExists) {
-      throw new ApiError(409, `Permission '${name}' already exists`);
-    }
-    
-    return await db.transaction(async (client) => {
-      // Create permission
-      await client.query(
-        'INSERT INTO permissions (name, description) VALUES ($1, $2)',
-        [name, description || `Permission for ${name}`]
-      );
-      
-      // Record audit log if info provided
-      if (auditInfo) {
-        await auditHelper.logRoleAction(
-          client,
-          'create_permission',
-          auditInfo.userId,
-          null,
-          null,
-          name,
-          {
-            description,
-            ...auditInfo.details || {}
-          }
-        );
-      }
-      
-      // Get created permission
-      const result = await client.query(
-        'SELECT * FROM permissions WHERE name = $1',
-        [name]
-      );
-      
-      return result.rows[0];
-    });
-  } catch (error) {
+module.exports = {
+  isValidPermission,
+  getAllPermissions,
+  getRolePermissions,
+  addPermissionsToRole,
+  removePermissionsFromRole,
+  checkRolePermission,
+  checkUserPermission,
+  checkUserPermissions,
+  canPerformAction,
+  getUserPermissions,
+  clearPermissionCache
+};
